@@ -164,3 +164,10 @@ html.lowfx .dk-mini { transition:none; }
 .dk-full.play { cursor:none; }
 .dk-full.play .dk-fbar { opacity:0; pointer-events:none; }
 .dk-full.play .dk-fplay { background:rgba(255,210,74,.35); }
+/* игровая консоль: телевизор, приставка, геймпад */
+.dk-scr.tv { left:5px; right:5px; top:5px; bottom:7px; border-radius:1px; }
+.dk-con, .dk-pad { transform-style:preserve-3d; }
+.dk-conled { position:absolute; left:50%; top:5px; width:20px; height:2px; margin-left:-10px; border-radius:1px; background:#14ff6a; box-shadow:0 0 6px #14ff6a; }
+.dk-conled.b { left:6px; right:6px; width:auto; margin:0; top:auto; bottom:3px; background:#3a8aff; box-shadow:0 0 6px #3a8aff; }
+.dk-pad { cursor:pointer; }
+.dk-padc { display:block; filter:drop-shadow(0 1px 0 rgba(0,0,0,.4)); }
