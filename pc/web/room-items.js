@@ -1288,11 +1288,13 @@ Object.assign(ITEMS, {
     <path d="M9 48 Q22 41 37 45 M101 48 Q88 41 73 45" stroke="${t}" stroke-width="3.2" fill="none"/>
     <path d="M10 56 Q22 52 36 56 M100 56 Q88 52 74 56" stroke="#000" stroke-opacity=".3" stroke-width="1.4" fill="none"/>
     ${rivet([[14, 40], [22, 34], [96, 40], [88, 34]])}${shn('M12 38 Q18 30 28 30', .7, 2.2)}${shn('M98 38 Q94 32 88 31', .4, 2)}
-    ${limb([[18, 62], [22, 80], [30, 90]], 12, a)}<path d="M16 66 h10 M18 70 h10 M19 74 h10" stroke="#111" stroke-opacity=".5" stroke-width="1"/>${glove(31, 90, 6, shd(a, -.35))}
-    <g class="ri-gun"><path d="M70 70 L104 70 Q108 70 108 74 L108 82 Q108 86 104 86 L72 86 Z" fill="url(#${gg})" ${S3}/><rect x="98" y="65" width="12" height="7" rx="1.5" fill="#26272c" ${S2}/><rect x="108" y="73" width="4" height="7" fill="#111" ${S2}/>
-      <rect x="78" y="84" width="9" height="13" rx="1.5" fill="#26272c" ${S2}/><path d="M74 74 h26 M74 78 h20" stroke="#6a6c72" stroke-width="1"/><rect x="88" y="66" width="7" height="4" rx="1" fill="${t}" stroke="${OL}" stroke-width="1"/>
-      ${shn('M73 72 H104', .35, 1.2)}</g>
-    ${limb([[86, 62], [84, 74], [78, 78]], 12, a)}${glove(79, 78, 6, shd(a, -.35))}
+    <g class="ri-gun" transform="translate(28 84) rotate(-12)"><path d="M0 -7 L70 -7 Q74 -7 74 -3 L74 5 Q74 9 70 9 L4 9 Q0 9 0 5 Z" fill="url(#${gg})" ${S3}/>
+      <rect x="72" y="-4" width="12" height="9" rx="1.5" fill="#26272c" ${S2}/><rect x="83" y="-2.5" width="5" height="6" fill="#111" ${S2}/>
+      <rect x="-8" y="-5" width="10" height="13" rx="2" fill="#26272c" ${S2}/><rect x="24" y="7" width="10" height="15" rx="1.5" fill="#26272c" ${S2}/><path d="M24 12 h10" stroke="#55575e" stroke-width="1"/>
+      <rect x="40" y="-13" width="16" height="7" rx="1.5" fill="#26272c" ${S2}/><circle cx="54" cy="-9.5" r="1.4" fill="#ff3b3b"/><rect x="58" y="-10" width="9" height="4" rx="1" fill="${t}" stroke="${OL}" stroke-width="1"/>
+      <path d="M6 -2 h56 M6 2 h44" stroke="#6a6c72" stroke-width="1"/>${shn('M4 -5 H70', .35, 1.2)}</g>
+    ${limb([[18, 62], [22, 78], [36, 82]], 12, a)}<path d="M16 66 h10 M18 70 h10 M19 74 h10" stroke="#111" stroke-opacity=".5" stroke-width="1"/>${glove(37, 81, 6, shd(a, -.35))}
+    ${limb([[92, 62], [90, 74], [80, 76]], 12, a)}${glove(79, 75, 6, shd(a, -.35))}
     <path d="M40 30 Q55 6 70 30 L71 46 Q55 55 39 46 Z" fill="url(#${hg})" ${S3}/>
     <path d="M55 19 V28" stroke="${shd(a, -.4)}" stroke-width="2.4"/>${shn('M46 27 Q50 21 54 20', .7, 2)}
     <path d="M43 31 L53 35.5 L43 38.5 Z M67 31 L57 35.5 L67 38.5 Z" fill="#ff3b3b" stroke="${OL}" stroke-width="1"/><path d="M44.5 32.5 L48 34" stroke="#fff" stroke-width=".9" opacity=".8"/>

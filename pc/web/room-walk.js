@@ -1035,7 +1035,9 @@ const STATION = (() => {
     cam(w, h);
     drawSpace(x, w, h);
     const i0 = Math.floor(S.z / SEG), iF = i0 + Math.ceil(FAR / SEG);
-    // вдали темнота коридора
+    // дальний торец: коридор уходит в темноту, а не обрывается в космос
+    { const ze = (iF + 1) * SEG; poly(x, [[-CW - .01, -.01, ze], [CW + .01, -.01, ze], [CW + .01, CH + .01, ze], [-CW - .01, CH + .01, ze]], '#050608');
+      const p = proj(0, camH, ze); if (p) { const rr = 3 * C.F / p[2], g = x.createRadialGradient(p[0], p[1], 0, p[0], p[1], rr); g.addColorStop(0, `rgba(60,70,80,${(.25 + S.beat * .1).toFixed(3)})`); g.addColorStop(1, 'rgba(20,24,30,0)'); x.fillStyle = g; x.fillRect(p[0] - rr, p[1] - rr, rr * 2, rr * 2); } }
     for (let i = iF; i >= i0; i--) {
       drawSeg(x, i); lampGlow(x, i);
       const z0 = i * SEG, z1 = z0 + SEG;
