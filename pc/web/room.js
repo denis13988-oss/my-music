@@ -1710,7 +1710,9 @@ function carsDraw(c, dark) {
 }
 function carPath(c, k, L, H) {
   c.beginPath();
-  if (k.type === 'van') { c.moveTo(4, -8); c.lineTo(4, -H - 18); c.quadraticCurveTo(6, -H - 26, 22, -H - 26); c.lineTo(L - 34, -H - 26); c.lineTo(L - 6, -H + 4); c.quadraticCurveTo(L, -H + 8, L - 1, -8); }
+  // хэтчбек: салон у самого зада, капот впереди (раньше салон уезжал вперёд, короткий «капот» был сзади — машина казалась едущей задом)
+  if (k.type === 'hatch') { c.moveTo(2, -10); c.lineTo(3, -H + 4); c.quadraticCurveTo(4, -H - 14, L * .1, -H - 19); c.lineTo(L * .56, -H - 20); c.quadraticCurveTo(L * .64, -H - 6, L * .72, -H + 1); c.lineTo(L - 8, -H + 5); c.quadraticCurveTo(L, -H + 7, L - 1, -10); }
+  else if (k.type === 'van') { c.moveTo(4, -8); c.lineTo(4, -H - 18); c.quadraticCurveTo(6, -H - 26, 22, -H - 26); c.lineTo(L - 34, -H - 26); c.lineTo(L - 6, -H + 4); c.quadraticCurveTo(L, -H + 8, L - 1, -8); }
   else { const cab = k.type === 'hatch' ? .62 : .5; c.moveTo(2, -10); c.lineTo(3, -H + 6); c.quadraticCurveTo(4, -H + 2, 10, -H + 2); c.lineTo(L * .24, -H + 1); c.quadraticCurveTo(L * .3, -H - 18, L * .36, -H - 19); c.lineTo(L * (.26 + cab * .7), -H - 20); c.quadraticCurveTo(L * (.32 + cab * .76), -H - 6, L * (.36 + cab * .8), -H + 1); c.lineTo(L - 8, -H + 5); c.quadraticCurveTo(L, -H + 7, L - 1, -10); }
   c.closePath();
 }
@@ -1741,7 +1743,8 @@ function drawCar(c, k, dark) {
   const wg = c.createLinearGradient(0, -H - 18, 0, -H + 2); wg.addColorStop(0, dark > .5 ? '#2a3550' : '#bfe3ff'); wg.addColorStop(1, dark > .5 ? '#0d1220' : '#4f7fa8');
   c.fillStyle = wg; c.beginPath();
   if (k.type === 'van') { c.rect(L - 46, -H - 20, 26, 18); c.rect(L - 80, -H - 20, 28, 16); c.rect(14, -H - 20, 26, 16); }
-  else { const cab = k.type === 'hatch' ? .62 : .5; c.moveTo(L * .3, -H); c.quadraticCurveTo(L * .33, -H - 14, L * .37, -H - 15); c.lineTo(L * (.3 + cab * .35), -H - 16); c.lineTo(L * (.3 + cab * .35), -H); c.moveTo(L * (.32 + cab * .38), -H); c.lineTo(L * (.32 + cab * .38), -H - 16); c.lineTo(L * (.26 + cab * .68), -H - 16); c.quadraticCurveTo(L * (.31 + cab * .74), -H - 5, L * (.34 + cab * .77), -H); }
+  else if (k.type === 'hatch') { c.moveTo(L * .06, -H); c.quadraticCurveTo(L * .07, -H - 12, L * .12, -H - 15); c.lineTo(L * .3, -H - 16); c.lineTo(L * .3, -H); c.moveTo(L * .33, -H); c.lineTo(L * .33, -H - 16); c.lineTo(L * .54, -H - 16); c.quadraticCurveTo(L * .6, -H - 5, L * .67, -H); }
+  else { const cab = .5; c.moveTo(L * .3, -H); c.quadraticCurveTo(L * .33, -H - 14, L * .37, -H - 15); c.lineTo(L * (.3 + cab * .35), -H - 16); c.lineTo(L * (.3 + cab * .35), -H); c.moveTo(L * (.32 + cab * .38), -H); c.lineTo(L * (.32 + cab * .38), -H - 16); c.lineTo(L * (.26 + cab * .68), -H - 16); c.quadraticCurveTo(L * (.31 + cab * .74), -H - 5, L * (.34 + cab * .77), -H); }
   c.fill(); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1; c.stroke();
   c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.moveTo(L * .39, -H - 13); c.lineTo(L * .43, -H - 13); c.lineTo(L * .38, -H - 1); c.lineTo(L * .35, -H - 1); c.fill();
   // дверь, ручки, зеркало, бамперы
@@ -2966,6 +2969,7 @@ window.Room = {
   _genre: k => { GW.force = k || ''; return { metal: GW.metal, jazz: GW.jazz, electro: GW.electro, shake: SHK.s.map(s => s.a) }; },
   _fw: on => { FW.force = !!on; FW.id = -1; return { on: FW.on, r: FW.r.length, p: SPK.p.length }; },
   _tierUp: (id, tier) => tierUp({ id, tier }),
+  _car: t => { CARS.list = []; return spawnCar(t) && (CARS.list[0].x = CARS.list[0].dir > 0 ? 60 : 300, CARS.list[0].vmax = CARS.list[0].v = 5, true); },
   _ev: (k, big) => { if (k) { EV.scene = k; EV.big = !!big; EV.list = []; CON.ev = k === 'concert'; spawnEv(k); } return { scene: EV.scene, big: EV.big, n: EV.list.length }; }
 };
 window.addEventListener('beforeunload', () => { if (dirty) { try { navigator.sendBeacon && navigator.sendBeacon(base() + '/api/room', new Blob([JSON.stringify(state)], { type: 'application/json' })); } catch (e) {} } });

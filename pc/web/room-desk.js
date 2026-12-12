@@ -3209,7 +3209,8 @@ function bindEl() {
   });
   // правый клик убирает предмет со стола (вернуть — в панели «Стол»); лава-лампу не убираем
   el.addEventListener('contextmenu', e => {
-    if (cfg.top === 'console' && (e.target.closest('.dk-mon') || e.target.closest('.dk-con'))) { e.preventDefault(); e.stopPropagation(); return; }
+    // правый клик по монитору/телевизору (и по клавиатуре, геймпаду) — сразу играть во весь экран; убрать монитор можно только в панели «Стол»
+    const tt = e.target; if (tt.closest('.dk-mon') || tt.closest('.dk-lapbase') || tt.closest('.dk-mbase') || tt.closest('.dk-crtback') || tt.closest('.dk-con') || tt.closest('.dk-sticky')) { e.preventDefault(); e.stopPropagation(); kbPlay(); return; }
     if (e.target.closest('.dk-kb')) { e.preventDefault(); e.stopPropagation(); kbPlay(); return; }
     const t = e.target, k = t.closest('.dk-plasma') ? 'plasma' : t.closest('.dk-tank') ? 'fish' : t.closest('.dk-sub') ? 'sub' : t.closest('.dk-neon') ? 'neon' : (t.closest('.dk-mon') || t.closest('.dk-lapbase') || t.closest('.dk-mbase') || t.closest('.dk-crtback')) ? 'mon' : null;
     if (!k) return;
@@ -3468,7 +3469,7 @@ function d3Pc(T, R, g, M, MB, TX, BX, PLN, pick, mDark, mMetal) {
     const lb = R.box(0, -m.h, 0, m.w, m.h, 5, [M(0xa9afb7), M(0xa9afb7), M(0xa9afb7), M(0xa9afb7), M(0x121216), M(0xc7ccd3)]); D3.geos.push(lb.geometry); lid.add(lb);
     D3.objs.scr = PLN(8, -m.h + 9, 5.2, m.w - 16, m.h - 18, scr, lid);
   }
-  pick(G, { down: e => { if (e.button === 2) return removeItem('mon'); },
+  pick(G, { down: e => { if (e.button === 2) return kbPlay(); },
     click: e => { if (e.button) return; const now = performance.now(); if (now - D3.lastMon < 320) { clearTimeout(monT); openFull(); D3.lastMon = 0; } else { D3.lastMon = now; monClick(); } } });
 }
 function d3Console(T, R, g, M, MB, TX, BX, PLN, pick) {
@@ -3482,7 +3483,7 @@ function d3Console(T, R, g, M, MB, TX, BX, PLN, pick) {
   else { const cg = new T.CircleGeometry(10, 24); D3.geos.push(cg); const v = new T.Mesh(cg, MB({ color: 0x14ff6a })); v.rotation.x = -Math.PI / 2; R.at(v, c.x + c.w / 2, D.y - c.h - .3, c.z + c.d / 2); G.add(v); D3.objs.conV = v; }
   D3.objs.conLed = PLN(c.x + (blue ? 6 : c.w / 2 - 10), D.y - c.h + (blue ? c.h - 3 : 5), c.z + c.d + .3, blue ? c.w - 12 : 20, 1.6, MB({ color: blue ? 0x3a8aff : 0x14ff6a }), G);
   const pc = el.querySelector('.dk-padc'); if (pc) { D3.objs.pad = PLN(PAD.x, D.y - .6, PAD.z, PAD.w, PAD.d, MB({ map: TX(pc), transparent: true }), G, true); pick(D3.objs.pad, { down: e => { if (e.button === 0 || e.button === 2) kbPlay(); } }); }
-  pick(G, { click: e => { if (e.button) return; const now = performance.now(); if (now - D3.lastMon < 320) { clearTimeout(monT); openFull(); D3.lastMon = 0; } else { D3.lastMon = now; monClick(); } } });
+  pick(G, { down: e => { if (e.button === 2) kbPlay(); }, click: e => { if (e.button) return; const now = performance.now(); if (now - D3.lastMon < 320) { clearTimeout(monT); openFull(); D3.lastMon = 0; } else { D3.lastMon = now; monClick(); } } });
 }
 function d3Board(T, R, g, M, MB, TX, BX, PLN, pick) {
   const set = BSET[cfg.board] ? cfg.board : 'grim', y = D.y;
