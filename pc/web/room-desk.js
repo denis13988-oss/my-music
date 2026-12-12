@@ -86,6 +86,8 @@ if (!window.RoomSea && !document.querySelector('script[data-room-sea]')) { const
 // Модуль отдаёт window[glob] = { draw(ctx2d, W, H, dt, big, env) → true/false, play, setPlay(on), ready }.
 // Если игра «умерла» (window[glob + 'Dead'] или событие 'room-game-dead' {k}), она пропадает из меню до перезапуска.
 const EXTG = {
+  fant: { src: '/room-fant.js', glob: 'RoomFant', name: 'Хлеб и сталь', icon: '🏰', help: 'WASD и мышь — ходить и смотреть, ЛКМ — удар, C — крадёшься, E — дверь, еда, сон' },
+  city: { src: '/room-city.js', glob: 'RoomCity', name: 'Метеоград', icon: '☄️', help: 'Мышь или WASD — прицел, ЛКМ/Пробел — огонь, 1–5 — оружие, R — новый город' },
   cube: { src: '/room-cube.js', glob: 'RoomCube', name: 'Кубоостров', icon: '🧱', help: 'WASD — ходить, мышь — смотреть, ЛКМ — копать, ПКМ — ставить, E — крафт' },
 };
 const extX = m => EXTG[m] && window[EXTG[m].glob];

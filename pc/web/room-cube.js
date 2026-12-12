@@ -76,6 +76,7 @@ blk(31, 'needles', 'Хвоя', { tex: [35, 35, 35], op: false, cut: 1, hard: .2,
 blk(32, 'sapling', 'Саженец', { tex: [36, 36, 36], solid: false, op: false, hard: 0, plant: 1, fx: 2 });
 blk(33, 'darklog', 'Тёмное бревно', { tex: [38, 37, 38], hard: 2, tool: 'a' });
 blk(34, 'darkplanks', 'Тёмные доски', { tex: [39, 39, 39], hard: 2, tool: 'a' });
+blk(35, 'bed', 'Кровать', { tex: [61, 62, 10], hard: 1, tool: 'a' });
 const NB = BL.length;
 // таблицы для быстрых проверок
 const SOLID = new Uint8Array(256), OPQ = new Uint8Array(256), LT = new Uint8Array(256), ATT = new Uint8Array(256);
@@ -129,6 +130,7 @@ for (let mi = 0; mi < 4; mi++) {
 }
 rc(B.stonebrick, 4, [[B.stone, 4]], 'bench');
 rc(B.lamp, 1, [[B.glass, 1], [B.glowshroom, 2]], 'bench');
+rc(B.bed, 1, [[B.wool, 3], [B.planks, 3]], 'bench');
 rc(B.ingot, 1, [[B.iron, 1], [FUEL, 1]], 'furnace');
 rc(B.goldingot, 1, [[B.gold, 1], [FUEL, 1]], 'furnace');
 rc(B.glass, 1, [[B.sand, 1], [FUEL, 1]], 'furnace');
@@ -228,6 +230,10 @@ function makeAtlas() {
   const DK = hex('#3e2c1e'); fill(37, x => [sh(DK, (x % 3 === 0 ? .7 : 1.05) * (.92 + R() * .14))]);
   fill(38, (x, y) => { const d = Math.hypot(x - 7.5, y - 7.5); if (d > 7) return [sh(DK, .9)]; return [sh(hex('#7a5a3a'), (Math.floor(d) % 2 ? .85 : 1) * (.95 + R() * .08))]; });
   const DP = hex('#6a4a30'); fill(39, (x, y) => { const row = y >> 2, seam = (y & 3) === 3, joint = ((x + row * 5) % 16) === 0; return [seam || joint ? sh(DP, .6) : sh(DP, (row % 2 ? .92 : 1.03) * (.94 + R() * .1))]; });
+  // 61 кровать сверху: одеяло и подушка, 62 сбоку: дерево и край одеяла
+  fill(61, (x, y) => y < 4 ? [sh(hex('#f0ece4'), .92 + R() * .08)] : (x === 0 || x === 15) ? [sh(hex('#8a2f38'), .8)] : [sh(hex('#c23b47'), ((x + y) % 4 === 0 ? .85 : 1) * (.94 + R() * .08))]);
+  for (let x = 0; x < 16; x++) set(61, x, 4, sh(hex('#8a2f38'), .9));
+  fill(62, (x, y) => y < 6 ? [sh(hex('#c23b47'), (y === 5 ? .75 : 1) * (.94 + R() * .08))] : y < 9 ? [sh(hex('#f0ece4'), .9)] : [sh(PL, (y === 9 ? .7 : 1) * (.92 + R() * .1))]);
   // 40–47 трещины (8 стадий)
   for (let s = 0; s < 8; s++) { const t = 40 + s; fill(t, () => [[0, 0, 0], 0]); let rs2 = 99; const R2 = () => { rs2 = (rs2 * 16807) % 2147483647; return rs2 / 2147483647; };
     for (let k = 0; k < 2 + s * 1.5; k++) { let x = 7 + R2() * 2, y = 7 + R2() * 2; const a = R2() * TAU; for (let i = 0; i < 3 + s; i++) { set(t, Math.round(x), Math.round(y), [20, 20, 20], 220); x += Math.cos(a + R2() - .5) * 1.2; y += Math.sin(a + R2() - .5) * 1.2; } } }
@@ -1115,6 +1121,7 @@ function actions(dt, ctl) {
     G.useCD = .22;
     const s = ctl.demo ? { id: ctl.useId, n: 1 } : held();
     if (hit && (hit.id === 17 || hit.id === 18) && !ctl.demo) { openUI(hit.id === 17 ? 'bench' : 'furnace'); return; }
+    if (hit && hit.id === 35 && !ctl.demo) { W.spawn = [hit.x + .5, hit.y + 1, hit.z + .5]; G.bedSet = 1; G.dirty = true; if (nightK() > .5) { G.sleep = 1; say(tr('Спокойной ночи…'), 2); } else say(tr('Точка возрождения — у кровати. Спать можно ночью'), 2.5); return; }
     if (hit && hit.id === 27 && !ctl.demo) { setBlock(hit.x, hit.y, hit.z, 20); dropItem(70, 2 + (Math.random() * 2 | 0), hit.x + .5, hit.y + .6, hit.z + .5); G.swing = 1; return; }
     if (s && IT[s.id] && IT[s.id].food) { if (G.food < 20) { G.food = Math.min(20, G.food + IT[s.id].food); takeInv(s.id, 1); G.swing = 1; burst(P.x + dir()[0] * .5, P.y + EYE - .3, P.z + dir()[2] * .5, IT[s.id].tile, 8); pop(tr('Ням!'), '#9cff8a'); } else say(tr('Ты сыт'), 1.2); return; }
     if (s && isBlock(s.id) && hit) {
@@ -1301,7 +1308,7 @@ function snapshot() {
   const ed = []; for (const [i, b] of W.edits) ed.push(i, b);
   const sap = []; for (const [i, t] of G.sap) sap.push(i, Math.round(t));
   return JSON.stringify({ v: 1, seed: W.seed, edits: ed, sap, p: [+P.x.toFixed(2), +P.y.toFixed(2), +P.z.toFixed(2), +P.yaw.toFixed(3), +P.pitch.toFixed(3)], hp: G.hp, food: G.food, t: +G.t.toFixed(4), day: G.day,
-    inv: G.inv.map(s => s ? [s.id, s.n, s.d || 0] : 0), sel: G.sel, tips: G.tips, stats: G.stats });
+    inv: G.inv.map(s => s ? [s.id, s.n, s.d || 0] : 0), sel: G.sel, bed: G.bedSet ? W.spawn : 0, tips: G.tips, stats: G.stats });
 }
 let saving = false;
 function save(beacon) {
@@ -1319,7 +1326,7 @@ function applySave(d) {
   if (Array.isArray(d.p)) { [P.x, P.y, P.z, P.yaw, P.pitch] = d.p.map(Number); G.havePos = true; }
   G.hp = clamp(+d.hp || 20, 1, 20); G.food = clamp(d.food === undefined ? 20 : +d.food, 0, 20); G.t = +d.t || .02; G.day = +d.day || 1; G.sel = clamp(d.sel | 0, 0, 8);
   G.inv = new Array(36).fill(null); (d.inv || []).forEach((s, i) => { if (s && i < 36 && (isBlock(s[0]) || IT[s[0]]) && s[1] > 0) G.inv[i] = { id: s[0], n: Math.min(s[1], maxStack(s[0])), d: s[2] || 0 }; });
-  G.tips = d.tips || {}; G.stats = Object.assign({ logs: 0 }, d.stats || {});
+  G.tips = d.tips || {}; G.stats = Object.assign({ logs: 0 }, d.stats || {}); G.bed = Array.isArray(d.bed) ? d.bed.map(Number) : null;
   return true;
 }
 function startLoad() {
@@ -1330,7 +1337,7 @@ function startLoad() {
 }
 function newWorld() {
   W.seed = (Math.random() * 2147483647) | 0; W.edits = new Map(); G.sap = new Map(); G.inv = new Array(36).fill(null); G.hp = 20; G.food = 20; G.t = .02; G.day = 1; G.tips = {}; G.stats = { logs: 0 };
-  G.havePos = false; G.demoEd = []; G.ui = null; G.dead = false; G.dirty = true;
+  G.havePos = false; G.demoEd = []; G.ui = null; G.dead = false; G.dirty = true; G.bedSet = 0; G.bed = null;
   for (let i = MOBS.length - 1; i >= 0; i--) killMob(MOBS[i], i);
   for (const d of DROPS) R.drops.remove(d.mesh); DROPS.length = 0;
   W.ready = false; G.genIt = genWorld(W.seed); G.loadSt = 'gen';
@@ -1416,6 +1423,7 @@ function hud(x, W2, H2, big) {
   for (let i = 0; i < G.pops.length; i++) { const q = G.pops[i]; q.t += HDT; x.globalAlpha = Math.max(0, 1 - q.t / 2.2); txt(x, q.txt, W2 - 8 * s, H2 * .3 + i * 12 * s, 9 * s, q.col, 'right'); }
   x.globalAlpha = 1; G.pops = G.pops.filter(q => q.t < 2.2);
   if (G.msgT > 0) { G.msgT -= HDT; x.globalAlpha = Math.min(1, G.msgT * 2); txt(x, G.msg, W2 / 2, H2 * .62, 11 * s, '#ffd2a0'); x.globalAlpha = 1; }
+  if (G.sleep) { x.fillStyle = `rgba(4,6,20,${Math.min(1, G.sleep < 1.6 ? G.sleep / 1.2 : (3.2 - G.sleep) / 1.4).toFixed(3)})`; x.fillRect(0, 0, W2, H2); txt(x, 'z z z', W2 / 2, H2 * .45, 20 * s, '#c8d4ff'); }
   if (G.ui) invUI(x, W2, H2, s);
   if (G.dead) { x.fillStyle = 'rgba(90,0,0,.55)'; x.fillRect(0, 0, W2, H2); txt(x, tr('Ты погиб'), W2 / 2, H2 * .4, 24 * s, '#fff'); txt(x, tr('Клик или Пробел — вернуться на остров'), W2 / 2, H2 * .4 + 22 * s, 9 * s, '#ffd2d2', 'center', false); txt(x, tr('Вещи остались с тобой'), W2 / 2, H2 * .4 + 34 * s, 8 * s, '#ffd2d2', 'center', false); }
   else if (big && !G.locked && !G.ui) { x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(0, 0, W2, H2); logo(x, W2 / 2, H2 * .38, 22 * s); txt(x, tr('Нажми, чтобы продолжить'), W2 / 2, H2 * .38 + 24 * s, 11 * s, '#fff'); txt(x, tr('WASD — ходить, мышь — смотреть, ЛКМ — копать, ПКМ — ставить, E — крафт, Esc — выйти'), W2 / 2, H2 * .38 + 38 * s, 7.5 * s, '#d6e8ff', 'center', false); }
@@ -1423,7 +1431,7 @@ function hud(x, W2, H2, big) {
 function logo(x, X, Y, px) {
   const t = tr('КУБООСТРОВ'); x.font = `900 ${px | 0}px system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
   const w = x.measureText(t).width; let cx = X - w / 2; const be = (E.A && E.A.beatEnv) || 0;
-  for (let i = 0; i < t.length; i++) { const ch = t[i], cw = x.measureText(ch).width, dy = Math.sin(U.uTime.value * 2 + i * .6) * px * .06 - be * px * .08 * ((i % 2) ? 1 : -1);
+  for (let i = 0; i < t.length; i++) { const ch = t[i], cw = x.measureText(ch).width, dy = Math.sin((U.uTime ? U.uTime.value : performance.now() / 1000) * 2 + i * .6) * px * .06 - be * px * .08 * ((i % 2) ? 1 : -1);
     x.lineWidth = px / 5; x.strokeStyle = '#1b2a12'; x.strokeText(ch, cx + cw / 2, Y + dy + px * .08); x.strokeText(ch, cx + cw / 2, Y + dy);
     const g = x.createLinearGradient(0, Y - px / 2, 0, Y + px / 2); g.addColorStop(0, '#9be36a'); g.addColorStop(.45, '#5aa63c'); g.addColorStop(.5, '#8a5f3c'); g.addColorStop(1, '#5e3e24'); x.fillStyle = g; x.fillText(ch, cx + cw / 2, Y + dy); cx += cw; }
 }
@@ -1496,14 +1504,14 @@ function loading(x, W2, H2, p, label) {
   const bw = W2 * .5, bx = (W2 - bw) / 2, by = H2 * .62; x.fillStyle = 'rgba(0,0,0,.4)'; x.fillRect(bx, by, bw, 7 * s); x.fillStyle = '#5aa63c'; x.fillRect(bx, by, bw * p, 7 * s);
   logo(x, W2 / 2, H2 * .4, 24 * s); txt(x, label, W2 / 2, by + 16 * s, 8 * s, '#fff', 'center', false);
 }
-let last = 0;
+let last = 0; const FR = { n: 0, c: null, w: 0, h: 0 };
 function frame(x, W2, H2, dt, big) {
   if (G.loadSt === 'idle') startLoad();
   if (G.loadSt === 'load') { loading(x, W2, H2, 0, tr('Загрузка…')); return; }
   if (G.loadSt === 'gen') {
     const t0 = performance.now(); let r;
     do { r = G.genIt.next(); if (!r.done) G.genP = r.value; } while (!r.done && performance.now() - t0 < 14);
-    if (r.done) { G.loadSt = 'mesh'; W.ready = true; for (const s of SEC) s.dirty = true; if (!G.havePos) placeSpawn(); else { P.fallY = P.y; } for (let i = 0; i < N; i++) if (W.blk[i] === 32 && !G.sap.has(i)) G.sap.set(i, 60 + Math.random() * 60); }
+    if (r.done) { if (G.bed && getB(Math.floor(G.bed[0]), Math.floor(G.bed[1]) - 1, Math.floor(G.bed[2])) === 35) { W.spawn = G.bed; G.bedSet = 1; } G.loadSt = 'mesh'; W.ready = true; for (const s of SEC) s.dirty = true; if (!G.havePos) placeSpawn(); else { P.fallY = P.y; } for (let i = 0; i < N; i++) if (W.blk[i] === 32 && !G.sap.has(i)) G.sap.set(i, 60 + Math.random() * 60); }
     loading(x, W2, H2, G.genP * .7, tr('Остров поднимается из моря…')); return;
   }
   if (G.loadSt === 'mesh') { const left = updateSections(14); if (left > 0) { loading(x, W2, H2, .7 + .3 * (1 - left / SEC.length), tr('Остров поднимается из моря…')); return; } G.loadSt = 'ok'; if (G.wantPlay) setPlay(true); }
@@ -1538,10 +1546,15 @@ function frame(x, W2, H2, dt, big) {
   if (!G.play) G.demoT = (G.demoT || 0) + dt; G.drone = !G.play && (G.demoT % 60) < 24;
   ambientFx(dt); stepParts(dt); env(dt);
   updateSections(E.lo ? 3 : 5);
+  if (G.sleep) { G.sleep += dt; if (G.sleep > 1.6 && !G.slept) { G.slept = 1; G.t = .02; G.day++; G.hp = Math.min(20, G.hp + 6); for (let i = MOBS.length - 1; i >= 0; i--) if (MOBS[i].type === 'shade') killMob(MOBS[i], i); } if (G.sleep > 3.2) { G.sleep = 0; G.slept = 0; say(tr('Доброе утро! День {0}').replace('{0}', G.day), 2.5); } }
   if (G.play) { G.saveT += dt; if (G.saveT > 20 && G.dirty) { G.saveT = 0; save(); } }
   KP.clear();
   SIMT.push(performance.now() - tS); if (SIMT.length > 120) SIMT.shift();
-  const c = render(W2, H2, big); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, W2, H2); x.imageSmoothingEnabled = true;
+  // маленький монитор: 3D раз в два кадра, между ними — копия прошлого кадра
+  let c;
+  if (big) { c = render(W2, H2, big); }
+  else { FR.n++; if (!FR.c || FR.n % 2 || FR.w !== W2 || FR.h !== H2) { const r = render(W2, H2, big); if (!FR.c) FR.c = document.createElement('canvas'); if (FR.c.width !== r.width || FR.c.height !== r.height) { FR.c.width = r.width; FR.c.height = r.height; } FR.c.getContext('2d').drawImage(r, 0, 0); FR.w = W2; FR.h = H2; } c = FR.c; }
+  x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, W2, H2); x.imageSmoothingEnabled = true;
   HDT = dt; hud(x, W2, H2, big);
 }
 function setPlay(on) {
@@ -1558,10 +1571,9 @@ window.RoomCube = {
   setPlay,
   draw(x, W2, H2, dt, big, env) {
     E = env || {}; if (broken) return false;
-    if (!needThree()) { if (loadState === 'fail') { broken = true; return false; } loading(x, W2, H2, 0, tr('Загрузка…')); return true; }
     const t0 = performance.now();
-    try { if (!R) build(); frame(x, W2, H2, dt, big); }
-    catch (e) { console.warn('room-cube', e); broken = true; return false; }
+    try { if (!needThree()) { if (loadState === 'fail') { broken = true; window.RoomCubeDead = true; return false; } loading(x, W2, H2, 0, tr('Загрузка…')); return true; } if (!R) build(); frame(x, W2, H2, dt, big); }
+    catch (e) { console.warn('room-cube', e); broken = true; window.RoomCubeDead = true; try { window.dispatchEvent(new CustomEvent('room-game-dead', { detail: { k: 'cube' } })); } catch (er) {} return false; }
     PERF.push(performance.now() - t0); if (PERF.length > 120) PERF.shift();
     if (E.GKP) E.GKP.clear();
     return true;
