@@ -630,7 +630,8 @@ function sceneDraw(x, SC, env, S) {
     if (!b.inward) { const cs = [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]]; let any = false; for (const p of cs) if (rzOf(p[0], p[1]) > -1) { any = true; break; } if (!any) continue; }
     items.push({ k: key, t: 0, o: b, x0: 1e9, x1: -1e9 });
   }
-  const bl = items.slice();
+  for (const u of SC.units || []) { const key = distRect(C.x, C.z, u); if (key > far) continue; let any = false; for (const p of [[u.x0, u.z0], [u.x1, u.z0], [u.x1, u.z1], [u.x0, u.z1]]) if (rzOf(p[0], p[1]) > -1) { any = true; break; } if (any) items.push({ k: key, t: 3, o: u }); }
+  const bl = items.filter(it => it.t === 0);
   for (const b of bl) { // экранный разброс по x — для поправки порядка «спрайт перед стеной»
     if (b.o.inward) continue; const o = b.o; let mn = 1e9, mx = -1e9, ok = false;
     for (const p of [[o.x0, o.z0], [o.x1, o.z0], [o.x1, o.z1], [o.x0, o.z1]]) { const rz = rzOf(p[0], p[1]); if (rz < NEAR) { ok = 'wide'; continue; } const sx = w / 2 + latOf(p[0], p[1]) * C.F / rz; mn = Math.min(mn, sx); mx = Math.max(mx, sx); }
@@ -641,7 +642,7 @@ function sceneDraw(x, SC, env, S) {
     const sx = w / 2 + latOf(o.x, o.z) * C.F / rz, rad = (o.rad || 1.5) * C.F / rz;
     if (sx + rad < -50 || sx - rad > w + 50) return;
     // спрайт рисуем после домов, перед которыми он стоит, но обязательно раньше домов, которые его закрывают
-    let k = d, occ = -1;
+    let k = d - (o.lift || 0), occ = -1;
     for (const b of bl) { if (b.o.inward || b.k >= d || sx + rad < b.x0 || sx - rad > b.x1) continue; if (segHitsRect(C.x, C.z, o.x, o.z, b.o, .05)) occ = Math.max(occ, b.k); else k = Math.min(k, b.k - .01); }
     if (occ >= 0 && k <= occ) k = Math.min(d, occ + .001);
     items.push({ k, d, t: kind, o, rz, sx });
@@ -653,10 +654,12 @@ function sceneDraw(x, SC, env, S) {
   const band = SC.fog.band; let nextFog = Math.ceil(far / band) * band;
   const sw = SC.spr, night = SC.night || 0;
   GLOWS.length = 0;
+  for (const g of SC.glows || []) { const rz = rzOf(g.x, g.z); if (rz < NEAR) continue; const q = P3(g.x, g.y, g.z); GLOWS.push({ x: q[0], y: q[1], z: rz, r: g.r * C.F / rz, c: g.c, a: g.a * (g.fl ? .75 + .25 * Math.sin(S.t * 9) * Math.sin(S.t * 5.3) : 1) }); }
   const fogLayer = d => { const a = 1 - Math.exp(-band / fogD * clamp(d / SC.fog.near, .15, 2.2)), yb = yAt(Math.max(.5, d)); x.globalCompositeOperation = 'source-atop'; x.fillStyle = rgb(fogC, a); x.fillRect(0, 0, w, Math.min(h, yb + 1)); x.globalCompositeOperation = 'source-over'; };
   for (const it of items) {
     while (it.k < nextFog - band * .5 && nextFog > band) { fogLayer(nextFog); nextFog -= band; }
-    if (it.t === 0) bldDraw(x, it.o, it.k === 1e6 ? 0 : it.k, fogC, fogD, night, ctx);
+    if (it.t === 0) { bldDraw(x, it.o, it.k === 1e6 ? 0 : it.k, fogC, fogD, night, ctx); if (it.o.parts) unitDraw(x, it.o.parts, it.k === 1e6 ? 0 : it.k, fogC, fogD, night); }
+    else if (it.t === 3) unitDraw(x, it.o, it.k, fogC, fogD, night);
     else if (it.t === 1) { const o = it.o, kind = sw[o.k]; if (!kind || !kind.length) continue; const Sp = kind[o.v % kind.length], sc = C.F / it.rz, sy = yAt(it.rz, o.y || 0); sprDraw(x, Sp, o, it.sx, sy, sc, S.t, S.wind, S.beat); if (o.glow) for (const g of o.glow) GLOWS.push({ x: it.sx + g[0] * sc, y: sy - g[1] * sc, z: it.rz, r: g[2] * sc, c: g[3], a: g[4] * (g[6] ? night : 1) * (g[5] ? .7 + .3 * Math.sin(S.t * 9 + o.ph) * Math.sin(S.t * 5.3 + o.ph * 2) : 1) }); if (o.draw) o.draw(x, it.sx, sy, sc, it.rz); }
     else { const o = it.o, sc = C.F / it.rz; drawNPC(x, o, it.sx, yAt(it.rz, o.y || 0), sc, it.rz); }
   }
@@ -675,6 +678,54 @@ function glowDraw(x, mul) {
   }
   x.globalCompositeOperation = 'source-over';
 }
+
+/* ---------- объёмные вещи из коробок: мебель, очаг, труба, забор ---------- */
+// бокс: {x0,z0,x1,z1,y0,y1, s:'wood', top:'wood', f:{S:'hearth'}}; группа: {boxes:[], x0..z1} — рисуется целиком, снизу вверх
+const BOXC = new Map(), BPPM = 64;
+function boxTexDraw(kind, x, W, H, r) {
+  const plankRows = (c1, n, vert) => { const step = (vert ? W : H) / n; for (let i = 0; i < n; i++) { x.fillStyle = rgb(shade(hx(c1), (r() - .5) * .25)); if (vert) x.fillRect(i * step, 0, step, H); else x.fillRect(0, i * step, W, step); x.fillStyle = 'rgba(0,0,0,.3)'; if (vert) x.fillRect(i * step, 0, 2, H); else x.fillRect(0, i * step, W, 2); for (let k = 0; k < 3; k++) { x.fillStyle = 'rgba(40,24,12,.18)'; if (vert) x.fillRect(i * step + r() * step, r() * H, 1, 10 + r() * 30); else x.fillRect(r() * W, i * step + r() * step, 10 + r() * 30, 1); } } };
+  if (kind === 'wood' || kind === 'dwood' || kind === 'lwood') { const c = kind === 'wood' ? '#86603a' : kind === 'dwood' ? '#5a3c24' : '#a47a4c'; x.fillStyle = c; x.fillRect(0, 0, W, H); plankRows(c, Math.max(1, Math.round(H / 22)), false); }
+  else if (kind === 'vwood') { x.fillStyle = '#7a5434'; x.fillRect(0, 0, W, H); plankRows('#7a5434', Math.max(1, Math.round(W / 24)), true); }
+  else if (kind === 'stone' || kind === 'hearth' || kind === 'chimney') { stoneFill(x, 0, 0, W, H, r, kind === 'chimney' ? '#8a7e70' : '#9a8a76', false);
+    if (kind === 'hearth') { const cx = W / 2, ow = W * .62, oh = H * .58; x.fillStyle = '#140c08'; x.beginPath(); x.moveTo(cx - ow / 2, H); x.lineTo(cx - ow / 2, H - oh * .7); x.quadraticCurveTo(cx, H - oh * 1.15, cx + ow / 2, H - oh * .7); x.lineTo(cx + ow / 2, H); x.fill();
+      const g = x.createRadialGradient(cx, H - 10, 3, cx, H - 10, ow * .55); g.addColorStop(0, '#fff2a0'); g.addColorStop(.25, '#ffa030'); g.addColorStop(.6, 'rgba(200,60,10,.6)'); g.addColorStop(1, 'rgba(60,10,0,0)'); x.fillStyle = g; x.fillRect(cx - ow / 2, H - oh, ow, oh);
+      x.fillStyle = '#3a2414'; for (let i = 0; i < 3; i++) { x.save(); x.translate(cx + (i - 1) * ow * .18, H - 8); x.rotate((i - 1) * .4); x.fillRect(-ow * .2, -5, ow * .4, 10); x.restore(); }
+      x.fillStyle = '#2a2a2a'; x.beginPath(); x.ellipse(cx, H - oh * .42, ow * .2, ow * .15, 0, 0, TAU); x.fill(); x.fillStyle = '#3a3a3a'; x.fillRect(cx - ow * .22, H - oh * .62, ow * .44, 6); x.strokeStyle = '#1a1a1a'; x.lineWidth = 3; x.beginPath(); x.moveTo(cx, H - oh * .95); x.lineTo(cx, H - oh * .58); x.stroke();
+      x.fillStyle = '#4a3020'; x.fillRect(0, 0, W, 14); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, 14, W, 4); } }
+  else if (kind === 'plaster') { x.fillStyle = '#e6dcc4'; x.fillRect(0, 0, W, H); noiseSpots(x, W, H, r, 40, ['#d8ccb0', '#efe6d2', '#cfc2a4'], 4, 26, .35); }
+  else if (kind === 'quilt') { const n = 6, cw = W / n, chh = H / Math.max(1, Math.round(H / cw)); const pal = ['#a8443a', '#c8963c', '#4a6a8a', '#7a8a4a', '#8a3a5a', '#d8c8a0']; for (let i = 0; i * cw < W; i++) for (let j = 0; j * chh < H; j++) { x.fillStyle = pal[(i * 3 + j * 5 + (r() * 2 | 0)) % pal.length]; x.fillRect(i * cw, j * chh, cw, chh); x.strokeStyle = 'rgba(255,240,200,.5)'; x.setLineDash([4, 4]); x.strokeRect(i * cw + 3, j * chh + 3, cw - 6, chh - 6); x.setLineDash([]); } x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(0, 0, W, H); }
+  else if (kind === 'linen') { x.fillStyle = '#eee6d4'; x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(150,130,100,.35)'; x.lineWidth = 2; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(r() * W, r() * H); x.quadraticCurveTo(r() * W, r() * H, r() * W, r() * H); x.stroke(); } }
+  else if (kind === 'chest') { x.fillStyle = '#7a4c2a'; x.fillRect(0, 0, W, H); plankRows('#7a4c2a', 3, false); x.fillStyle = '#3a3a3e'; for (const px of [W * .12, W * .82]) x.fillRect(px, 0, W * .06, H); x.fillRect(0, H * .3, W, 5); x.fillStyle = '#d0a848'; x.fillRect(W / 2 - 12, H * .3, 24, 28); x.fillStyle = '#2a2a2a'; x.fillRect(W / 2 - 3, H * .3 + 10, 6, 10); }
+  else if (kind === 'shelves') { x.fillStyle = '#3a2618'; x.fillRect(0, 0, W, H); const n = 4; for (let k = 0; k < n; k++) { const y = H * (k + 1) / (n + .3); x.fillStyle = '#8a6038'; x.fillRect(0, y, W, 10); let px = 8; while (px < W - 20) { const bw = 14 + r() * 22, bh = 26 + r() * (H / (n + .3) - 40); x.fillStyle = ['#8a5a30', '#c8b090', '#5a7a4a', '#a04a3a', '#d8d0b8', '#4a6a8a', '#c89a50'][r() * 7 | 0]; if (r() < .4) { x.beginPath(); x.ellipse(px + bw / 2, y - bh * .4, bw / 2, bh * .4, 0, 0, TAU); x.fill(); x.fillRect(px + bw * .3, y - bh * .95, bw * .4, bh * .2); } else rr(x, px, y - bh, bw, bh, 4), x.fill(); px += bw + 4 + r() * 8; } } x.strokeStyle = '#5a3c24'; x.lineWidth = 8; x.strokeRect(4, 4, W - 8, H - 8); }
+  else if (kind === 'picket') { x.clearRect(0, 0, W, H); const n = Math.max(2, Math.round(W / 18)); for (let i = 0; i < n; i++) { const px = i * W / n + 3, pw = W / n - 7; x.fillStyle = rgb(shade(hx('#b08a5a'), (r() - .5) * .25)); x.beginPath(); x.moveTo(px, H); x.lineTo(px, 14); x.lineTo(px + pw / 2, 2); x.lineTo(px + pw, 14); x.lineTo(px + pw, H); x.fill(); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(px + pw - 3, 14, 3, H - 14); } x.fillStyle = '#7a5a36'; x.fillRect(0, H * .3, W, 8); x.fillRect(0, H * .72, W, 8); }
+  else if (kind === 'rug') { x.fillStyle = '#7a2a24'; x.fillRect(0, 0, W, H); x.strokeStyle = '#d8a850'; x.lineWidth = 6; x.strokeRect(10, 10, W - 20, H - 20); x.strokeStyle = '#2a4a6a'; x.lineWidth = 4; x.strokeRect(22, 22, W - 44, H - 44); x.fillStyle = '#d8a850'; for (let i = 0; i < 5; i++) { x.beginPath(); x.ellipse(W / 2, H / 2, W * (.32 - i * .06), H * (.3 - i * .055), 0, 0, TAU); x.globalAlpha = .25 + i * .1; x.fill(); } x.globalAlpha = 1; }
+  else if (kind === 'roofwood') { x.fillStyle = '#5a3a22'; x.fillRect(0, 0, W, H); plankRows('#5a3a22', 4, true); }
+}
+function boxPat(kind, wm, hm) {
+  const pw = Math.max(8, Math.round(wm * BPPM)), ph = Math.max(8, Math.round(hm * BPPM)), key = kind + '|' + pw + '|' + ph;
+  let T = BOXC.get(key); if (T) return T;
+  const c = cv(pw, ph), x = c.getContext('2d'); boxTexDraw(kind, x, pw, ph, rng(hash(pw, ph) + kind.length * 31));
+  T = patOf(c, x); BOXC.set(key, T); return T;
+}
+function boxDraw(x, b, key, fogC, fogD, night) {
+  const C = CAM, F = [['S', b.x0, b.z0, b.x1, b.z0, 0, -1], ['E', b.x1, b.z0, b.x1, b.z1, 1, 0], ['N', b.x1, b.z1, b.x0, b.z1, 0, 1], ['W', b.x0, b.z1, b.x0, b.z0, -1, 0]];
+  const hm = b.y1 - b.y0, dk = b.dark || 0;
+  for (const [sd, ax, az, bx, bz, nx, nz] of F) {
+    if ((C.x - ax) * nx + (C.z - az) * nz <= 0) continue;
+    const kind = (b.f && b.f[sd]) || b.s; if (kind === 'none') continue;
+    const len = Math.hypot(bx - ax, bz - az), T = boxPat(kind, len, hm);
+    const ov = ovFn(faceLight(nx, nz) * (1 - dk), fogC, fogD, night);
+    quadStrips(x, [ax, b.y1, az], [bx, b.y1, bz], [ax, b.y0, az], [bx, b.y0, bz], T, [0, 0, T.w, T.h], ov, !!b.wall, key);
+  }
+  if (C.y > b.y1 + .02 && b.top !== 'none') { const T = boxPat(b.top || b.s, b.x1 - b.x0, b.z1 - b.z0); quadStrips(x, [b.x0, b.y1, b.z1], [b.x1, b.y1, b.z1], [b.x0, b.y1, b.z0], [b.x1, b.y1, b.z0], T, [0, 0, T.w, T.h], ovFn(faceLight(0, 0, 1) * (1 - dk), fogC, fogD, night), false, key); }
+}
+function unitDraw(x, u, key, fogC, fogD, night) {
+  const C = CAM;
+  const L = u.boxes.slice().sort((a, b) => (a.y0 - b.y0) || (distRect(C.x, C.z, b) - distRect(C.x, C.z, a)));
+  for (const b of L) boxDraw(x, b, key, fogC, fogD, night);
+}
+function unitOf(boxes, ex) { const u = Object.assign({ boxes, x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9 }, ex || {}); for (const b of boxes) { u.x0 = Math.min(u.x0, b.x0); u.z0 = Math.min(u.z0, b.z0); u.x1 = Math.max(u.x1, b.x1); u.z1 = Math.max(u.z1, b.z1); } return u; }
+const BX = (x0, z0, x1, z1, y0, y1, s, ex) => Object.assign({ x0, z0, x1, z1, y0, y1, s }, ex || {});
 
 /* ================= люди, орки, легионеры: рисуются вживую в метрах ================= */
 const OUT = 'rgba(22,14,10,.55)';
@@ -926,6 +977,27 @@ function propSprites(r) {
   L.push(['straw', () => sprite(280, 60, .3, (x, W, H) => { for (let i = 0; i < 300; i++) { x.strokeStyle = rgb(shade(hx('#c8a850'), (r() - .5) * .6)); x.lineWidth = 1.6; const px = 10 + r() * (W - 20), py = 10 + r() * (H - 12); x.beginPath(); x.moveTo(px, py); x.lineTo(px + (r() - .5) * 30, py + (r() - .5) * 8); x.stroke(); } }, {})]);
   L.push(['bucket', () => sprite(90, 90, .5, (x, W, H) => { x.fillStyle = '#6a5a4a'; x.beginPath(); x.moveTo(14, 20); x.lineTo(W - 14, 20); x.lineTo(W - 22, H - 4); x.lineTo(22, H - 4); x.fill(); x.fillStyle = '#3a3a3a'; x.fillRect(14, 34, W - 28, 5); x.fillRect(18, H - 22, W - 36, 5); x.strokeStyle = '#3a3a3a'; x.lineWidth = 3; x.beginPath(); x.arc(W / 2, 22, 30, Math.PI, 0); x.stroke(); }, { shadow: .5 })]);
   L.push(['torch', () => sprite(60, 160, .9, (x, W, H) => { x.fillStyle = '#3a2a1a'; x.fillRect(W / 2 - 4, 40, 8, H - 40); x.fillStyle = '#2a2a2a'; x.fillRect(W / 2 - 12, 40, 24, 10); const g = x.createRadialGradient(W / 2, 26, 2, W / 2, 26, 26); g.addColorStop(0, '#fff8c0'); g.addColorStop(.4, '#ffa030'); g.addColorStop(1, 'rgba(255,80,0,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(W / 2 - 14, 42); x.quadraticCurveTo(W / 2 - 18, 10, W / 2, 0); x.quadraticCurveTo(W / 2 + 18, 14, W / 2 + 14, 42); x.fill(); }, {})]);
+  // дом и деревня: горшки, свеча, миска, пучки трав, статуя, клумба, капуста, поленница, подсолнухи
+  for (let i = 0; i < 2; i++) L.push(['pot', () => sprite(110, 100, .32, (x, W, H) => { const g = x.createLinearGradient(10, 0, W - 10, 0); g.addColorStop(0, i ? '#8a5a3a' : '#3a3a3a'); g.addColorStop(.4, i ? '#c88a5a' : '#6a6a6a'); g.addColorStop(1, i ? '#5a3420' : '#222'); x.fillStyle = g; x.beginPath(); x.moveTo(16, 24); x.quadraticCurveTo(0, H * .7, 26, H - 4); x.lineTo(W - 26, H - 4); x.quadraticCurveTo(W, H * .7, W - 16, 24); x.closePath(); x.fill(); x.fillStyle = 'rgba(0,0,0,.5)'; x.beginPath(); x.ellipse(W / 2, 24, W / 2 - 16, 8, 0, 0, TAU); x.fill(); }, {})]);
+  L.push(['candle', () => sprite(60, 110, .22, (x, W, H) => { x.fillStyle = '#c9a040'; x.beginPath(); x.ellipse(W / 2, H - 8, 24, 7, 0, 0, TAU); x.fill(); x.fillStyle = '#efe6c8'; x.fillRect(W / 2 - 8, 40, 16, H - 50); x.fillStyle = '#ffd860'; x.beginPath(); x.ellipse(W / 2, 28, 6, 13, 0, 0, TAU); x.fill(); x.fillStyle = '#fff8d0'; x.beginPath(); x.ellipse(W / 2, 32, 3, 6, 0, 0, TAU); x.fill(); }, {})]);
+  L.push(['bowl', () => sprite(120, 60, .12, (x, W, H) => { x.fillStyle = '#7a5232'; x.beginPath(); x.moveTo(6, 16); x.quadraticCurveTo(W / 2, H + 14, W - 6, 16); x.fill(); x.fillStyle = '#c8a050'; x.beginPath(); x.ellipse(W / 2, 16, W / 2 - 8, 9, 0, 0, TAU); x.fill(); x.strokeStyle = '#d8c8a0'; x.lineWidth = 5; x.beginPath(); x.moveTo(W * .6, 14); x.lineTo(W * .9, 0); x.stroke(); }, {})]);
+  for (let i = 0; i < 2; i++) L.push(['herbs', () => sprite(120, 160, .55, (x, W, H) => { x.strokeStyle = '#5a3a20'; x.lineWidth = 4; x.beginPath(); x.moveTo(W / 2, 0); x.lineTo(W / 2, 24); x.stroke(); for (let k = 0; k < 26; k++) { const a = (r() - .5) * 1.1, l = 60 + r() * 70; x.strokeStyle = rgb(shade(hx(i ? '#8a9a4a' : '#6a8a3a'), (r() - .5) * .4)); x.lineWidth = 3; x.beginPath(); x.moveTo(W / 2, 24); x.lineTo(W / 2 + Math.sin(a) * l, 24 + Math.cos(a) * l); x.stroke(); if (i && r() < .4) { x.fillStyle = '#b07ad0'; x.beginPath(); x.arc(W / 2 + Math.sin(a) * l, 24 + Math.cos(a) * l, 4, 0, TAU); x.fill(); } } x.fillStyle = '#c8a060'; x.fillRect(W / 2 - 8, 20, 16, 10); }, {})]);
+  L.push(['statue', () => sprite(260, 420, 3.1, (x, W, H) => {
+    // каменный рыцарь со щитом и поднятым мечом на постаменте
+    const st = '#a8a49a', dk = '#6e6a62';
+    x.fillStyle = '#8a857a'; x.fillRect(30, H - 120, W - 60, 120); x.fillStyle = '#9a958a'; x.fillRect(20, H - 130, W - 40, 16); x.fillRect(20, H - 14, W - 40, 14);
+    x.fillStyle = '#5a564e'; x.font = 'bold 22px serif'; x.textAlign = 'center'; x.fillText('✦ ✦ ✦', W / 2, H - 60);
+    x.save(); x.translate(W / 2, H - 130); x.scale(105, 105); drawMan(x, { skin: st, hair: st, top: st, pants: dk, helm: 1, armor: 1, cloak: dk, wpn: 1, shield: 1, H: 1.84 }, 0, 1, { ph: 0, spd: 0, atk: .25 }, 220); x.restore();
+    { const keep = cv(W, H); keep.getContext('2d').drawImage(x.canvas, 0, 0); x.globalCompositeOperation = 'saturation'; x.fillStyle = 'hsl(0,0%,50%)'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'destination-in'; x.drawImage(keep, 0, 0); x.globalCompositeOperation = 'source-over'; }
+    const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.25)'); x.fillStyle = g; x.globalCompositeOperation = 'source-atop'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
+    x.fillStyle = 'rgba(90,120,60,.5)'; for (let k = 0; k < 30; k++) x.fillRect(30 + r() * (W - 60), H - 120 + r() * 110, 3 + r() * 6, 2 + r() * 4);
+  }, { shadow: .5 })]);
+  for (let i = 0; i < 3; i++) L.push(['flowerbed', () => sprite(260, 90, .5, (x, W, H) => { x.fillStyle = '#5a4030'; x.beginPath(); x.ellipse(W / 2, H - 16, W / 2 - 6, 16, 0, 0, TAU); x.fill(); x.fillStyle = '#8a8478'; for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI; x.beginPath(); x.ellipse(W / 2 - Math.cos(a) * (W / 2 - 10), H - 12 + Math.sin(a) * 6, 12, 7, 0, 0, TAU); x.fill(); }
+    for (let k = 0; k < 60; k++) { const px = 22 + r() * (W - 44), py = H - 22 - r() * 46; x.strokeStyle = '#4a7a2a'; x.lineWidth = 2; x.beginPath(); x.moveTo(px, H - 16); x.lineTo(px, py); x.stroke(); x.fillStyle = [['#e84a5a', '#ffd84a', '#f4f1ff'], ['#b48cff', '#ff8fb0', '#ffffff'], ['#ff9a30', '#ffd84a', '#e84a5a']][i][k % 3]; x.beginPath(); x.arc(px, py, 4 + r() * 3, 0, TAU); x.fill(); } }, {})]);
+  L.push(['cabbage', () => sprite(90, 70, .32, (x, W, H) => { for (let k = 0; k < 7; k++) { x.fillStyle = rgb(shade(hx('#7aa04a'), (r() - .5) * .4)); x.beginPath(); x.ellipse(W / 2 + (r() - .5) * 40, H - 26 + (r() - .5) * 14, 22, 18, r(), 0, TAU); x.fill(); } x.fillStyle = '#b8d880'; x.beginPath(); x.arc(W / 2, H - 30, 14, 0, TAU); x.fill(); }, {})]);
+  L.push(['sunflower', () => sprite(90, 300, 1.9, (x, W, H) => { x.strokeStyle = '#4a7a2a'; x.lineWidth = 6; x.beginPath(); x.moveTo(W / 2, H); x.quadraticCurveTo(W / 2 + 10, H / 2, W / 2, 50); x.stroke(); x.fillStyle = '#5a8a32'; for (const y of [H * .6, H * .4]) { x.beginPath(); x.ellipse(W / 2 + 18, y, 20, 9, -.5, 0, TAU); x.fill(); x.beginPath(); x.ellipse(W / 2 - 18, y + 20, 20, 9, .5, 0, TAU); x.fill(); } for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; x.fillStyle = '#ffc828'; x.beginPath(); x.ellipse(W / 2 + Math.cos(a) * 26, 46 + Math.sin(a) * 26, 13, 6, a, 0, TAU); x.fill(); } x.fillStyle = '#5a3a1a'; x.beginPath(); x.arc(W / 2, 46, 20, 0, TAU); x.fill(); }, {})]);
+  L.push(['woodpile', () => sprite(300, 170, 1.15, (x, W, H) => { plank(x, 10, 10, 12, H - 10, dwood); plank(x, W - 22, 10, 12, H - 10, dwood); x.fillStyle = '#3a2a1a'; x.fillRect(4, 4, W - 8, 10); for (let row = 0; row < 5; row++) for (let k = 0; k < 9; k++) { const cx = 38 + k * 28 + (row % 2) * 12, cy = H - 18 - row * 28; if (cx > W - 30) continue; x.fillStyle = '#8a6a44'; x.beginPath(); x.arc(cx, cy, 13, 0, TAU); x.fill(); x.fillStyle = '#d8b880'; x.beginPath(); x.arc(cx, cy, 9, 0, TAU); x.fill(); x.strokeStyle = 'rgba(120,80,40,.6)'; x.lineWidth = 1; x.beginPath(); x.arc(cx, cy, 5, 0, TAU); x.stroke(); } }, { shadow: .45 })]);
+  L.push(['smoke', () => sprite(160, 300, 3.5, (x, W, H) => { for (let k = 0; k < 9; k++) { const t = k / 8; const g = x.createRadialGradient(W / 2 + Math.sin(k) * 20 * t, H - 30 - t * (H - 70), 2, W / 2 + Math.sin(k) * 20 * t, H - 30 - t * (H - 70), 22 + t * 40); g.addColorStop(0, `rgba(220,220,215,${(.4 * (1 - t * .7)).toFixed(2)})`); g.addColorStop(1, 'rgba(220,220,215,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); } }, {})]);
   return L;
 }
 const SPR_GEN = () => {
@@ -955,98 +1027,107 @@ function grassGround(x, W, H, r, base, n) { x.fillStyle = base; x.fillRect(0, 0,
 function mudSpots(x, W, H, r, n, wet) { for (let i = 0; i < n; i++) { const px = r() * W, py = r() * H, rr2 = 6 + r() * 26; const g = x.createRadialGradient(px, py, 0, px, py, rr2); g.addColorStop(0, wet && r() < .4 ? 'rgba(70,80,90,.85)' : 'rgba(90,70,48,.8)'); g.addColorStop(1, 'rgba(90,70,48,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(px, py, rr2, rr2 * .7, r() * 3, 0, TAU); x.fill(); } }
 
 /* ================= сцены: город, дом, лес войны, тюрьма ================= */
+// деревня ~64×60 м за частоколом, замок наместника на холме за северными воротами
 // улицы (ходить можно везде, где нет домов; улицы нужны для карты земли и для путей горожан)
-const STREETS = [[-4, -60, 4, 36], [-60, -4, 60, 4], [-44, -33, 44, -27], [-34, -60, -28, 36], [28, -60, 34, 36], [-44, 24, 44, 30], [-14, -14, 14, 14], [-22, 30, 22, 38]];
+const STREETS = [[-2.6, -31, 2.6, 34], [-9, -6, 9, 10], [-29, 0, -9, 4], [9, 0, 29, 4], [-24, -17, 24, -13]];
+const SQUARE = 1; // индекс площади в STREETS (мостовая светлее)
 // дома: [x0,z0,x1,z1, h, стиль, крыша, конёк, двери {сторона: индекс пролёта}, имя]
 const HOUSES = [
-  [-24, 5, -15, 13, 6.4, 'ochre', 'tile', 'z', { E: [1, 3, 1] }, 'shop'],
-  [-24, 16, -16, 23, 6.4, 'timber', 'thatch', 'x', { S: [1, 2, 1] }],
-  [-13, 16, -5, 23, 6.4, 'white', 'tile', 'x', { S: [1, 2, 1] }],
-  [15, 5, 26, 14, 7, 'timber', 'shingle', 'z', { W: [1, 3, 1] }, 'tavern'],
-  [5, 16, 13, 23, 6.4, 'stone', 'slate', 'x', { S: [1, 2, 1] }],
-  [16, 17, 25, 24, 6.4, 'ochre', 'tile', 'x', { S: [0, 2, 1] }],
-  [-24, -14, -15, -6, 6.4, 'plank', 'moss', 'x', { N: [1, 3, 1] }, 'alch'],
-  [-13, -23, -5, -16, 6.4, 'timber', 'tile', 'x', { N: [1, 2, 1] }],
-  [-24, -25, -16, -18, 6.4, 'white', 'thatch', 'z', { E: [1, 2] }],
-  [15, -14, 24, -6, 6.4, 'stone', 'slate', 'x', { W: [1, 3, 1] }, 'smith'],
-  [5, -23, 13, -16, 6.4, 'ochre', 'tile', 'x', { N: [1, 2, 1] }],
-  [16, -25, 25, -17, 6.4, 'timber', 'shingle', 'x', { N: [0, 2, 1] }],
-  [-25, -43, -18, -35, 6.4, 'timber', 'thatch', 'x', { N: [1, 2] }, 'home'],
-  [-14, -44, -6, -36, 6.4, 'white', 'tile', 'x', { N: [1, 2, 1] }],
-  [5, -44, 13, -36, 6.4, 'plank', 'shingle', 'x', { N: [1, 2, 1] }],
-  [16, -44, 24, -36, 6.4, 'ochre', 'tile', 'x', { N: [2, 1, 1] }],
-  [-14, -56, -6, -48, 6.4, 'timber', 'moss', 'x', { N: [1, 2, 1] }],
-  [5, -56, 13, -48, 6.4, 'stone', 'slate', 'x', { N: [1, 2, 1] }],
-  [-46, -20, -37, -12, 6.4, 'ochre', 'tile', 'z', { E: [1, 2, 1] }],
-  [-46, 5, -37, 13, 6.4, 'timber', 'thatch', 'z', { E: [1, 2, 1] }],
-  [-46, 18, -38, 26, 6.4, 'plank', 'shingle', 'z', { E: [1, 2, 1] }],
-  [36, -20, 50, -8, 7, 'stone', 'slate', 'z', { W: [1, 1, 2, 1] }, 'barracks'],
-  [37, -44, 46, -36, 6.4, 'white', 'tile', 'x', { W: [2, 1, 1] }],
-  [37, 24, 46, 32, 6.4, 'timber', 'tile', 'x', { W: [1, 2, 1] }],
-  [-46, -44, -37, -36, 6.4, 'stone', 'moss', 'x', { E: [1, 2, 1] }],
-  [-24, -56, -17, -48, 6.4, 'white', 'thatch', 'x', { N: [1, 2] }],
-  [16, -56, 24, -48, 6.4, 'timber', 'tile', 'x', { N: [1, 2, 1] }],
-  [-46, 30, -37, 38, 6.4, 'ochre', 'slate', 'x', { S: [1, 2, 1] }]
+  [-17, 5, -10, 11, 6.2, 'ochre', 'tile', 'z', { E: [1, 3] }, 'shop'],
+  [-17, -7, -10, -1, 6.2, 'plank', 'moss', 'z', { E: [3, 1] }, 'alch'],
+  [10, 5, 18, 12, 6.8, 'timber', 'shingle', 'z', { W: [1, 3, 1] }, 'tavern'],
+  [10, -7, 17, -1, 6, 'stone', 'slate', 'z', { W: [3, 1] }, 'smith'],
+  [-14, -26, -5, -20, 5.6, 'timber', 'thatch', 'x', { N: [1, 2, 1], S: [0, 1, 0], E: [1, 0], W: [0, 1] }, 'home'],
+  [-23, -26, -17, -20, 5.6, 'white', 'thatch', 'x', { N: [1, 2] }],
+  [5, -26, 12, -20, 5.8, 'ochre', 'tile', 'x', { N: [1, 2, 1] }],
+  [15, -26, 21, -20, 5.6, 'white', 'tile', 'x', { N: [2, 1] }],
+  [-12, 13, -5, 19, 6, 'white', 'thatch', 'z', { E: [2, 1] }],
+  [5, 13, 12, 19, 6, 'timber', 'tile', 'z', { W: [1, 2] }],
+  [-29, 5, -22, 11, 5.6, 'stone', 'moss', 'z', { E: [1, 2] }],
+  [-29, -9, -22, -3, 5.6, 'timber', 'tile', 'z', { E: [2, 1] }],
+  [22, 5, 29, 11, 5.6, 'white', 'shingle', 'z', { W: [2, 1] }],
+  [22, -9, 29, -3, 5.6, 'ochre', 'thatch', 'z', { W: [1, 2] }],
+  [15, 14, 27, 22, 7, 'stone', 'slate', 'z', { W: [1, 2, 1] }, 'barracks']
 ];
 const PLACES = { shop: 'Лавка тётки Мавры', tavern: 'Таверна «Хромой кабан»', alch: 'Алхимик «Склянка»', smith: 'Кузня Горнила', home: 'Твой дом', barracks: 'Казарма легиона', castle: 'Замок наместника', tower: 'Башня мага' };
+const SIGNS = { shop: 'bread', tavern: 'mug', alch: 'potion', smith: 'anvil', tower: 'star' };
 const oct = (cx, cz, r, n) => { const p = []; for (let i = 0; i < n; i++) { const a = i / n * TAU + Math.PI / n; p.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); } return p; };
 function polyBox(o) { const xs = o.sides.map(p => p[0]), zs = o.sides.map(p => p[1]); o.x0 = Math.min(...xs); o.x1 = Math.max(...xs); o.z0 = Math.min(...zs); o.z1 = Math.max(...zs); return o; }
+// огороды и цветники — на карте земли и рядами вещей
+const GARDENS = [[-23, -31, -15, -27], [-5, -30, -1, -27.5], [13, -31, 22, -27.5], [-29, 13, -22, 18], [21, 24, 28, 29]];
 
+// где дверь на фасаде: пролётов столько же, сколько рисует bldPrep (по 3 м), вид пролёта — из массива
+function doorAlong(h, sd) { const [x0, z0, x1, z1] = h, arr = h[8][sd], len = sd === 'N' || sd === 'S' ? x1 - x0 : z1 - z0, nb = Math.max(1, Math.round(len / 3));
+  for (let j = 0; j < nb; j++) { const k = arr[j] !== undefined ? arr[j] : arr[arr.length - 1]; if (k === 2 || k === 3) return (j + .5) / nb; } return -1; }
 function townBuild(day, ctx) {
-  const SC = { kind: 'town', bld: [], props: [], doors: [], solids: [], fog: { d: 46, near: 40, band: 7, far: 95 } };
+  const SC = { kind: 'town', bld: [], props: [], doors: [], solids: [], units: [], fog: { d: 44, near: 36, band: 6, far: 70 } };
   const r = rng(5150 + day);
   for (const h of HOUSES) {
     const [x0, z0, x1, z1, hh, sty, rk, ridge, bays, name] = h;
     const b = { x0, z0, x1, z1, h: hh, sty, rk, ridge, roof: 'gable', bays: {}, name, var: (x0 * 7 + z0) & 3, lit: true, rh: 2.6 + (x1 - x0 + z1 - z0) * .06 };
-    // фасады: одна сторона с дверью, остальные — окна и глухие пролёты
     for (const sd of ['N', 'S', 'E', 'W']) b.bays[sd] = bays[sd] ? bays[sd] : null;
     if (day >= 2 && !name && ((x0 * 13 + z0 * 7) & 3) === 0) b.boarded = 1;
     if (day >= 4 && !name && ((x0 * 5 + z0 * 3) & 1)) b.boarded = 1;
-    if (name === 'shop' && day >= 4) b.boarded = 0;
     SC.bld.push(b);
-    // дверь → точка входа
-    for (const sd in bays) { const arr = bays[sd], j = arr.findIndex(k => k === 2 || k === 3); if (j < 0) continue; const n = arr.length, along = (j + .5) / n; let px, pz, nx = 0, nz = 0;
+    for (const sd in bays) { const along = doorAlong(h, sd); if (along < 0) continue; let px, pz, nx = 0, nz = 0;
       if (sd === 'N') { px = lerp(x1, x0, along); pz = z1; nz = 1; } else if (sd === 'S') { px = lerp(x0, x1, along); pz = z0; nz = -1; } else if (sd === 'E') { px = x1; pz = lerp(z0, z1, along); nx = 1; } else { px = x0; pz = lerp(z1, z0, along); nx = -1; }
       SC.doors.push({ x: px + nx * .9, z: pz + nz * .9, name: name || 'house', b, nx, nz }); }
   }
-  // башня мага, замок, стены
-  SC.bld.push(polyBox({ sides: oct(42, 13, 4.6, 8), h: 13, sty: 'stone', rk: 'slate', roof: 'cone', rh: 7, name: 'tower', lit: true, glowC: [150, 200, 255] }));
-  SC.doors.push({ x: 42, z: 7.6, name: 'tower', nx: 0, nz: -1 });
-  SC.bld.push({ x0: -11, z0: 44, x1: 11, z1: 60, h: 17, sty: 'castle', roof: 'none', bays: { S: [0, 1, 1, 0, 1, 1, 0] }, name: 'castle', lit: true });
-  for (const [cx, cz] of [[-13, 43], [13, 43], [-13, 61], [13, 61]]) SC.bld.push(polyBox({ sides: oct(cx, cz, 3.6, 8), h: 21, sty: 'castle', rk: 'slate', roof: 'cone', rh: 6, lit: true }));
+  // дом героя: труба с дымом, крылечко с навесом, ящики с цветами
+  const home = SC.bld.find(b => b.name === 'home');
+  home.parts = unitOf([BX(-8.4, -23.6, -7.4, -22.6, 5.6, 9.6, 'chimney'), BX(-8.55, -23.75, -7.25, -22.45, 9.6, 9.8, 'stone'), BX(-10.9, -20, -8.1, -19, 2.55, 2.7, 'roofwood'), BX(-10.85, -19.1, -10.75, -19, 0, 2.55, 'dwood'), BX(-8.25, -19.1, -8.15, -19, 0, 2.55, 'dwood'), BX(-13.1, -20.05, -11.9, -19.75, .95, 1.2, 'dwood'), BX(-7.1, -20.05, -5.9, -19.75, .95, 1.2, 'dwood')]);
+  // башня мага, замок, частокол
+  SC.bld.push(polyBox({ sides: oct(-20, 22, 3.8, 8), h: 12, sty: 'stone', rk: 'slate', roof: 'cone', rh: 6.5, name: 'tower', lit: true, glowC: [150, 200, 255] }));
+  SC.doors.push({ x: -20, z: 17.4, name: 'tower', nx: 0, nz: -1 });
+  SC.bld.push({ x0: -8, z0: 41, x1: 8, z1: 53, h: 15, sty: 'castle', roof: 'none', bays: { S: [0, 1, 1, 0, 1] }, name: 'castle', lit: true });
+  for (const [cx, cz] of [[-9.5, 40], [9.5, 40], [-9.5, 54], [9.5, 54]]) SC.bld.push(polyBox({ sides: oct(cx, cz, 3, 8), h: 19, sty: 'castle', rk: 'slate', roof: 'cone', rh: 5.5, lit: true }));
   const AW = { S: [0], N: [0], E: [0], W: [0] };
-  SC.bld.push({ x0: -24, z0: 38.5, x1: -3, z1: 40.5, h: 8, sty: 'castle', roof: 'none', bays: AW }, { x0: 3, z0: 38.5, x1: 24, z1: 40.5, h: 8, sty: 'castle', roof: 'none', bays: AW }, { x0: -3, z0: 38, x1: 3, z1: 41, h: 10, sty: 'castle', roof: 'none', bays: { S: [2, 2], N: [0], E: [0], W: [0] }, name: 'castle' });
-  SC.doors.push({ x: 0, z: 37, name: 'castle', nx: 0, nz: -1 });
-  // городская стена
-  const WALL = [[-64, -64, -4, -61], [4, -64, 64, -61], [-64, -61, -61, 66], [61, -61, 64, 66], [-64, 66, 64, 69], [-6, -66, 6, -60]];
-  WALL.forEach((w, i) => SC.bld.push({ x0: w[0], z0: w[1], x1: w[2], z1: w[3], h: i === 5 ? 11 : 7.5, sty: 'castle', roof: 'none', bays: i === 5 ? { N: [0, 2, 2, 0], S: [0], E: [0], W: [0] } : AW }));
+  SC.bld.push({ x0: -20, z0: 35.5, x1: -3, z1: 37.5, h: 7, sty: 'castle', roof: 'none', bays: AW }, { x0: 3, z0: 35.5, x1: 20, z1: 37.5, h: 7, sty: 'castle', roof: 'none', bays: AW }, { x0: -3, z0: 35, x1: 3, z1: 38, h: 9, sty: 'castle', roof: 'none', bays: { S: [2, 2], N: [0], E: [0], W: [0] }, name: 'castle' });
+  SC.doors.push({ x: 0, z: 34, name: 'castle', nx: 0, nz: -1 });
+  const PAL = [[-33, -32, -3, -31.4], [3, -32, 33, -31.4], [-33, -31.4, -32.4, 31], [32.4, -31.4, 33, 31], [-33, 31, -3, 31.6], [3, 31, 33, 31.6]];
+  for (const w of PAL) SC.bld.push({ x0: w[0], z0: w[1], x1: w[2], z1: w[3], h: 3.4, sty: 'plank', roof: 'none', bays: AW });
+  for (const [cx, cz] of [[-4.2, -31.7], [4.2, -31.7], [-4.2, 31.3], [4.2, 31.3]]) SC.bld.push({ x0: cx - 1.1, z0: cz - 1.1, x1: cx + 1.1, z1: cz + 1.1, h: 6, sty: 'plank', rk: 'shingle', ridge: 'x', roof: 'gable', rh: 1.6, bays: AW });
   for (const b of SC.bld) bldPrep(b);
-  // земля
   SC.ground = townGround();
   // вещи
   const P = (k, x, z, s, extra) => { const o = Object.assign({ k, x, z, s: s || 1, v: r() * 1000 | 0, ph: r() * TAU, fl: r() < .5 }, extra || {}); SC.props.push(o); return o; };
   const solid = (x, z, rad) => SC.solids.push([x, z, rad]);
-  P('well', 6, -7, 1); solid(6, -7, 1.3);
-  const sign = (k, x, z) => P('sign_' + k, x, z, 1, { y: 2.3, fl: false, rad: 1 });
-  sign('bread', -14.2, 10.5); sign('mug', 14.2, 7.5); sign('potion', -17.5, -5.2); sign('anvil', 14.2, -8.5); sign('star', 42, 7.0);
-  P('forge', 12.6, -12.2, 1, { glow: [[0, .6, 1.8, [255, 140, 40], .7, 1]] }); solid(12.6, -12.2, 1.2); P('anvil', 12.4, -9.6, 1); solid(12.4, -9.6, .6);
-  P(day >= 2 ? 'decree' : 'board', -12.4, -2.6, 1); solid(-12.4, -2.6, .6);
-  if (day === 1) { P('stall', 8, 9, 1, { v: 0 }); P('stall', -8, -9.5, 1, { v: 1 }); P('stall', 9, -9.5, 1, { v: 2 }); solid(8, 9, 1.4); solid(-8, -9.5, 1.4); solid(9, -9.5, 1.4); }
-  else if (day === 2) { P('stall', 8, 9, 1, { v: 0 }); solid(8, 9, 1.4); P('cage', -7, 8, 1); solid(-7, 8, 1.6); }
-  if (day >= 3) { for (const [x, z] of [[-3.2, 34], [3.2, 34], [31, 0.5], [-31, .5], [33, -12], [4.5, -2]]) P('banner', x, z, 1); P('banner', 35, -14, 1); }
-  for (let z = -54; z < 36; z += 12) { P('lamp', 4.6, z + 3, 1, { glow: [[0, 2.95, 2.4, [255, 200, 110], .75, 0, 1]] }); P('lamp', -4.6, z - 3, 1, { glow: [[0, 2.95, 2.4, [255, 200, 110], .75, 0, 1]] }); }
-  for (let x = -54; x < 56; x += 14) if (Math.abs(x) > 15) P('lamp', x, 4.6, 1, { glow: [[0, 2.95, 2.4, [255, 200, 110], .75, 0, 1]] });
-  for (const [x, z] of [[15.4, 14.6], [-15.6, 4.4], [-14.6, -15.2], [14.8, -15.4], [-25.6, -34.4]]) for (let i = 0; i < 2 + (r() * 3 | 0); i++) P(r() < .6 ? 'barrel' : 'crate', x + (r() - .5) * 1.6, z + (r() - .5) * .6, .9 + r() * .2);
-  P('cart', -27, -24, 1); solid(-27, -24, 1.2); P('hay', -26.6, -21.8, 1); P('cart', 26.5, 18, 1); solid(26.5, 18, 1.2);
-  P('bench', 14.6, 11.5, 1); P('bench', -2.5, -15, 1);
-  // деревья и зелень: у площади, в садах, вдоль стен
-  for (const [x, z, k] of [[-11, 11, 'oak'], [11, -11.5, 'oak'], [-11.5, -11, 'birch'], [-34, 43, 'oak'], [33, 42, 'oak'], [-52, 0, 'pine'], [52, -30, 'pine'], [-52, -52, 'oak'], [52, 52, 'birch'], [27, -50, 'birch'], [-30, -48, 'oak'], [48, 44, 'oak'], [-50, 46, 'pine'], [50, 8, 'oak'], [-36, -55, 'birch'], [56, -55, 'pine']]) { P(k, x, z, .55 + r() * .25); solid(x, z, .6); }
-  for (let i = 0; i < 260; i++) { // трава и кусты там, где нет мостовой
-    const x = (r() - .5) * 120, z = -58 + r() * 122; if (onStreet(x, z, .6) || inBld(SC.bld, x, z, .5)) continue;
-    const q = r(); P(q < .55 ? 'grass' : q < .7 ? 'tgrass' : q < .8 ? 'flow' : q < .9 ? 'bush' : q < .96 ? 'fern' : 'rock', x, z, .7 + r() * .6);
+  const U = (boxes) => { const u = unitOf(boxes); SC.units.push(u); return u; };
+  // площадь: статуя основателя с клумбами, колодец, доска объявлений, скамейки
+  P('statue', -4.5, 6.2, 1); solid(-4.5, 6.2, 1.3); for (const [dx, dz, v] of [[-1.6, -1.2, 0], [1.6, -1.2, 1], [0, -1.9, 2]]) P('flowerbed', -4.5 + dx, 6.2 + dz, 1, { v });
+  P('well', 5, -3, 1); solid(5, -3, 1.3);
+  P(day >= 2 ? 'decree' : 'board', 6.5, 8.6, 1); solid(6.5, 8.6, .6);
+  P('bench', -7.4, 9.2, 1); P('bench', 7.4, -7.4, 1);
+  // вывески у дверей мастерских
+  for (const d of SC.doors) if (SIGNS[d.name]) { const tx = -d.nz, tz = d.nx; P('sign_' + SIGNS[d.name], d.x - d.nx * .7 + tx * 1.4, d.z - d.nz * .7 + tz * 1.4, 1, { y: 2.3, fl: false, rad: 1 }); }
+  P('forge', 8.2, -5.6, 1, { glow: [[0, .6, 1.8, [255, 140, 40], .7, 1]] }); solid(8.2, -5.6, 1.1); P('anvil', 7.2, -4.2, 1); solid(7.2, -4.2, .6);
+  P('woodpile', 18.6, -4, 1); P('barrel', 9.2, 11.6, 1); P('barrel', 9.4, 12.6, .95); P('crate', -9.4, 11.6, 1); P('barrel', -9.6, 10.6, 1);
+  if (day === 1) { P('stall', -5.5, -3.6, 1, { v: 0 }); P('stall', 3.6, 8.2, 1, { v: 1 }); P('stall', 3.4, -4.9, 1, { v: 2 }); solid(-5.5, -3.6, 1.4); solid(3.6, 8.2, 1.4); solid(3.4, -4.9, 1.4); }
+  else if (day === 2) { P('stall', 3.6, 8.2, 1, { v: 1 }); solid(3.6, 8.2, 1.4); P('cage', -5.8, -3.4, 1); solid(-5.8, -3.4, 1.6); }
+  if (day >= 3) { for (const [x, z] of [[-3.4, 32.5], [3.4, 32.5], [-3.4, -2.5], [13.4, 13.2], [-3.4, -30]]) P('banner', x, z, 1); }
+  // дом героя снаружи: поленница, лавочка, цветы под окнами, подсолнухи, огород за забором
+  P('woodpile', -4.1, -23, 1); P('bench', -12.2, -18.9, .9); for (const x of [-12.5, -6.5]) P('flowerbed', x, -19.3, .8, { v: x < -10 ? 0 : 2 });
+  P('smoke', -7.9, -23.1, 1.1, { y: 9.8, lift: 3 }); P('barrel', -14.5, -19.5, .9);
+  // фонари вдоль дорог
+  const lamp = (x, z) => P('lamp', x, z, 1, { glow: [[0, 2.95, 2.4, [255, 200, 110], .75, 0, 1]] });
+  for (const z of [-26, -10, 14, 26]) { lamp(3.4, z); lamp(-3.4, z + 4); } lamp(-9.4, -6.4); lamp(9.4, 10.4); lamp(-24, 4.8); lamp(24, -.8); lamp(-18, -12.4); lamp(14, -17.8);
+  // огороды: грядки капусты за заборами, пугало-подсолнухи
+  for (const [gx0, gz0, gx1, gz1] of GARDENS) {
+    for (let x = gx0 + .7; x < gx1 - .4; x += .9) for (let z = gz0 + .6; z < gz1 - .3; z += 1.1) if (r() < .85) P('cabbage', x + (r() - .5) * .2, z, .9 + r() * .3);
+    P('sunflower', gx1 - .5, gz1 - .4, 1); if (gx1 - gx0 > 6) P('sunflower', gx0 + .5, gz1 - .4, .9);
+    const f = 'picket', y1 = 1.05, t = .06;
+    U([BX(gx0, gz1, gx1, gz1 + t, 0, y1, f, { top: 'none' }), BX(gx0 - t, gz0, gx0, gz1, 0, y1, f, { top: 'none' }), BX(gx1, gz0, gx1 + t, gz1 - 1.2, 0, y1, f, { top: 'none' })]);
   }
-  if (day >= 4) { P('body', -2.5, -20, 1); P('body', 9, 2.8, 1); P('body', -30.8, -6, 1); P('body', 2.6, -40, 1); }
-  // туман и вид за стенами
+  // телеги, сено, бочки — у ворот и у таверны
+  P('cart', 6.5, -28.5, 1); solid(6.5, -28.5, 1.2); P('hay', 8.8, -29.2, 1); P('hay', -7.5, -29.4, 1); P('cart', 20.5, 12.8, 1); solid(20.5, 12.8, 1.2);
+  // деревья: в деревне и плотный лес за частоколом
+  for (const [x, z, k] of [[7.8, 10.4, 'oak'], [-20, 8, 'oak'], [23.5, -12, 'oak'], [-26, -14, 'birch'], [26, -14, 'oak'], [-26, 20, 'oak'], [8.5, 22, 'birch'], [-8.5, 24, 'oak'], [-15, -11, 'birch'], [16, -9.6, 'birch'], [-28, -27, 'oak'], [28, -27, 'birch'], [-14, 27, 'birch'], [28, 18, 'oak']]) P(k, x, z, .9 + r() * .3);
+  for (let i = 0; i < 150; i++) { const a = r() * TAU, rad = 36 + r() * 22, x = Math.cos(a) * rad * 1.05, z = Math.sin(a) * rad; if (z > 32 && Math.abs(x) < 24) continue; const q = r(); P(q < .5 ? 'pine' : q < .7 ? 'birch' : 'oak', x, z, .9 + r() * .5); }
+  for (let i = 0; i < 320; i++) { // трава, цветы и кусты там, где нет мостовой
+    const x = (r() - .5) * 64, z = -31 + r() * 62; if (onStreet(x, z, .6) || inBld(SC.bld, x, z, .5) || GARDENS.some(g => x > g[0] - .3 && x < g[1 + 1] + .3 && z > g[1] - .3 && z < g[3] + .3)) continue;
+    const q = r(); P(q < .45 ? 'grass' : q < .6 ? 'tgrass' : q < .78 ? 'flow' : q < .9 ? 'bush' : q < .96 ? 'fern' : 'rock', x, z, .7 + r() * .6);
+  }
+  if (day >= 4) { P('body', -2, -16, 1); P('body', 7, 1.6, 1); P('body', -20, 2.6, 1); }
   SC.far = farTown;
   return SC;
 }
@@ -1056,17 +1137,20 @@ function inBld(B, x, z, m) { for (const b of B) if (x > b.x0 - m && x < b.x1 + m
 let TOWN_G = null;
 function townGround() {
   if (TOWN_G) return TOWN_G;
-  const ppm = 11, X0 = -66, Z0 = -66, W = 132 * ppm, H = 138 * ppm, c = cv(W, H), x = c.getContext('2d'), r = rng(31);
-  grassGround(x, W, H, r, '#5a7636', 5000);
-  mudSpots(x, W, H, r, 420, false);
+  const ppm = 12, X0 = -44, Z0 = -40, W = 88 * ppm, H = 100 * ppm, c = cv(W, H), x = c.getContext('2d'), r = rng(31);
+  grassGround(x, W, H, r, '#5a7a36', 3800);
+  mudSpots(x, W, H, r, 260, false);
   const R = (x0, z0, x1, z1) => [(x0 - X0) * ppm, (z0 - Z0) * ppm, (x1 - x0) * ppm, (z1 - z0) * ppm];
-  // утоптанная земля вдоль улиц
-  x.fillStyle = 'rgba(110,92,66,.75)'; for (const s of STREETS) { const q = R(s[0] - 1.2, s[1] - 1.2, s[2] + 1.2, s[3] + 1.2); x.fillRect(...q); }
-  for (const s of STREETS) { const q = R(...s); cobble(x, q[0], q[1], q[2], q[3], r, s === STREETS[6] ? '#9a9286' : '#8c857a', ppm); }
-  // сточные канавки и лужи
-  mudSpots(x, W, H, r, 120, true);
-  x.fillStyle = 'rgba(40,36,30,.5)'; x.fillRect(...R(-4.3, -60, -3.9, 36)); x.fillRect(...R(3.9, -60, 4.3, 36));
-  TOWN_G = { T: patOf(c, x), x0: X0, z0: Z0, ppm, far: 110 };
+  // утоптанная земля вдоль улиц и тропинки к дверям
+  x.fillStyle = 'rgba(112,94,66,.8)'; for (const s of STREETS) { const q = R(s[0] - 1, s[1] - 1, s[2] + 1, s[3] + 1); x.fillRect(...q); }
+  x.fillRect(...R(-2.6, 34, 2.6, 40));
+  for (const h of HOUSES) for (const sd in h[8]) { const [x0, z0, x1, z1] = h, along = doorAlong(h, sd); if (along < 0) continue;
+    if (sd === 'N') { const px = lerp(x1, x0, along); x.fillRect(...R(px - .8, z1, px + .8, z1 + 5)); } else if (sd === 'S') { const px = lerp(x0, x1, along); x.fillRect(...R(px - .8, z0 - 5, px + .8, z0)); } else if (sd === 'E') { const pz = lerp(z0, z1, along); x.fillRect(...R(x1, pz - .8, x1 + 5, pz + .8)); } else { const pz = lerp(z1, z0, along); x.fillRect(...R(x0 - 5, pz - .8, x0, pz + .8)); } }
+  STREETS.forEach((s, i) => { if (i === 4) return; const q = R(...s); cobble(x, q[0], q[1], q[2], q[3], r, i === SQUARE ? '#a09888' : '#8c857a', ppm); });
+  // огороды: тёмные грядки
+  for (const g of GARDENS) { const q = R(...g); x.fillStyle = '#4a3624'; x.fillRect(...q); for (let z = g[1] + .6; z < g[3] - .3; z += 1.1) { x.fillStyle = '#5e4630'; x.fillRect(q[0] + 4, (z - .3 - Z0) * ppm, q[2] - 8, .6 * ppm); } }
+  mudSpots(x, W, H, r, 90, true);
+  TOWN_G = { T: patOf(c, x), x0: X0, z0: Z0, ppm, far: 80 };
   return TOWN_G;
 }
 // дальние слои за стенами: горы, леса, дымы
@@ -1088,23 +1172,44 @@ function farLayers(x, c, hs, lift) {
 /* ---------- дом героя ---------- */
 let HOME_G = null;
 function homeBuild() {
-  const SC = { kind: 'home', bld: [], props: [], doors: [], solids: [], fog: { d: 26, near: 20, band: 4, far: 20 } };
-  SC.bld.push({ x0: 0, z0: 0, x1: 7, z1: 5.5, h: 3.2, sty: 'white', roof: 'none', inward: true, bays: { S: [1, 2, 1], N: [0, 1, 0], E: [0, 0], W: [0, 1] }, lit: false });
+  // дом героя изнутри: настоящая комната 8×6 м, мебель — объёмная (коробки с текстурами), свет от очага
+  const SC = { kind: 'home', bld: [], props: [], doors: [], solids: [], units: [], glows: [], fog: { d: 30, near: 24, band: 4, far: 22 } };
+  SC.bld.push({ x0: 0, z0: 0, x1: 8, z1: 6, h: 3.2, sty: 'white', roof: 'none', inward: true, bays: { S: [1, 2, 1], N: [0, 0, 1], E: [1, 0], W: [0, 0] }, lit: false });
   if (!HOME_G) {
-    const ppm = 40, c = cv(7 * ppm, 5.5 * ppm), x = c.getContext('2d'), r = rng(5);
+    const ppm = 40, c = cv(8 * ppm, 6 * ppm), x = c.getContext('2d'), r = rng(5);
     for (let i = 0; i < c.height; i += 22) { x.fillStyle = rgb(shade(hx('#7a5634'), (r() - .5) * .3)); x.fillRect(0, i, c.width, 22); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, i, c.width, 2); for (let k = 0; k < 4; k++) x.fillRect(r() * c.width, i, 2, 22); }
-    x.fillStyle = '#8a3a2a'; rr(x, 2.2 * ppm, 1.8 * ppm, 2.6 * ppm, 1.8 * ppm, 10); x.fill(); x.strokeStyle = '#c9a040'; x.lineWidth = 4; x.stroke();
-    const cc = cv(7 * ppm, 5.5 * ppm), y = cc.getContext('2d'); y.fillStyle = '#5a4430'; y.fillRect(0, 0, cc.width, cc.height); for (let i = 0; i < cc.width; i += 18) { y.fillStyle = rgb(shade(hx('#6a4c34'), (r() - .5) * .3)); y.fillRect(i, 0, 18, cc.height); } y.fillStyle = '#2e2018'; for (let i = 30; i < cc.width; i += 70) y.fillRect(i, 0, 22, cc.height);
-    HOME_G = { f: { T: patOf(c, x), x0: 0, z0: 0, ppm, far: 20, dark: .05, ratio: 1.045 }, c: { T: patOf(cc, y), x0: 0, z0: 0, ppm, far: 20, h: 3.2, fogD: 30, ratio: 1.045 } };
+    // ковёр под столом
+    const R0 = [2.5 * ppm, 1.5 * ppm, 3 * ppm, 3 * ppm]; x.fillStyle = '#7a2a24'; rr(x, ...R0, 8); x.fill(); x.strokeStyle = '#d8a850'; x.lineWidth = 5; x.strokeRect(R0[0] + 8, R0[1] + 8, R0[2] - 16, R0[3] - 16); x.strokeStyle = '#2a4a6a'; x.lineWidth = 3; x.strokeRect(R0[0] + 18, R0[1] + 18, R0[2] - 36, R0[3] - 36);
+    x.fillStyle = 'rgba(216,168,80,.35)'; x.beginPath(); x.ellipse(4 * ppm, 3 * ppm, ppm * .9, ppm * .8, 0, 0, TAU); x.fill();
+    // зола и камни у очага
+    x.fillStyle = '#6a625a'; x.fillRect(0, 1.7 * ppm, 1.5 * ppm, 2.6 * ppm); stoneFill(x, 0, 1.7 * ppm, 1.5 * ppm, 2.6 * ppm, r, '#7a7266', false);
+    const cc = cv(8 * ppm, 6 * ppm), y = cc.getContext('2d'); y.fillStyle = '#5a4430'; y.fillRect(0, 0, cc.width, cc.height); for (let i = 0; i < cc.width; i += 18) { y.fillStyle = rgb(shade(hx('#6a4c34'), (r() - .5) * .3)); y.fillRect(i, 0, 18, cc.height); } y.fillStyle = '#2e2018'; for (let i = 30; i < cc.width; i += 70) y.fillRect(i, 0, 22, cc.height);
+    HOME_G = { f: { T: patOf(c, x), x0: 0, z0: 0, ppm, far: 22, dark: .04, ratio: 1.045 }, c: { T: patOf(cc, y), x0: 0, z0: 0, ppm, far: 22, h: 3.2, fogD: 30, ratio: 1.045 } };
   }
   for (const b of SC.bld) bldPrep(b);
   SC.ground = HOME_G.f; SC.ceil = HOME_G.c;
   const P = (k, x, z, s, ex) => { const o = Object.assign({ k, x, z, s: s || 1, v: 0, ph: 0, fl: false }, ex || {}); SC.props.push(o); return o; };
-  SC.bed = P('bed', 5.6, 4.6, 1); SC.solids.push([5.6, 4.6, .9]);
-  SC.hearth = P('hearth', .55, 2.8, 1, { glow: [[0, .35, 1.6, [255, 150, 60], .8, 1]] }); SC.solids.push([.55, 2.8, .7]);
-  SC.table = P('table', 3.4, 2.6, 1); SC.solids.push([3.4, 2.6, .8]);
-  P('chest', 6.5, 1.0, 1); P('shelf', 3.6, 5.3, 1); P('barrel', 1.0, .6, .9);
-  SC.doors.push({ x: 3.5, z: .7, name: 'out', nx: 0, nz: 1 });
+  const U = (boxes, ex) => { const u = unitOf(boxes, ex); SC.units.push(u); return u; };
+  // очаг у западной стены: топка, полка-каминная доска, труба до потолка
+  U([BX(0, 1.9, 1.05, 4.1, 0, 1.3, 'stone', { f: { E: 'hearth' } }), BX(0, 1.8, 1.2, 4.2, 1.3, 1.42, 'dwood'), BX(0, 2.3, .8, 3.7, 1.42, 3.2, 'chimney')]);
+  SC.hearth = { x: .55, z: 3 }; SC.solids.push([.55, 3, 1.05]);
+  SC.glows.push({ x: 1.08, y: .35, z: 3, r: 1.9, c: [255, 150, 60], a: .85, fl: 1 }, { x: 1.1, y: .6, z: 3, r: .7, c: [255, 220, 140], a: .7, fl: 1 });
+  P('pot', .9, 3.9, .8, { y: 1.42, lift: 2 }); P('pot', .9, 2.1, .7, { y: 1.42, lift: 2, v: 1 });
+  // стол посередине и две табуретки
+  const leg = (x, z) => BX(x - .05, z - .05, x + .05, z + .05, 0, .72, 'dwood');
+  U([leg(3.2, 2.55), leg(4.8, 2.55), leg(3.2, 3.45), leg(4.8, 3.45), BX(3.05, 2.4, 4.95, 3.6, .72, .8, 'lwood')]);
+  for (const z of [1.75, 4.25]) U([BX(3.62, z - .17, 3.68, z - .11, 0, .42, 'dwood'), BX(4.32, z - .17, 4.38, z - .11, 0, .42, 'dwood'), BX(3.62, z + .11, 3.68, z + .17, 0, .42, 'dwood'), BX(4.32, z + .11, 4.38, z + .17, 0, .42, 'dwood'), BX(3.58, z - .21, 4.42, z + .21, .42, .48, 'lwood')]);
+  SC.table = { x: 4, z: 3 }; SC.solids.push([4, 3, 1.05]);
+  P('candle', 4.5, 2.9, 1, { y: .8, lift: 2, glow: [[0, .18, .9, [255, 200, 110], .8, 1]] }); P('bowl', 3.6, 3.05, 1, { y: .8, lift: 2 });
+  // кровать в северо-восточном углу: каркас, лоскутное одеяло, подушка, изголовье
+  U([BX(6, 3.9, 7.9, 5.9, 0, .38, 'dwood'), BX(6.05, 3.95, 7.85, 5.55, .38, .58, 'quilt'), BX(6.25, 5.15, 7.65, 5.75, .5, .7, 'linen'), BX(6, 5.8, 7.9, 5.95, 0, 1.05, 'dwood'), BX(6, 3.85, 7.9, 3.95, 0, .55, 'dwood')]);
+  SC.bed = { x: 6.95, z: 4.9 }; SC.solids.push([6.95, 4.9, 1.2]);
+  // сундук у изголовья, полки на северной стене, бочка и мешки у двери
+  U([BX(5.15, 5.3, 5.85, 5.9, 0, .5, 'chest', { top: 'wood' })]); SC.solids.push([5.5, 5.6, .45]);
+  U([BX(1.5, 5.62, 3.1, 6, 0, 2.2, 'dwood', { f: { S: 'shelves' } })]); SC.solids.push([2.3, 5.8, .6]);
+  P('barrel', 1.0, .6, .9); P('barrel', 7.3, .6, .85, { v: 1 }); P('crate', 7.3, 1.5, .8);
+  P('herbs', 3.2, 5.9, 1, { y: 2.0, lift: 1 }); P('herbs', 5.0, 5.9, 1, { y: 2.0, lift: 1, v: 1 });
+  SC.doors.push({ x: 4, z: .7, name: 'out', nx: 0, nz: 1 });
   SC.far = null;
   return SC;
 }
@@ -1182,7 +1287,7 @@ function newPlayer() {
 function newGame() {
   G.day = 1; G.hour = 6.5; G.p = newPlayer(); G.ui = null; G.msgs = []; G.war = null; G.jail = null; G.evt = { done: false }; G.fade = 0; G.dmgFlash = 0;
   G.quest = { buy: false, cook: false, eat: false };
-  goScene('home', 3.5, 1.4, -0.95);
+  goScene('home', 4.6, 1.3, -1.05);
   say(tl('День {0}. Купи еды, приготовь и поешь дома.', 1), 6);
 }
 function goScene(k, x, z, yaw) {
@@ -1197,15 +1302,15 @@ function goScene(k, x, z, yaw) {
 function mkN(kind, P, x, z, ang, ex) { return Object.assign({ kind, P, x, z, ang: ang || 0, ph: Math.random() * TAU, spd: 0, v: 0, st: 'idle', hp: 60, atk: 0, cd: rnd(.5, 2), flash: 0, bub: '', bubT: 0, mark: 0, dead: 0, kneel: 0, bound: 0, grab: 0, cough: 0, y: 0, rad: .6, tgt: null }, ex || {}); }
 
 /* ---------- улицы как граф: горожане и патрули ходят по нему ---------- */
-const GLINES = [['v', 0, -58, 34], ['v', -31, -58, 34], ['v', 31, -58, 34], ['h', 0, -58, 58], ['h', -30, -42, 42], ['h', 27, -31, 31]];
+const GLINES = [['v', 0, -29, 30], ['h', 2, -28, 28], ['h', -15, -23, 23], ['v', -19.5, -15, 2], ['v', 19.5, -15, 2]];
 let GN = null;
 function graph() {
   if (GN) return GN;
   const nodes = [], key = (x, z) => x + ',' + z, idx = new Map();
   const add = (x, z) => { const k = key(x, z); if (!idx.has(k)) { idx.set(k, nodes.length); nodes.push({ x, z, e: [] }); } return idx.get(k); };
   const on = [];
-  for (const L of GLINES) { const list = []; if (L[0] === 'v') { list.push([L[1], L[2]], [L[1], L[3]]); for (const M of GLINES) if (M[0] === 'h' && L[1] >= M[2] && L[1] <= M[3] && M[1] >= L[2] && M[1] <= L[3]) list.push([L[1], M[1]]); for (let z = L[2]; z < L[3]; z += 14) list.push([L[1], z]); }
-    else { list.push([L[2], L[1]], [L[3], L[1]]); for (const M of GLINES) if (M[0] === 'v' && M[1] >= L[2] && M[1] <= L[3] && L[1] >= M[2] && L[1] <= M[3]) list.push([M[1], L[1]]); for (let x = L[2]; x < L[3]; x += 14) list.push([x, L[1]]); }
+  for (const L of GLINES) { const list = []; if (L[0] === 'v') { list.push([L[1], L[2]], [L[1], L[3]]); for (const M of GLINES) if (M[0] === 'h' && L[1] >= M[2] && L[1] <= M[3] && M[1] >= L[2] && M[1] <= L[3]) list.push([L[1], M[1]]); for (let z = L[2]; z < L[3]; z += 7) list.push([L[1], z]); }
+    else { list.push([L[2], L[1]], [L[3], L[1]]); for (const M of GLINES) if (M[0] === 'v' && M[1] >= L[2] && M[1] <= L[3] && L[1] >= M[2] && L[1] <= M[3]) list.push([M[1], L[1]]); for (let x = L[2]; x < L[3]; x += 7) list.push([x, L[1]]); }
     const ids = [...new Set(list.map(p => add(p[0], p[1])))].sort((a, b) => L[0] === 'v' ? nodes[a].z - nodes[b].z : nodes[a].x - nodes[b].x);
     for (let i = 1; i < ids.length; i++) { nodes[ids[i]].e.push(ids[i - 1]); nodes[ids[i - 1]].e.push(ids[i]); }
   }
@@ -1229,14 +1334,14 @@ function walkerStep(o, dt, sp) {
 }
 function popTown() {
   const d = G.day, N = G.npcs;
-  const nc = [22, 13, 8, 6, 5][Math.min(4, d - 1)];
+  const nc = [14, 9, 6, 5, 4][Math.min(4, d - 1)];
   for (let i = 0; i < nc; i++) { const o = mkN('cit', citP(Math.random() < .4), 0, 0, 0, { st: 'walk', sp: rnd(1.1, 1.5) * (d >= 3 ? 1.35 : 1) }); walkerInit(o); if (d >= 4 && Math.random() < .5) o.P.sick = 1; N.push(o); }
   for (let i = 0; i < 2; i++) { const o = mkN('free', FREE_P(), 0, 0, 0, { st: 'walk', sp: 1.1, hp: 160 }); walkerInit(o); N.push(o); }
-  for (const sx of [-2.2, 2.2]) N.push(mkN('guard', GUARD_P(), sx, 36.6, Math.PI, { st: 'post', hp: 120 }));
-  if (d === 1) N.push(mkN('wiz', WIZ_P, 1.5, -6, Math.PI, { st: 'show', hp: 999 }));
+  for (const sx of [-2.2, 2.2]) N.push(mkN('guard', GUARD_P(), sx, 33.4, Math.PI, { st: 'post', hp: 120 }));
+  if (d === 1) N.push(mkN('wiz', WIZ_P, 5.6, 5.2, Math.PI, { st: 'show', hp: 999 }));
   else { const o = mkN('wiz', WIZ_P, 0, 0, 0, { st: 'walk', sp: .9, hp: 999 }); walkerInit(o); N.push(o); }
-  if (d >= 2) for (const [x, z, a] of [[14.8, 11.5, -1.6], [-14.8, 11.2, 1.6], [-5.2, -14.6, 0], [17, 15, 3]].slice(0, d >= 3 ? 4 : 2)) N.push(mkN('beg', BEG_P(), x, z, a, { st: 'sit', kneel: 1 }));
-  if (d === 2) N.push(mkN('guard', GUARD_P(), -9.2, 8.6, 1.2, { st: 'post', hp: 120, bub: 'Смотрите, вот с кем воюем!', bubT: 0, talk: 1 }));
+  if (d >= 2) for (const [x, z, a] of [[9.4, 4.4, -1.6], [-9.4, 8, 1.6], [-3.6, -12.4, 0], [3.8, 13.2, 3]].slice(0, d >= 3 ? 4 : 2)) N.push(mkN('beg', BEG_P(), x, z, a, { st: 'sit', kneel: 1 }));
+  if (d === 2) N.push(mkN('guard', GUARD_P(), -7.2, -1.6, 1.2, { st: 'post', hp: 120, bub: 'Смотрите, вот с кем воюем!', bubT: 0, talk: 1 }));
   if (d >= 3) {
     for (let i = 0; i < 6 + Math.min(2, d - 3); i++) { const o = mkN('leg', LEG_P(), 0, 0, 0, { st: 'walk', sp: 1.35, hp: 110 }); walkerInit(o); if (G.hour > 19) o.torch = 1; N.push(o); }
     for (let k = 0; k < 2; k++) { // двое легионеров тащат горожанина
@@ -1246,8 +1351,8 @@ function popTown() {
       lead.grab = 1; lead.vic = vic; lead.b2 = b2; N.push(lead, vic, b2);
     }
     if (!G.evt.done && d >= 3) { // случай в переулке: легионер вяжет мужика
-      const man = mkN('man', citP(false), -31.2, -19.2, Math.PI, { st: 'bound', kneel: 1, bound: 1, hp: 60, bub: 'Помогите…', bubT: 0 });
-      const lg = mkN('leg', LEG_P(), -31.2, -18.0, Math.PI, { st: 'bind', hp: 110, grab: 1, evt: 1 });
+      const man = mkN('man', citP(false), -19.5, -5.6, Math.PI, { st: 'bound', kneel: 1, bound: 1, hp: 60, bub: 'Помогите…', bubT: 0 });
+      const lg = mkN('leg', LEG_P(), -19.5, -4.4, Math.PI, { st: 'bind', hp: 110, grab: 1, evt: 1 });
       man.P.beard = '#6a6050'; N.push(man, lg); G.evt.man = man; G.evt.leg = lg;
     }
   }
@@ -1356,7 +1461,7 @@ function nextDay(inBed) {
   G.quest = { buy: false, cook: false, eat: false };
   const T = ['', '', 'День 2. Город притих. Цены выросли, на площади объявление.', 'День 3. Мобилизация! Легионеры хватают всех на улице. Пригнись (C).', 'День 4. В городе холера. Воду из колодца не пить.', 'День {0}. Город пустеет. Денег почти нет.'];
   say(tl(T[Math.min(G.day, 5)], G.day), 7);
-  if (G.sc === 'town') goScene('town', p.x, p.z, p.yaw); else if (G.sc === 'home') goScene('home', 5.0, 3.6, Math.PI);
+  if (G.sc === 'town') goScene('town', p.x, p.z, p.yaw); else if (G.sc === 'home') goScene('home', 6.4, 3.2, -1.9);
 }
 function sicken(src) { const p = G.p; if (p.sick) return; p.sick = 1; say(tr('Тебя скрутило. Похоже, холера.'), 5); }
 function useItem(k) {
@@ -1384,7 +1489,7 @@ const FREE_LINES = ['Мы вольные клинки с Сухих равнин
 const WIZ_LINES = ['Узрите! Искры небесные!', 'Магия — дар. Не каждому дано.', 'Нет, научить не могу. Ты не маг.', 'Ещё разок — для почтенной публики!'];
 function inputFromKeys() {
   const fw = (K('KeyW') || K('ArrowUp') ? 1 : 0) - (K('KeyS') || K('ArrowDown') ? 1 : 0), st = (K('KeyD') ? 1 : 0) - (K('KeyA') ? 1 : 0), turn = (K('ArrowRight') ? 1 : 0) - (K('ArrowLeft') ? 1 : 0);
-  return { fw, st, turn, run: K('ShiftLeft'), crouch: PR('KeyC') || PR('ControlLeft') || PR('ControlRight'), atk: PR('Mouse0') || PR('KeyJ') || PR('Space'), blk: K('Mouse2') || K('KeyK'), act: PR('KeyE'), esc: PR('Escape') || PR('Backspace') || PR('KeyQ'), eat: PR('KeyF'), dig: [1, 2, 3, 4, 5, 6].find(i => PR('Digit' + i)) || 0, any: PR('KeyE') || PR('Space') || PR('Mouse0') };
+  return { fw, st, turn, run: K('ShiftLeft'), crouch: PR('KeyC') || PR('ControlLeft') || PR('ControlRight'), atk: PR('Mouse0') || PR('KeyJ') || PR('Space'), blk: K('Mouse2') || K('KeyK'), act: PR('KeyE'), esc: PR('Escape') || PR('Backspace'), inv: PR('KeyQ') || PR('KeyI') || PR('Tab'), eat: PR('KeyF'), dig: [1, 2, 3, 4, 5, 6].find(i => PR('Digit' + i)) || 0, any: PR('KeyE') || PR('Space') || PR('Mouse0') };
 }
 function playerStep(dt, inp) {
   const p = G.p; if (p.dead) return;
@@ -1477,7 +1582,7 @@ function talkOf(o) {
   return null;
 }
 function enterDoor(d) {
-  if (d.name === 'home') { goScene('home', 3.5, 1.3, 0); say(tr('Дом. Очаг, стол, кровать.'), 2.5); return; }
+  if (d.name === 'home') { goScene('home', 4, 1.3, 0); say(tr('Дом. Очаг, стол, кровать.'), 2.5); return; }
   shopOpen(d.name);
 }
 
@@ -1527,7 +1632,7 @@ function townStep(dt) {
     if (o.kind === 'guard') { if (o.st === 'fight') fightStep(o, dt, d, 2.9, [12, 20], 1.3); else if (o.talk && d < 6 && o.bubT < -5) { o.bub = 'Смотрите, вот с кем воюем!'; o.bubT = 3; } continue; }
     if (o.kind === 'beg') { o.kneel = 1; if (d < 3.5 && o.bubT < -6) { o.bub = 'Подай медячок…'; o.bubT = 2.5; } continue; }
     if (o.kind === 'man') {
-      if (o.st === 'thanks') { o.t += dt; o.ang = Math.atan2(p.x - o.x, p.z - o.z); if (o.t > 9) { o.st = 'walk'; o.kind = 'cit'; o.sp = 2; walkerInit(o); o.x = -31.2; o.z = -19.2; } }
+      if (o.st === 'thanks') { o.t += dt; o.ang = Math.atan2(p.x - o.x, p.z - o.z); if (o.t > 9) { o.st = 'walk'; o.kind = 'cit'; o.sp = 2; walkerInit(o); o.x = -19.5; o.z = -5.6; } }
       continue;
     }
     if (o.kind === 'leg') {
@@ -1653,7 +1758,7 @@ function aiGoal() {
     if (!q.cook && p.inv.turnip > 0 && p.inv.stew === 0) return { x: SC.hearth.x + 1.2, z: SC.hearth.z, fx: SC.hearth.x, fz: SC.hearth.z, r: .45 };
     if (p.inv.stew > 0 && !q.eat) return { x: SC.table.x, z: SC.table.z - 1.2, fx: SC.table.x, fz: SC.table.z, r: .45 };
     if (q.eat && (G.hour >= 18 || p.energy < 45)) return { x: SC.bed.x - .4, z: SC.bed.z - 1.4, fx: SC.bed.x, fz: SC.bed.z, r: .45 };
-    return { x: 3.5, z: 1.2, fx: 3.5, fz: 0, r: .45 };
+    return { x: 4, z: 1.2, fx: 4, fz: 0, r: .45 };
   }
   const door = n => SC.doors.find(d => d.name === n);
   if (!q.buy && p.money >= 2) return Object.assign({ r: .6 }, door('shop'));
@@ -1678,11 +1783,13 @@ function step(dt) {
   if (G.ui) {
     const U = G.ui; U.t += dt;
     if (U.k === 'anim' && U.t >= U.dur) { G.ui = null; U.done && U.done(); }
+    else if (G.play && U.k === 'inv') { const L = invList(); if (inp.dig && L[inp.dig - 1]) L[inp.dig - 1].act(); else if (U.t > .2 && (inp.inv || inp.act || inp.atk || inp.esc || inp.fw || inp.st || inp.blk)) { G.ui = null; closed = true; } }
     else if (G.play && U.k === 'shop') { if (inp.dig && U.items[inp.dig - 1]) U.items[inp.dig - 1].act(); else if (U.t > .25 && (inp.act || inp.atk || inp.esc || inp.fw || inp.st || inp.blk)) { G.ui = null; closed = true; } }
     else if (G.play && U.k === 'choice') { if (inp.dig && U.opts[inp.dig - 1]) { G.ui = null; U.opts[inp.dig - 1].act(); } }
     else if (U.k === 'end' && ((G.play && U.t > 2 && inp.any) || U.t > (G.play ? 14 : 7))) newGame();
   }
-  if (!G.ui || G.ui.k === 'shop') playerStep(dt, G.ui || closed ? { fw: 0, st: 0, turn: 0 } : inp); // в кадре закрытия E не должна снова открыть окно
+  if (G.play && !G.ui && !closed && inp.inv && !G.p.dead) { invOpen(); closed = true; }
+  if (!G.ui || G.ui.k === 'shop' || G.ui.k === 'inv') playerStep(dt, G.ui || closed ? { fw: 0, st: 0, turn: 0 } : inp); // в кадре закрытия E не должна снова открыть окно
   if (G.sc === 'town') townStep(dt); else if (G.sc === 'war') warStep(dt); else if (G.sc === 'jail') jailStep(dt); else for (const o of G.npcs) npcCommon(o, dt);
   // время и нужды
   if (G.sc === 'town' || G.sc === 'home') {
@@ -1698,6 +1805,83 @@ function step(dt) {
   for (let i = G.fx.length - 1; i >= 0; i--) { const f = G.fx[i]; f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.vy -= 4 * dt; if (f.t > f.life) G.fx.splice(i, 1); }
   G.dmgFlash = Math.max(0, G.dmgFlash - dt * 1.2); G.beatFlash = Math.max(0, G.beatFlash - dt * 2);
   for (const m of G.msgs) m.t -= dt; G.msgs = G.msgs.filter(m => m.t > 0);
+}
+
+/* ================= квест дня: куда идти, метки, компас; сумка ================= */
+// шаг задания: текст + цель в мире (точка для метки и компаса)
+function questStep() {
+  const p = G.p, q = G.quest, SC = G.SC; if (!SC || p.dead) return null;
+  if (G.sc !== 'town' && G.sc !== 'home') return null;
+  const door = n => { const d = SC.doors.find(o => o.name === n); return d ? { x: d.x - d.nx * .9, z: d.z - d.nz * .9, y: 2.9 } : null; };
+  const at = (o, y) => o ? { x: o.x, z: o.z, y } : null;
+  const late = G.hour >= 18 || p.energy < 45, noTurnip = p.inv.turnip < 1 && p.inv.stew < 1;
+  if (G.ui && G.ui.k === 'shop' && G.ui.name === 'shop' && (!q.buy || noTurnip) && !q.cook) return { t: tr('Нажми 2 — купить репу (её варят дома)'), tgt: null };
+  if (G.sc === 'town') {
+    if (!q.cook && noTurnip) {
+      const cheapest = Math.ceil(2 * PRICE(G.day));
+      if (p.money < cheapest) return { t: tr('Денег на репу нет. Подработай: кузня или таверна'), tgt: door('smith') };
+      return { t: tr('Иди в лавку тётки Мавры — купи репу'), tgt: door('shop') };
+    }
+    if (!q.eat) return { t: tr(q.cook ? 'Иди домой — поешь за столом' : 'Иди домой — свари похлёбку'), tgt: door('home') };
+    if (late) return { t: tr('Иди домой спать'), tgt: door('home') };
+    return { t: tr('Задание дня выполнено. После 18:00 — домой спать'), tgt: null };
+  }
+  const out = SC.doors.find(o => o.name === 'out'), outT = out ? { x: out.x, z: out.z - .7, y: 2.2 } : null;
+  if (!q.cook && noTurnip) return { t: tr('Варить нечего. Выйди на улицу — в лавку за репой'), tgt: outT };
+  if (!q.cook) return { t: tr('Подойди к очагу и нажми E — свари похлёбку'), tgt: at(SC.hearth, 1.5) };
+  if (!q.eat) return { t: tr('Подойди к столу и нажми E — поешь'), tgt: at(SC.table, 1.2) };
+  if (late) return { t: tr('Подойди к кровати и нажми E — спать'), tgt: at(SC.bed, 1.1) };
+  return { t: tr('Задание дня выполнено. После 18:00 — спать в кровати'), tgt: outT };
+}
+// метка над целью, стрелка у края экрана и компас вверху
+function questDraw(x, w, h, fs) {
+  const Q = questStep(); G.qs = Q; if (!Q) return;
+  // строка шага под списком задания
+  x.font = `700 ${fs * .9 | 0}px system-ui,sans-serif`; const tw = x.measureText('▶ ' + Q.t).width + fs;
+  x.fillStyle = 'rgba(40,28,8,.72)'; rr(x, fs * .4, fs * 6.1, tw, fs * 1.45, fs * .35); x.fill(); x.strokeStyle = 'rgba(240,200,96,.8)'; x.lineWidth = 1.5; x.stroke();
+  x.fillStyle = '#ffe08a'; x.fillText('▶ ' + Q.t, fs * .9, fs * 7.1);
+  if (!Q.tgt || G.ui) return;
+  const C = CAM, T = Q.tgt, p = G.p, dist = Math.hypot(T.x - p.x, T.z - p.z), bob = Math.sin(G.t * 4) * fs * .3;
+  const rz = rzOf(T.x, T.z), q = rz > NEAR ? P3(T.x, T.y, T.z) : null;
+  const ang = angD(p.yaw, Math.atan2(T.x - p.x, T.z - p.z)); // >0 — цель справа
+  // компас
+  const cw = Math.min(w * .36, fs * 18), cx = w / 2, cy = fs * 1.25;
+  x.fillStyle = 'rgba(0,0,0,.42)'; rr(x, cx - cw / 2, cy - fs * .55, cw, fs * 1.1, fs * .5); x.fill();
+  x.strokeStyle = 'rgba(255,244,220,.35)'; x.lineWidth = 1; for (let k = -4; k <= 4; k++) { const tx = cx + k * cw / 9; x.beginPath(); x.moveTo(tx, cy - fs * .2); x.lineTo(tx, cy + fs * .2); x.stroke(); }
+  const kx = cx + clamp(ang / (Math.PI * .75), -1, 1) * (cw / 2 - fs * .6);
+  x.fillStyle = '#ffd040'; x.beginPath(); x.moveTo(kx, cy + fs * .5); x.lineTo(kx - fs * .45, cy - fs * .35); x.lineTo(kx + fs * .45, cy - fs * .35); x.closePath(); x.fill();
+  x.font = `700 ${fs * .7 | 0}px system-ui,sans-serif`; x.textAlign = 'center'; x.fillStyle = '#fff4dc'; x.fillText(tl('{0} м', Math.round(dist)), cx, cy + fs * 1.35); x.textAlign = 'left';
+  if (dist < 1.6) return;
+  if (q && q[0] > fs && q[0] < w - fs && q[1] > fs * 2.5 && q[1] < h * .8) { // метка над целью
+    const mx = q[0], my = q[1] - fs * 1.2 + bob, s = fs * Math.max(.7, Math.min(1.4, 6 / Math.max(1, dist)) );
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.moveTo(mx, my + s * 1.15); x.lineTo(mx - s * .8, my - s * .1); x.lineTo(mx + s * .8, my - s * .1); x.closePath(); x.fill();
+    x.fillStyle = '#ffd040'; x.beginPath(); x.moveTo(mx, my + s); x.lineTo(mx - s * .7, my - s * .2); x.lineTo(mx + s * .7, my - s * .2); x.closePath(); x.fill(); x.strokeStyle = '#7a4a10'; x.lineWidth = 2; x.stroke();
+    x.fillStyle = '#3a2408'; x.font = `900 ${s * .8 | 0}px system-ui,sans-serif`; x.textAlign = 'center'; x.fillText('!', mx, my + s * .35); x.textAlign = 'left';
+  } else { // стрелка у края
+    const sd = ang >= 0 ? 1 : -1, ax = sd > 0 ? w - fs * 1.6 : fs * 1.6, ay = h * .45 + bob;
+    x.fillStyle = 'rgba(0,0,0,.4)'; x.beginPath(); x.arc(ax, ay, fs * 1.2, 0, TAU); x.fill();
+    x.fillStyle = '#ffd040'; x.beginPath(); x.moveTo(ax + sd * fs * .8, ay); x.lineTo(ax - sd * fs * .4, ay - fs * .7); x.lineTo(ax - sd * fs * .4, ay + fs * .7); x.closePath(); x.fill();
+  }
+}
+// сумка: что есть и что с этим можно сделать (цифра — использовать)
+function invList() {
+  const p = G.p, L = [];
+  const eat = (k, n, msg) => () => { if (p.inv[k] < 1) return; p.inv[k]--; addFood(n); say(tr(msg), 2.2); snd('plop'); };
+  if (p.inv.bread) L.push({ t: tr('Хлеб') + ' ×' + p.inv.bread, r: tr('съесть'), act: eat('bread', 25, 'Сжевал хлеб на ходу.') });
+  if (p.inv.apple) L.push({ t: tr('Яблоко') + ' ×' + p.inv.apple, r: tr('съесть'), act: eat('apple', 10, 'Хрум. Яблоко.') });
+  if (p.inv.turnip) L.push({ t: tr('Репа') + ' ×' + p.inv.turnip, r: tr('варить дома'), act: () => say(tr('Репу варят дома в очаге.'), 2.5) });
+  if (p.inv.meat) L.push({ t: tr('Солонина') + ' ×' + p.inv.meat, r: tr('варить дома'), act: () => say(tr('Солонину варят дома вместе с репой.'), 2.5) });
+  if (p.inv.stew) L.push({ t: tr('Похлёбка'), r: tr('есть дома за столом'), act: () => say(tr('Похлёбку едят дома за столом.'), 2.5) });
+  for (const [k, n] of [['bandage', 'Бинт (лечит рану)'], ['splint', 'Лубок (вправить конечность)'], ['cure', 'Отвар от хвори'], ['tonic', 'Бодрящий настой']]) if (p.inv[k]) L.push({ t: tr(n) + ' ×' + p.inv[k], r: tr('использовать'), act: () => useItem(k) });
+  if (p.ring) L.push({ t: tr('Мамино кольцо'), r: tr('можно продать в кузне'), act: () => say(tr('Кузнец купит кольцо за 10 медяков.'), 2.5) });
+  return L;
+}
+function invOpen() { G.ui = { k: 'inv', t: 0 }; snd('click'); }
+function invDraw(x, w, h) {
+  const p = G.p, L = invList(), sword = p.crip.ra && p.crip.la ? tr('меч не удержать') : p.crip.ra ? tr('меч в левой руке') : tr('меч в правой руке');
+  const rows = L.slice(0, 6).map((it, i) => ({ t: (i + 1) + ' — ' + it.t, r: it.r }));
+  if (!rows.length) rows.push({ t: tr('Пусто. Еду покупают в лавке тётки Мавры.'), dim: 1 });
+  panel(x, w, h, tr('Сумка'), tl('Деньги: {0} мед. · Оружие: {1}', p.money, sword), rows, tr('1–6 — использовать · Q, I или Tab — закрыть'));
 }
 
 /* ================= картинка: небо, руки, окна, интерфейс ================= */
@@ -1861,6 +2045,7 @@ function uiDraw(x, w, h) {
   const U = G.ui; if (!U) return;
   if (U.k === 'anim') animDraw(x, w, h, U);
   else if (U.k === 'shop') panel(x, w, h, U.title, tr(U.line), U.items.map((it, i) => ({ t: (i + 1) + ' — ' + tr(it.label), r: it.out ? tr('нет') : it.price ? tl('{0} мед.', it.price) : '', dim: it.out })), tl('Денег: {0} мед. · 1–5 — выбрать · E — выйти', G.p.money));
+  else if (U.k === 'inv') invDraw(x, w, h);
   else if (U.k === 'choice') panel(x, w, h, tr(U.title), tr(U.line), U.opts.map(o => ({ t: tr(o.label) })), tr('Нажми 1 или 2'), true);
   else if (U.k === 'end') {
     const a = Math.min(1, U.t * .8); x.fillStyle = `rgba(${U.dead ? '40,6,6' : '6,6,10'},${(a * .85).toFixed(3)})`; x.fillRect(0, 0, w, h);
@@ -1885,6 +2070,7 @@ function hudDraw(x, w, h, big) {
   if (!big) { if (G.ui && G.ui.k === 'end') return; if (G.sc === 'jail' && G.jail) { x.fillStyle = '#fff4dc'; x.fillText(mmss(G.jail.t), w - fs * 4, fs * 1.45); } return; }
   // задание дня
   if (G.sc === 'town' || G.sc === 'home') { const q = G.quest, L = [[q.buy, 'Купить еды'], [q.cook, 'Приготовить дома'], [q.eat, 'Поесть дома']]; x.font = `600 ${fs * .85 | 0}px system-ui,sans-serif`; L.forEach((r2, i) => { x.fillStyle = r2[0] ? 'rgba(160,230,140,.95)' : 'rgba(255,244,220,.9)'; x.fillText((r2[0] ? '✓ ' : '○ ') + tr(r2[1]), fs * .9, fs * (3.1 + i * 1.15)); }); }
+  questDraw(x, w, h, fs);
   if (G.sc === 'war' && G.war) { x.font = `600 ${fs * .85 | 0}px system-ui,sans-serif`; x.fillStyle = '#fff4dc'; x.fillText(tl('Союзников: {0} · Орков: {1}', G.npcs.filter(o => o.kind === 'ally' && !o.dead).length, G.npcs.filter(o => o.kind === 'orc' && !o.dead).length), fs * .9, fs * 3.1); }
   if (G.sc === 'jail' && G.jail) { x.textAlign = 'center'; x.font = `800 ${fs * 2 | 0}px system-ui,sans-serif`; x.fillStyle = 'rgba(255,244,220,.9)'; x.fillText(mmss(Math.max(0, G.jail.t)), w / 2, fs * 3); x.textAlign = 'left'; }
   // тело
@@ -1911,10 +2097,10 @@ function hudDraw(x, w, h, big) {
   x.textAlign = 'left';
   // навык и скрытность
   if (p.skill2) { const cx2 = w - fs * 2.2, cy2 = fs * 2.2, r2 = fs * 1.2; x.fillStyle = 'rgba(0,0,0,.5)'; x.beginPath(); x.arc(cx2, cy2, r2, 0, TAU); x.fill(); if (p.cd2 > 0) { x.fillStyle = 'rgba(200,160,60,.35)'; x.beginPath(); x.moveTo(cx2, cy2); x.arc(cx2, cy2, r2, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - p.cd2 / 5)); x.fill(); } x.fillStyle = p.cd2 > 0 ? 'rgba(255,240,200,.5)' : '#ffd860'; x.font = `800 ${fs | 0}px system-ui,sans-serif`; x.textAlign = 'center'; x.fillText('×2', cx2, cy2 + fs * .35); x.font = `${fs * .6 | 0}px system-ui,sans-serif`; x.fillText(tr('Двойной удар'), cx2, cy2 + r2 + fs * .8); x.textAlign = 'left'; }
-  if (p.crouch) { let m = 0; for (const o of G.npcs) if (o.kind === 'leg' && !o.dead) m = Math.max(m, o.mark); const ex = w / 2, ey = fs * 2; x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.ellipse(ex, ey, fs * 2, fs * .9, 0, 0, TAU); x.fill(); x.strokeStyle = m > .6 ? '#ff6040' : m > .2 ? '#ffd060' : '#a0d0ff'; x.lineWidth = 2; x.beginPath(); x.ellipse(ex, ey, fs * 1.6, fs * .6, 0, 0, TAU); x.stroke(); x.fillStyle = x.strokeStyle; x.beginPath(); x.arc(ex, ey, fs * .35 * (.4 + m), 0, TAU); x.fill(); x.font = `600 ${fs * .7 | 0}px system-ui,sans-serif`; x.textAlign = 'center'; x.fillText(tr('Скрытность'), ex, ey + fs * 1.6); x.textAlign = 'left'; }
+  if (p.crouch) { let m = 0; for (const o of G.npcs) if (o.kind === 'leg' && !o.dead) m = Math.max(m, o.mark); const ex = w / 2, ey = fs * 3.9; x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.ellipse(ex, ey, fs * 2, fs * .9, 0, 0, TAU); x.fill(); x.strokeStyle = m > .6 ? '#ff6040' : m > .2 ? '#ffd060' : '#a0d0ff'; x.lineWidth = 2; x.beginPath(); x.ellipse(ex, ey, fs * 1.6, fs * .6, 0, 0, TAU); x.stroke(); x.fillStyle = x.strokeStyle; x.beginPath(); x.arc(ex, ey, fs * .35 * (.4 + m), 0, TAU); x.fill(); x.font = `600 ${fs * .7 | 0}px system-ui,sans-serif`; x.textAlign = 'center'; x.fillText(tr('Скрытность'), ex, ey + fs * 1.6); x.textAlign = 'left'; }
   // подсказка у двери и сообщения
   if (G.prompt && !G.ui) { x.font = `700 ${fs}px system-ui,sans-serif`; x.textAlign = 'center'; const t2 = G.prompt, tw2 = x.measureText(t2).width + fs * 1.6; x.fillStyle = 'rgba(0,0,0,.55)'; rr(x, w / 2 - tw2 / 2, h * .72 - fs * 1.1, tw2, fs * 1.6, fs * .4); x.fill(); x.fillStyle = '#ffe8a0'; x.fillText(t2, w / 2, h * .72); x.textAlign = 'left'; }
-  if (G.hint > 0) { x.globalAlpha = Math.min(1, G.hint); const L = ['WASD — ходить · мышь/←→ — смотреть · Shift — бег', 'ЛКМ/J — удар · ПКМ/K — блок · C — крадёшься', 'E — войти/взять/говорить · F — съесть на ходу · 1–4 — лечиться']; x.font = `600 ${fs * .85 | 0}px system-ui,sans-serif`; x.textAlign = 'center'; L.forEach((l, i) => { const t2 = tr(l), tw2 = x.measureText(t2).width + fs; x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(w / 2 - tw2 / 2, h * .2 + i * fs * 1.4 - fs, tw2, fs * 1.3); x.fillStyle = '#fff'; x.fillText(t2, w / 2, h * .2 + i * fs * 1.4); }); x.textAlign = 'left'; x.globalAlpha = 1; }
+  if (G.hint > 0) { x.globalAlpha = Math.min(1, G.hint); const L = ['WASD — ходить · мышь/←→ — смотреть · Shift — бег', 'ЛКМ/J — удар · ПКМ/K — блок · C — крадёшься', 'E — войти/взять/говорить · Q — сумка · F — съесть на ходу']; x.font = `600 ${fs * .85 | 0}px system-ui,sans-serif`; x.textAlign = 'center'; L.forEach((l, i) => { const t2 = tr(l), tw2 = x.measureText(t2).width + fs; x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(w / 2 - tw2 / 2, h * .2 + i * fs * 1.4 - fs, tw2, fs * 1.3); x.fillStyle = '#fff'; x.fillText(t2, w / 2, h * .2 + i * fs * 1.4); }); x.textAlign = 'left'; x.globalAlpha = 1; }
   msgsDraw(x, w, h, fs);
 }
 function msgsDraw(x, w, h, fs) {
