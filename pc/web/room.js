@@ -783,6 +783,41 @@ const ST_ROOTS = [['pl', '.rm-pl'], ['cab', '.rm-cab'], ['desk', '.dk-root'], ['
 const stKey = on => on === 'pl' ? 'pl:' + state.kind + ':' + curModel() : on;
 function stRoot(on) { const r = ST_ROOTS.find(x => on === x[0] || on.startsWith(x[0] + ':')); return r && world ? world.querySelector(r[1]) : null; }
 // куда приклеить: грань под курсором и доля по ней
+// матрица грани относительно .rm-view (те же CSS-трансформации и перспектива, что рисует браузер)
+function faceM(el) {
+  let M = new DOMMatrix();
+  for (let e = el; e && e !== view; e = e.parentElement) {
+    const p = e.parentElement, cs = getComputedStyle(e);
+    let ox = 0, oy = 0;
+    if (e.offsetParent === p) { ox = e.offsetLeft; oy = e.offsetTop; }
+    else if (p && e.offsetParent && e.offsetParent === p.offsetParent) { ox = e.offsetLeft - p.offsetLeft; oy = e.offsetTop - p.offsetTop; }
+    let L = new DOMMatrix().translate(ox, oy);
+    if (cs.transform && cs.transform !== 'none') {
+      const o = cs.transformOrigin.split(' ').map(parseFloat);
+      L = L.translate(o[0], o[1], o[2] || 0).multiply(new DOMMatrix(cs.transform)).translate(-o[0], -o[1], -(o[2] || 0));
+    }
+    M = L.multiply(M);
+    if (p && p !== view) {
+      const pc = getComputedStyle(p);
+      if (pc.perspective && pc.perspective !== 'none') {
+        const po = pc.perspectiveOrigin.split(' ').map(parseFloat), P = new DOMMatrix(); P.m34 = -1 / parseFloat(pc.perspective);
+        M = new DOMMatrix().translate(po[0], po[1]).multiply(P).translate(-po[0], -po[1]).multiply(M);
+      }
+    }
+  }
+  return M;
+}
+// экранная точка → доля по грани [u,v] (обратная проекция плоскости), null — если мимо
+function faceUV(f, x, y) {
+  try {
+    const vr = view.getBoundingClientRect(), M = faceM(f), X = x - vr.left, Y = y - vr.top;
+    const a = M.m11 - X * M.m14, b = M.m21 - X * M.m24, c = X * M.m44 - M.m41;
+    const d = M.m12 - Y * M.m14, e = M.m22 - Y * M.m24, g = Y * M.m44 - M.m42;
+    const det = a * e - b * d; if (Math.abs(det) < 1e-9) return null;
+    const u = (c * e - b * g) / det, v = (a * g - c * d) / det, w = f.offsetWidth || 1, h = f.offsetHeight || 1;
+    return [u / w, v / h];
+  } catch (err) { return null; }
+}
 function stSurfAt(el, x, y) {
   const f = el.closest('.f'); if (!f) return null;
   for (const [on, sel] of ST_ROOTS) {
@@ -790,7 +825,8 @@ function stSurfAt(el, x, y) {
     const faces = [...rt.querySelectorAll('.f')], fi = faces.indexOf(f); if (fi < 0) return null;
     const r = f.getBoundingClientRect(); if (r.width < 6 || r.height < 6) return null;
     if (r.width / (f.offsetWidth || r.width) < .3 || r.height / (f.offsetHeight || r.height) < .25) return null;
-    return { on: stKey(on), fi, fx: clamp((x - r.left) / r.width, .04, .96), fy: clamp((y - r.top) / r.height, .04, .96), fw: f.offsetWidth || 100, sc: Math.max(.05, r.width / (f.offsetWidth || r.width)) };
+    let uv = faceUV(f, x, y); if (!uv || !(uv[0] > -.02 && uv[0] < 1.02 && uv[1] > -.02 && uv[1] < 1.02)) uv = [(x - r.left) / r.width, (y - r.top) / r.height];
+    return { on: stKey(on), fi, fx: clamp(uv[0], .04, .96), fy: clamp(uv[1], .04, .96), fw: f.offsetWidth || 100, sc: Math.max(.05, r.width / (f.offsetWidth || r.width)) };
   }
   return null;
 }
@@ -1909,7 +1945,7 @@ function onDown(e) {
   world.querySelectorAll('.st-surf.sel').forEach(x => { if (x !== sf0) x.classList.remove('sel'); });
   if (sf0) { e.preventDefault(); sf0.classList.add('sel'); selectSt(null); return; }
   const st0 = t.closest('.rm-st');
-  if (st0) { e.preventDefault(); selectSt(st0.dataset.u); const s = state.stickers.find(o => o.u === st0.dataset.u); const [wx, wy] = toWorld(e.clientX, e.clientY); drag = { src: 'sticker', s, dx: s.x - wx, dy: s.y - wy, x0: e.clientX, y0: e.clientY, moved: false }; return; }
+  if (st0) { e.preventDefault(); selectSt(st0.dataset.u); const s = state.stickers.find(o => o.u === st0.dataset.u); const [wx, wy] = toWorld(e.clientX, e.clientY); drag = { src: 'sticker', s, sx: s.x, sy: s.y, dx: s.x - wx, dy: s.y - wy, x0: e.clientX, y0: e.clientY, moved: false }; return; }
   selectSt(null);
   const it = t.closest('.rm-it');
   if (it) { e.preventDefault(); drag = { src: 'shelf', k: it.dataset.k, sh: +it.dataset.sh, i: +it.dataset.i, x0: e.clientX, y0: e.clientY, moved: false, el: it }; return; }
@@ -1962,6 +1998,7 @@ function onUp(e) {
     else if (d.src === 'stk') addStickerAt(d.e, null);
     return;
   }
+  if (d.src === 'sticker') stickerLand(d, e.clientX, e.clientY);
   endDrag(d.src === 'sticker' ? null : dropTarget(e.clientX, e.clientY), e);
 }
 function showGhost(d) {
@@ -2082,6 +2119,27 @@ function rescueStickers() {
   if (moved) { save(); renderStickers(); toastR(trR('Наклейки, спрятанные за предметами, перенёс на свободную стену')); }
 }
 window.addEventListener('room3d-ready', () => setTimeout(rescueStickers, 600));
+// Денис: наклейку/фото перетащил ниже — оно «висело в воздухе» поверх тумбы и не снималось (клики забирала тумба)
+function stickerLand(d, x, y) {
+  const s = d.s, de = elStk && elStk.querySelector(`.rm-st[data-u="${s.u}"]`);
+  if (de) de.style.visibility = 'hidden';
+  const el = document.elementFromPoint(x, y);
+  if (de) de.style.visibility = '';
+  if (!el || !root.contains(el)) return;
+  const sf = stSurfAt(el, x, y);
+  if (sf) {
+    const f = stRoot(sf.on.split(':')[0]); const face = f && f.querySelectorAll('.f')[sf.fi];
+    const sz = Math.round(clamp(Math.max(s.w, s.h) * fitK / sf.sc, 16, Math.min(220, sf.fw * .7)));
+    state.stickers = state.stickers.filter(o => o !== s); selSt = null;
+    (state.surfSt = state.surfSt || []).push({ u: uid(), e: s.e, on: sf.on, fi: sf.fi, fx: +sf.fx.toFixed(3), fy: +sf.fy.toFixed(3), sz, r: s.r || 0 });
+    if (state.surfSt.length > 120) state.surfSt.shift();
+    renderStickers(); renderSurfSt(); sfx('click'); return;
+  }
+  if (!wallFreeAt(el, x, y)) { // за столом, тумбой, предметом: обратно
+    s.x = d.sx; s.y = d.sy; if (de) { de.style.left = s.x + 'px'; de.style.top = s.y + 'px'; }
+    toastR(trR('Сюда не приклеить: тут не видно стены'));
+  }
+}
 function markDrop(t) {
   root.querySelectorAll('.drop').forEach(x => x.classList.remove('drop'));
   if (window.Room3D && Room3D.dropHover) Room3D.dropHover(t && t.d3 ? t.d3.id : null);
@@ -2102,7 +2160,7 @@ function endDrag(t) {
   if (d.src === 'stk') {
     if (t && t.t === 'cover') { const a = state.albumSt[t.k] = state.albumSt[t.k] || []; if (a.length >= 12) return toastR(trR('На обложке уже много наклеек')); a.push({ e: d.e, x: +t.fx.toFixed(3), y: +t.fy.toFixed(3), s: +clamp(GHOST_PX / Math.max(20, t.cw), .12, .9).toFixed(3) }); save(); renderShelves(); renderHero(); sfx('click'); return; }
     if (t && t.t === 'wall') addStickerAt(d.e, [t.x, t.y], GHOST_PX / fitK);
-    if (t && t.t === 'surf') { state.surfSt.push({ u: uid(), e: d.e, on: t.on, fi: t.fi, fx: +t.fx.toFixed(3), fy: +t.fy.toFixed(3), sz: Math.round(clamp(GHOST_PX / t.sc, 16, Math.min(220, t.fw * .7))), r: Math.round(rnd(-10, 10)) }); if (state.surfSt.length > 120) state.surfSt.shift(); save(); renderSurfSt(); sfx('puff'); }
+    if (t && t.t === 'surf') { (state.surfSt = state.surfSt || []).push({ u: uid(), e: d.e, on: t.on, fi: t.fi, fx: +t.fx.toFixed(3), fy: +t.fy.toFixed(3), sz: Math.round(clamp(GHOST_PX / t.sc, 16, Math.min(220, t.fw * .7))), r: Math.round(rnd(-10, 10)) }); if (state.surfSt.length > 120) state.surfSt.shift(); save(); renderSurfSt(); sfx('puff'); }
     return;
   }
   const k = d.k;
