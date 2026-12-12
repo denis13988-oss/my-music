@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇%20Download%20for%20Windows%20and%20Android-ff7a1a?style=for-the-badge" alt="Download" height="44"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows%20and%20Android-ff7a1a?style=for-the-badge" alt="Download" height="44"></a>
 </p>
 
 **My Music** («Моя музыка») is a home music player that turns a folder of MP3s and FLACs into a beautiful streaming‑style service. Album art, a "My wave" radio, stats with awards, a full‑screen 3D vinyl and your own music corner. Your Android phone plays the same library over home Wi‑Fi, and a built‑in Soulseek client finds what your library is still missing.
