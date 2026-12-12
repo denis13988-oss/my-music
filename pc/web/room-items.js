@@ -533,13 +533,17 @@ const ITEMS = {
         <path d="M26 104 Q22 118 26 134" stroke="#fff" stroke-width="4" stroke-opacity=".7" fill="none" stroke-linecap="round"/>`; } },
 
   /* ---------------- приколы ---------------- */
-  bong: { cat: 'fun', name: 'Бонг', w: 70, h: 150, kind: 'obj', brk: 'glass', mass: .9, anim: 'bubble', layers: 2, poke: 'bong', nv: 4, bowl: [62, 92], bowlV: [[62, 92], [62, 104], [62, 92], [36, 10]], cols: ['#bfe6ff', '#ffffff', '#7bd389'],
+  bong: { cat: 'fun', name: 'Бонг', w: 70, h: 150, kind: 'obj', brk: 'glass', mass: .9, layers: 2, poke: 'bong', nv: 4, bowl: [62, 92], bowlV: [[62, 92], [62, 104], [62, 92], [36, 10]], water: [ // внутренняя полость (куда наливается), уровень и цвет — вода рисуется отдельно (ui.js waterStep)
+    { clip: 'M27 93 Q64 105 62 128 Q60 146 35 146 Q10 146 8 128 Q6 105 27 93 Z', lvl: 108, cx: 35, col: '#7fd3c8' },
+    { clip: 'M21 98 H49 Q64 111 62 130 Q60 146 35 146 Q10 146 8 130 Q6 111 21 98 Z', lvl: 114, cx: 35, col: '#7fd3c8' },
+    { clip: 'M15 54 L55 54 L64 136 Q65 146 56 146 H14 Q5 146 6 136 Z', lvl: 118, cx: 35, col: '#7cf5c2' },
+    { clip: 'M6 72 H64 V142 Q64 146 60 146 H10 Q6 146 6 142 Z', lvl: 94, cx: 35, col: '#9fd6e8' }], cols: ['#bfe6ff', '#ffffff', '#7bd389'],
     svg(v) { const g = G(), g2 = G();
       const bubs = (x0, y, n, sp) => { let r = ''; for (let i = 0; i < n; i++) r += `<circle class="ri-bub" style="--d:${(i * .37).toFixed(2)}s" cx="${x0 + (i * 7) % sp}" cy="${y}" r="${1.5 + (i % 3)}" fill="#fff" fill-opacity=".8"/>`; return r; };
       if (v === 1) { // противогаз ГП-5: резиновая маска с круглыми стёклами, шланг-колба снизу, чаша сбоку
         return `<defs>${grad(g, '#e6f6ff', '#9ccbe8')}<radialGradient id="${g2}" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#7d8a74"/><stop offset=".6" stop-color="#55604f"/><stop offset="1" stop-color="#2f362c"/></radialGradient></defs>
         <path d="M20 96 H50 Q66 110 64 130 Q62 148 35 148 Q8 148 6 130 Q4 110 20 96 Z" fill="url(#${g})" fill-opacity=".55" ${S3}/>
-        <path d="M10 130 Q10 116 22 110 H48 Q60 116 60 130 Q58 144 35 145 Q12 144 10 130 Z" fill="#7fd3c8" fill-opacity=".45"/>${bubs(22, 136, 6, 22)}
+        
         <path d="M24 70 H46 V98 H24 Z" fill="url(#${g})" fill-opacity=".6" ${S2}/>
         <path d="M40 122 L58 106 L62 110 L46 126 Z" fill="#cfe8f5" fill-opacity=".7" ${S2}/><path d="M56 104 Q60 98 66 104 L62 112 L56 110 Z" fill="#9aa0ab" ${S2}/>
         <path d="M8 34 Q6 4 35 3 Q64 4 62 34 Q62 58 48 68 L22 68 Q8 58 8 34 Z" fill="url(#${g2})" ${S3}/>
@@ -557,14 +561,14 @@ const ITEMS = {
         <path d="M26 4 H44 V44 Q46 50 56 52 L66 136 Q68 148 56 148 H14 Q2 148 4 136 L14 52 Q24 50 26 44 Z" fill="url(#${g})" fill-opacity=".5" ${S3}/>
         <path d="M22 4 H48 V10 H22 Z" fill="#b38cff" ${S2}/><path d="M26 20 L30 24 L26 28 M44 20 L40 24 L44 28" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/>
         <path d="M14 52 H56 V86 H14 Z" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/>${hc}
-        <path d="M9 116 L61 116 L65 136 Q66 146 56 146 H14 Q4 146 5 136 Z" fill="#7cf5c2" fill-opacity=".5"/>${bubs(14, 132, 8, 40)}
+        
         <path d="M40 112 L58 96 L62 100 L46 116 Z" fill="#ffd36e" fill-opacity=".8" ${S2}/><path d="M56 90 Q60 84 66 90 L62 98 L56 96 Z" fill="#ff7ad9" ${S2}/>
         <circle cx="34" cy="100" r="8" fill="#ffe14a" ${S2}/><circle cx="31" cy="98" r="1.4" fill="${OL}"/><circle cx="37" cy="98" r="1.4" fill="${OL}"/><path d="M30 102 Q34 106 38 102" stroke="${OL}" stroke-width="1.3" fill="none"/>
         <path d="M30 10 V40 M10 120 Q8 136 18 144" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/>`; }
       if (v === 3) { // водник: обрезанная пятилитровка с водой, в ней полторашка, сверху крышка в фольге
         return `<defs>${grad(g, '#eef8ff', '#bcd9ea')}</defs>
         <path d="M4 70 H66 V142 Q66 148 60 148 H10 Q4 148 4 142 Z" fill="url(#${g})" fill-opacity=".45" ${S3}/>
-        <path d="M5 92 H65 V142 Q65 147 60 147 H10 Q5 147 5 142 Z" fill="#9fd6e8" fill-opacity=".45"/>${bubs(16, 128, 5, 36)}
+        
         <path d="M4 70 L10 66 L16 71 L22 66 L28 71 L34 66 L40 71 L46 66 L52 71 L58 66 L66 70" fill="none" stroke="#9cb5c4" stroke-width="1.6"/>
         <path d="M4 104 H66 M4 124 H66" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
         <path d="M28 12 H44 V20 Q56 28 56 42 V136 Q56 140 52 140 H20 Q16 140 16 136 V42 Q16 28 28 20 Z" fill="#e9f6ff" fill-opacity=".55" ${S3}/>
@@ -576,8 +580,8 @@ const ITEMS = {
       return `<defs>${grad(g, '#e6f6ff', '#9ccbe8')}</defs>
         <path d="M26 6 H44 V92 Q66 104 64 128 Q62 148 35 148 Q8 148 6 128 Q4 104 26 92 Z" fill="url(#${g})" fill-opacity=".55" ${S3}/>
         <path d="M24 6 H46 V12 H24 Z" fill="#7bd389" ${S2}/>
-        <path d="M10 128 Q10 112 26 104 H44 Q60 112 60 128 Q58 144 35 145 Q12 144 10 128 Z" fill="#7fd3c8" fill-opacity=".45"/>
-        ${bubs(26, 134, 7, 18)}
+        
+        
         <path d="M40 116 L58 96 L62 100 L46 120 Z" fill="#cfe8f5" fill-opacity=".7" ${S2}/><path d="M56 92 Q60 86 66 92 L62 100 L56 98 Z" fill="#9aa0ab" ${S2}/>
         <path d="M30 14 V88 M14 110 Q14 136 30 142" stroke="#fff" stroke-opacity=".7" stroke-width="3.5" fill="none" stroke-linecap="round"/>
         <path d="M26 40 H44 M26 66 H44" stroke="#7bd389" stroke-width="2.5" opacity=".8"/>`; } },
@@ -2356,6 +2360,7 @@ function bongGo(b) {
   // dur в мс (стол: часы «4:20»); on:true в начале, on:false в конце — кот краснеет глазами
   const bev = on => { try { window.dispatchEvent(new CustomEvent('room-bong', { detail: { on, dur: on ? BONG_MS : 0 } })); } catch (e) {} };
   bev(true); setTimeout(() => bev(false), BONG_MS);
+  waterBoil(b, 3);
   if (!FR.playing) snd('gurgle', b.def, .8);
   if (b.el) { b.el.classList.remove('hit'); void b.el.offsetWidth; b.el.classList.add('hit'); setTimeout(() => b.el && b.el.classList.remove('hit'), 3500); }
   const fx = fxLayer(), root = C && C.root, view = root && root.querySelector('.rm-view'), low = lowfx();
@@ -2522,6 +2527,65 @@ function shakeStep(dt) {
     if (Math.abs(sx - (b.sx || 0)) > .05 || Math.abs(sy - (b.sy || 0)) > .05) { b.sx = sx; b.sy = sy; if (b.el) place(b); }
   }
 }
+
+/* ---------- вода в бонгах: свой слой-canvas поверх стекла ----------
+   Уровень держится горизонтально при любом наклоне, поверхность — затухающий маятник: раскачивается от разгона,
+   торможения и поворота сосуда (перетаскивание, толчки, падение), рябь от баса, бурление и пузыри при затяжке.
+   CSS: <canvas class="ri-water"> в .ri-b; WebGL: та же canvas текстурой на отдельном квадрате (r3d water3). */
+const WT = new Set();
+function waterOf(b) { const w = b.def.water; return w ? w[(b.v || 0) % w.length] : null; }
+function waterInit(b) {
+  const q = waterOf(b); if (!q) return null;
+  const k = 2, cv = document.createElement('canvas'); cv.width = b.def.w * k; cv.height = b.def.h * k; cv.className = 'ri-water';
+  b.wt = { cv, ctx: cv.getContext('2d'), q, k, s: 0, sv: 0, amp: 0, ph: Math.random() * 6, boil: 0, lx: null, lvx: 0, la: null, lav: 0, drawn: '', clip: new Path2D(q.clip), tex: null, mesh: null };
+  WT.add(b); return b.wt;
+}
+function waterDom(b) { // canvas в DOM-элемент предмета (после пересоздания элемента — заново)
+  if (!b.def.water || !b.el) return;
+  if (b.wt && b.wt.q !== waterOf(b)) { b.wt.cv.remove(); if (G3) G3.waterOff(b.wt); b.wt = null; }
+  const w = b.wt || waterInit(b); if (!w) return;
+  const host = b.el.querySelector('.ri-b'); if (host && w.cv.parentNode !== host) host.appendChild(w.cv);
+  w.drawn = '';
+}
+function waterStep(dt) {
+  if (!WT.size && !B.some(b => b.def.water)) return;
+  for (const b of B) if (b.def.water && b.el && (!b.wt || b.wt.q !== waterOf(b) || (!G3 && b.wt.cv.parentNode !== b.el.querySelector('.ri-b')))) waterDom(b);
+  for (const b of [...WT]) {
+    const w = b.wt;
+    if (!B.includes(b) || !b.wt || b.st === 'broken' || b.st === 'floor' || !b.def.water || b.wt.q !== waterOf(b)) { WT.delete(b); if (w) { w.cv.remove(); if (G3) G3.waterOff(w); } if (b.wt === w) b.wt = null; continue; }
+    const x = b.rX != null ? b.rX : b.x, y = b.rY != null ? b.rY : b.y, a = b.rA != null ? b.rA : b.a;
+    if (w.lx === null) { w.lx = x; w.la = a; }
+    const vx = clamp((x - w.lx) / dt, -3000, 3000), av = clamp((a - w.la) / dt, -40, 40), dv = vx - w.lvx, da = av - (w.lav || 0);
+    w.lx = x; w.lvx = vx; w.la = a; w.lav = av;
+    // маятник поверхности: s — наклон относительно горизонта (рад); толчок = изменение скорости сосуда
+    w.sv += -dv * .0019 - da * .06;
+    w.sv += (-46 * w.s - 3.2 * w.sv) * dt; w.s = clamp(w.s + w.sv * dt, -.8, .8);
+    if (SP.on > .1 && !lowfx()) w.amp = Math.max(w.amp, SP.g * 1.6 * SP.on);
+    w.amp *= Math.exp(-dt * 2.6); w.ph += dt * (7 + w.amp * 3); w.boil = Math.max(0, w.boil - dt);
+    const key = [w.s.toFixed(3), w.amp > .05 ? w.ph.toFixed(2) : 0, w.amp.toFixed(2), a.toFixed(3), w.boil > 0 ? w.ph.toFixed(2) : 0].join();
+    if (key !== w.drawn) { w.drawn = key; waterDraw(b, w, a); if (w.tex) w.tex.needsUpdate = true; }
+    if (G3 && G3.water) G3.water(b, w, x, y, a);
+  }
+}
+function waterDraw(b, w, a) {
+  const c = w.ctx, q = w.q, W = b.def.w, H = b.def.h, t = w.ph;
+  c.setTransform(w.k, 0, 0, w.k, 0, 0); c.clearRect(0, 0, W, H);
+  c.save(); c.clip(w.clip);
+  c.translate(q.cx, q.lvl); c.rotate(-a + w.s);
+  const wave = xx => Math.sin(xx * .16 + t) * w.amp + Math.sin(xx * .31 - t * 1.4) * w.amp * .45 + (w.boil > 0 ? Math.sin(xx * .7 + t * 4) * 1.2 * Math.min(1, w.boil) : 0);
+  const g = c.createLinearGradient(0, -6, 0, 60); g.addColorStop(0, q.col + 'cc'); g.addColorStop(.25, q.col + '99'); g.addColorStop(1, q.col + 'd0');
+  c.beginPath(); c.moveTo(-160, 400); for (let xx = -160; xx <= 160; xx += 6) c.lineTo(xx, wave(xx)); c.lineTo(160, 400); c.closePath();
+  c.fillStyle = g; c.fill();
+  c.beginPath(); for (let xx = -160; xx <= 160; xx += 6) c[xx === -160 ? 'moveTo' : 'lineTo'](xx, wave(xx)); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 1.4; c.stroke();
+  c.beginPath(); for (let xx = -160; xx <= 160; xx += 6) c[xx === -160 ? 'moveTo' : 'lineTo'](xx, wave(xx) + 2.2); c.strokeStyle = 'rgba(0,40,40,.25)'; c.lineWidth = 1; c.stroke();
+  // пузырьки: всегда пара тихих, при затяжке — много
+  const n = w.boil > 0 ? 14 : 3;
+  c.fillStyle = 'rgba(255,255,255,.75)';
+  for (let i = 0; i < n; i++) { const sp = 9 + (i * 7) % 11, life = 60 / sp, ph = ((t * .25 + i * .37) % life) / life, bx = -18 + (i * 13) % 36 + Math.sin(t + i) * 1.5, by = 40 - ph * 48;
+    if (by < wave(bx) + 2) continue; c.beginPath(); c.arc(bx, by, .8 + (i % 3) * .5, 0, 7); c.fill(); }
+  c.restore();
+}
+function waterBoil(b, s) { const w = b.wt; if (w) { w.boil = s || 3; w.amp = Math.max(w.amp, 1.6); } }
 /* ---------- муха для мухоловки: раз в несколько минут или по клику ----------
    Прилетает по спирали, садится в главную ловушку, та захлопывается и «жуёт», через 7–10 с раскрывается.
    Во время музыки без звука. В кадре — одна точка (CSS: один элемент; WebGL: два квада). */
@@ -2695,6 +2759,7 @@ window.addEventListener('room-frame', e => {
   flyStep(dt);
   fightStep(dt);
   shakeStep(dt);
+  waterStep(dt);
   reap();
   music(dt);
 });
@@ -2745,6 +2810,7 @@ function g3Init(R) {
 function g3Cls(on) { try { const r = C && C.root; if (r) r.classList.toggle('ri3d', !!on); } catch (e) {} }
 function g3Off() {
   if (!G3) return;
+  try { for (const b of WT) if (b.wt) { G3.waterOff(b.wt); b.wt.drawn = ''; } } catch (e) {}
   try { G3.dispose(); for (const m of G3.meshes) { G3.R.remove(m); m.geometry.dispose(); } G3.tex.dispose(); } catch (e) {}
   G3 = null; g3Cls(false);
   varKey = ''; perKey = 0; // DOM снова главный: переписать переменные и позиции
@@ -3036,8 +3102,18 @@ function g3Make(R) {
   const onWheel3 = e => { const b = drag ? drag.b : pickE(e); if (b) wheelOn(b, e); };
   if (view) { view.addEventListener('pointerdown', onDown3, true); view.addEventListener('contextmenu', onCtx3, true); view.addEventListener('wheel', onWheel3, { capture: true, passive: false }); }
 
+  // вода бонгов: отдельный прозрачный квадрат с canvas-текстурой поверх стекла (рисует ui.js waterDraw)
+  const MWW = new T.Matrix4(), MSW = new T.Matrix4();
+  function water(b, w, x, y, a) {
+    if (!w) return;
+    if (!w.mesh) { w.tex = R.texCanvas(w.cv); w.mesh = new T.Mesh(qGeo, new T.MeshBasicMaterial({ map: w.tex, transparent: true, depthWrite: false })); w.mesh.matrixAutoUpdate = false; w.mesh.renderOrder = 3; w.mesh.frustumCulled = false; R.add(w.mesh); }
+    w.mesh.visible = !!b.g3;
+    MWW.makeRotationZ(-a).setPosition(x, -y, b.z + 1.2); MWW.multiply(MSW.makeScale(b.def.w, b.def.h, 1));
+    w.mesh.matrix.copy(MWW); w.mesh.matrixWorldNeedsUpdate = true;
+  }
+  function waterOff(w) { if (w && w.mesh) { try { R.remove(w.mesh); w.mesh.material.dispose(); w.tex.dispose(); } catch (e) {} w.mesh = null; w.tex = null; } }
   return {
-    R, root: C.root, meshes, tex, P, tiles,
+    R, root: C.root, meshes, tex, P, tiles, water(b, w, x, y, a) { if (!w) waterOff(b.wt); else water(b, w, x, y, a); }, waterOff,
     stats: () => ({ calls: meshes.length, quads: P.q.top - P.q.free.length, cyl: P.c.top - P.c.free.length, box: P.b.top - P.b.free.length, glow: P.g.top - P.g.free.length, tiles: tiles.size, shards: shIdx.size }),
     dispose() { unFrame(); if (view) { view.removeEventListener('pointerdown', onDown3, true); view.removeEventListener('contextmenu', onCtx3, true); view.removeEventListener('wheel', onWheel3, { capture: true }); } }
   };

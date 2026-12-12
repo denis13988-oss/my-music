@@ -621,3 +621,11 @@ html.lowfx .pl-mq.run > b { animation:none; padding-left:0; }
 @keyframes tuShine { from { background-position:100% 0; } to { background-position:0 0; } }
 html.lowfx .on-pl > .tu-shine { animation-iteration-count:1; }
 .rm-fx > .gx-c { visibility:hidden; }
+/* верхняя панель уезжает вверх, когда ей не пользуются; язычок по центру подсказывает, где она */
+.rm-bar { transition:transform .25s ease, opacity .25s ease; }
+#room.bar-off .rm-bar { transform:translate(-50%, -140%); opacity:0; pointer-events:none; }
+.rm-bar-tab { position:absolute; left:50%; top:0; transform:translate(-50%, -100%); z-index:6; width:54px; height:16px; padding:0; border:0; border-radius:0 0 10px 10px;
+  background:rgba(14,12,20,.75); color:#ddd; font:11px/16px system-ui, sans-serif; cursor:pointer; opacity:0; transition:transform .25s ease, opacity .25s ease; }
+#room.bar-off .rm-bar-tab { transform:translate(-50%, 0); opacity:.7; }
+#room.bar-off .rm-bar-tab:hover { opacity:1; }
+@media (min-width:1000px) { #room.pan .rm-bar-tab { left:calc(50% - 170px); } }

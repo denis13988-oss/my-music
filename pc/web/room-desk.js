@@ -11,6 +11,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
+// шрифт у холста, который висит в странице, ставим только при изменении: каждая запись font заставляет Chrome пересчитать стили (лаги на play/pause)
+const setFont = (x, f) => { if (x.__f !== f) { x.font = f; x.__f = f; } };
 const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const base = () => (typeof BASE === 'string' ? BASE : '');
 const lowfx = () => !!window.LOWFX || document.documentElement.classList.contains('lowfx');
@@ -864,7 +866,7 @@ function clockApply() {
   clockTimer();
 }
 function clockDraw(c, skin, k, S) {
-  const x = c.getContext('2d'), R = S / 2; x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, S, S);
+  const x = c.getContext('2d'), R = S / 2; x.__f = null; x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, S, S);
   x.translate(R, R); x.textAlign = 'center'; x.textBaseline = 'middle';
   const ring = (r, col) => { x.fillStyle = col; x.beginPath(); x.arc(0, 0, r, 0, TAU); x.fill(); };
   if (skin === 'military') {
@@ -887,14 +889,14 @@ function clockDraw(c, skin, k, S) {
   } else if (skin === 'digital') {
     const d = new Date(), hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0'), ss = String(d.getSeconds()).padStart(2, '0');
     ring(R - 4, '#0b0f0d'); const g = x.createLinearGradient(0, -R, 0, R); g.addColorStop(0, '#13201a'); g.addColorStop(1, '#08100c'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, R - 6, 0, TAU); x.fill();
-    x.font = `700 21px Consolas,'Courier New',monospace`;
+    setFont(x, `700 21px Consolas,'Courier New',monospace`);
     x.fillStyle = 'rgba(80,255,150,.08)'; x.fillText('88:88', 0, -2);
     x.fillStyle = '#5dffa0'; x.shadowColor = 'rgba(93,255,160,.6)'; x.shadowBlur = lowfx() ? 0 : 4;
     if (bongOn()) { x.fillStyle = bongBlink() ? '#5dff6a' : 'rgba(93,255,106,.12)'; x.shadowColor = 'rgba(93,255,106,.9)'; x.fillText(' 4:20', 0, -2); }
     else x.fillText(hh + (d.getSeconds() % 2 ? ' ' : ':') + mm, 0, -2);
     x.shadowBlur = 0;
-    x.font = `700 8px Consolas,monospace`; x.fillStyle = '#3fd383'; x.fillText(ss, 0, 14);
-    x.font = `600 5px Consolas,monospace`; x.fillStyle = 'rgba(93,255,160,.55)';
+    setFont(x, `700 8px Consolas,monospace`); x.fillStyle = '#3fd383'; x.fillText(ss, 0, 14);
+    setFont(x, `600 5px Consolas,monospace`); x.fillStyle = 'rgba(93,255,160,.55)';
     x.fillText(String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0'), 0, -19);
   }
   x.setTransform(1, 0, 0, 1, 0, 0);
@@ -1127,7 +1129,7 @@ function drawHud(x, W, H, dt, big, s, mode) {
   x.fillStyle = `hsl(${hue},90%,60%)`;
   let p = 0; try { p = st.dur ? clamp(st.pos / st.dur, 0, 1) : 0; } catch (e) {}
   x.fillRect(0, barY, W * p, 2 * s);
-  x.font = `${(big ? 9 : 11) * s}px Consolas, 'Courier New', monospace`; x.textBaseline = 'middle';
+  setFont(x, `${(big ? 9 : 11) * s}px Consolas, 'Courier New', monospace`); x.textBaseline = 'middle';
   let pos = 0; try { pos = st.pos || 0; } catch (e) {}
   const tm = (P ? '▶ ' : '❚❚ ') + mmss(pos);
   x.fillStyle = '#9dffb0'; x.fillText(tm, 6 * s, barY + 14 * s);
@@ -1142,7 +1144,7 @@ function drawHud(x, W, H, dt, big, s, mode) {
   }
   if (VZ.flash > 0) { // название режима при переключении
     x.globalAlpha = Math.min(1, VZ.flash * 1.5); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(W / 2 - 80 * s, 10 * s, 160 * s, 26 * s);
-    x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = `bold ${12 * s}px system-ui,sans-serif`; x.fillText(trR(VIS[mode] || GAMES[mode] || ''), W / 2, 23 * s); x.textAlign = 'left'; x.globalAlpha = 1;
+    x.fillStyle = '#fff'; x.textAlign = 'center'; setFont(x, `bold ${12 * s}px system-ui,sans-serif`); x.fillText(trR(VIS[mode] || GAMES[mode] || ''), W / 2, 23 * s); x.textAlign = 'left'; x.globalAlpha = 1;
     VZ.flash = Math.max(0, VZ.flash - dt * .7);
   }
 }
@@ -1154,10 +1156,10 @@ function drawIdle(x, W, H, dt, s) {
   if (IDLE.y < .15 || IDLE.y > .8) IDLE.vy *= -1;
   IDLE.x = clamp(IDLE.x, .08, .92); IDLE.y = clamp(IDLE.y, .15, .8);
   const hue = (VZ.t * 20) % 360;
-  x.font = `${40 * s}px 'Segoe UI Symbol','Noto Sans Symbols2',sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  setFont(x, `${40 * s}px 'Segoe UI Symbol','Noto Sans Symbols2',sans-serif`); x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillStyle = `hsl(${hue},90%,65%)`; x.fillText('♫', IDLE.x * W, IDLE.y * H);
   const d = new Date();
-  x.font = `${11 * s}px Consolas,'Courier New',monospace`; x.fillStyle = 'rgba(200,210,255,.55)';
+  setFont(x, `${11 * s}px Consolas,'Courier New',monospace`); x.fillStyle = 'rgba(200,210,255,.55)';
   x.fillText(d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), W / 2, H - 14 * s);
   x.textAlign = 'left';
 }
@@ -1173,7 +1175,7 @@ function openFull() {
   full = document.createElement('div'); full.className = 'dk-full';
   full.innerHTML = `<canvas></canvas><div class="dk-fbar"><button data-a="prev" title="${E(trR('Другая визуализация'))}">◀</button><span></span><button data-a="next" title="${E(trR('Другая визуализация'))}">▶</button><button data-a="x" title="${E(trR('Закрыть'))}">✕</button></div>`;
   (document.fullscreenElement || document.body).appendChild(full); // уголок в полноэкранном режиме: всё вне его не видно
-  const fit = () => { if (!full) return; const c = full.querySelector('canvas'), k = lowfx() ? 1 : Math.min(2, window.devicePixelRatio || 1); c.width = innerWidth * k; c.height = innerHeight * k; };
+  const fit = () => { if (!full) return; const c = full.querySelector('canvas'), k = lowfx() ? 1 : Math.min(2, window.devicePixelRatio || 1); c.getContext('2d').__f = null; c.width = innerWidth * k; c.height = innerHeight * k; };
   fit(); full._fit = fit; window.addEventListener('resize', fit);
   full.onclick = e => {
     const b = e.target.closest('button');
@@ -1190,7 +1192,9 @@ function openFull() {
 }
 document.addEventListener('fullscreenchange', () => { if (full) (document.fullscreenElement || document.body).appendChild(full); });
 function closeFull() { if (!full) return; gameStopAll(); window.removeEventListener('resize', full._fit); full.remove(); full = null; }
-document.addEventListener('keydown', e => { if (full && e.key === 'Escape' && !playOn()) { e.preventDefault(); e.stopPropagation(); closeFull(); } }, true);
+window.addEventListener('keydown', e => { if (full && e.key === 'Escape' && !playOn()) { e.preventDefault(); e.stopImmediatePropagation(); closeFull(); } }, true);
+// шутер: Esc при захвате мыши браузер забирает себе (снимает захват) — тоже считаем выходом из игры
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && full && FP.play && visMode() === 'fps' && performance.now() - (full._lockT || 0) > 300) closeFull(); });
 
 /* ================= аквариум ================= */
 const TW = TANK.w - 8, TH = TANK.h - 4, SAND = TH - 14, SURF = 8;
@@ -1930,12 +1934,12 @@ function gameCheat() { // чит-код: шутер — всё оружие, п�
   else if (m === 'fight' && FG.f[0]) { FG.f[0].en = 100; FG.f[0].hp = 100; FG.msg = 'CHEAT'; }
   else if (m === 'slash' && SL.h) { SL.h.rage = 100; SL.h.hp = 100; slPop('CHEAT', '#ffe75f', SL.h.x, 70); }
 }
-document.addEventListener('keydown', e => {
+window.addEventListener('keydown', e => {
   if (!full || !GAMES[visMode()]) return;
   if (playOn()) { konI = e.code === KONAMI[konI] ? konI + 1 : e.code === KONAMI[0] ? 1 : 0; if (konI === KONAMI.length) { konI = 0; gameCheat(); } }
   if (playOn() && bongOn() && GSWAP[e.code]) { e.preventDefault(); e.stopPropagation(); const c = GSWAP[e.code]; if (!GK.has(c)) GKP.add(c); GK.add(c); return; }
   if (!playOn()) { if (e.key === 'Enter' || GAMEKEYS.has(e.code)) { e.preventDefault(); e.stopPropagation(); gamePlay(true); } return; }
-  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); gamePlay(false); return; }
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeFull(); return; } // Esc — выйти из игры совсем, назад в уголок
   if (GAMEKEYS.has(e.code)) { e.preventDefault(); e.stopPropagation(); if (!GK.has(e.code)) GKP.add(e.code); GK.add(e.code); }
 }, true);
 document.addEventListener('keyup', e => { if (!playOn()) return; if (GAMEKEYS.has(e.code)) { e.preventDefault(); e.stopPropagation(); GK.delete(e.code); if (GSWAP[e.code]) GK.delete(GSWAP[e.code]); } }, true);

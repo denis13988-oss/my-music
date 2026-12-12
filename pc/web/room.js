@@ -440,16 +440,20 @@ function build() {
   if (!root) { root = document.createElement('div'); root.id = 'room'; document.body.appendChild(root); }
   root.hidden = true;
   root.innerHTML = `<div class="rm-view"><div class="rm-stage"><div class="rm-world"></div><div class="rm-fx"><canvas class="fx-c" width="500" height="325"></canvas></div></div></div>
-    <div class="rm-bar"></div><div class="rm-pan" hidden></div><div class="rm-drag" hidden></div><div class="rm-tip" hidden></div>`;
+    <div class="rm-bar"></div><button class="rm-bar-tab" title="Esc">▾</button><div class="rm-pan" hidden></div><div class="rm-drag" hidden></div><div class="rm-tip" hidden></div>`;
   view = root.querySelector('.rm-view'); stage = root.querySelector('.rm-stage'); world = root.querySelector('.rm-world'); fx = root.querySelector('.rm-fx');
   built = true;
   bindScene();
   renderBar();
   window.addEventListener('resize', () => { if (visible) fit(); });
+  try { new ResizeObserver(() => { if (visible) fit(); }).observe(view); } catch (e) {}
 }
+let VW = 1, VH = 1, VTOP = 0;   // размер сцены: читается только здесь (resize), а не каждый кадр — чтение clientWidth в кадре пересчитывало стили всей комнаты
+// перезапуск CSS-анимации без принудительного пересчёта (раньше void offsetWidth пересчитывал всю сцену: фриз на play/pause)
+function replay(el, cls, ms) { if (!el) return; el.classList.remove(cls); requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add(cls); if (ms) setTimeout(() => el.classList.remove(cls), ms); })); }
 function fit() {
   if (!view) return;
-  const W = view.clientWidth || 1, H = view.clientHeight || 1;
+  const W = view.clientWidth || 1, H = view.clientHeight || 1; VW = W; VH = H; VTOP = view.getBoundingClientRect().top;
   // камера смотрит на проигрыватель: края сцены (окно, пол) могут уходить за экран
   if (W < H) { fitK = Math.min(W / 860, H / 820); fitX = W / 2 - 800 * fitK; fitY = H / 2 - 440 * fitK; }
   else { fitK = Math.min(W / 1640, H / 860); fitX = W / 2 - 930 * fitK; fitY = H / 2 - 440 * fitK; }
@@ -1130,7 +1134,15 @@ let pulse = 0, par = [0, 0], parT = [0, 0];
 // Свет: CSS-переменные на корне пересчитывают стили всей сцены, поэтому меняем их редко (только медленные
 // величины и только при заметном изменении), а всё, что дёргается в такт, — прямой opacity/transform у пары элементов.
 const LV = {}, FXE = {};
-function setVar(k, v) { if (LV[k] !== v) { LV[k] = v; root.style.setProperty(k, v); } }
+// переменные света пишем только тем немногим элементам, что их используют: запись на корень #room
+// пересчитывала стили всех ~2600 элементов сцены каждый кадр, пока плавно менялась погода (лаг на play/pause)
+function setVar(k, v) {
+  let fresh = false;
+  if (!FXE.vt || !FXE.vt.length || !FXE.vt[0].isConnected) { FXE.vt = [...root.querySelectorAll('.rm-shelf .led, .dust, .lampshade')]; fresh = true; }
+  if (fresh) for (const e of FXE.vt) for (const kk in LV) e.style.setProperty(kk, LV[kk]);
+  if (LV[k] === v) return; LV[k] = v;
+  for (const e of FXE.vt) e.style.setProperty(k, v);
+}
 function lightStep(dt) {
   const fixed = { day: 0, evening: .38, night: .66 }[state.light];
   const dark = Math.min(.92, (fixed === undefined ? MO.dark : fixed) + extraDark());
@@ -1412,7 +1424,7 @@ const BTN = {
 function pressBtn(el, which, sound) {
   if (!el) return;
   const m = BTN[state.kind] || BTN.vinyl;
-  el.querySelectorAll(m[which]).forEach(b => { b.classList.remove('press'); void b.offsetWidth; b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 260); });
+  el.querySelectorAll(m[which]).forEach(b => replay(b, 'press', 260));
   if (sound) sfx('key');
 }
 
@@ -1800,10 +1812,35 @@ function bindScene() {
   document.addEventListener('keydown', e => {
     if (!visible) return;
     if (insOpen && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeInsert(); return; }
-    if (e.key === 'Escape' && ctxEl) { closeMenu(); return; }
+    if (e.key === 'Escape' && ctxEl) { e.preventDefault(); closeMenu(); return; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && !selSt && hovK && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); takeOff(hovK); return; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && selSt && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); delSticker(selSt); }
   }, true);
+  // Escape показывает/прячет верхнюю панель. Слушаем на всплытии: если Escape уже забрала мини-игра стола,
+  // вставка пластинки или меню (preventDefault / stopPropagation), панель не трогаем.
+  window.addEventListener('keydown', e => {
+    if (!visible || e.key !== 'Escape' || e.defaultPrevented || e.repeat || document.querySelector('.dk-full')) return;
+    if (pan) { openPan(''); barShow(true, 2500); return; }
+    barShow(!BARV.on, 4000);
+  });
+  // мышь у верхнего края сцены — панель выезжает
+  root.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.clientY - VTOP < 70) barShow(true, 2500); }, { passive: true });
+  const bar = root.querySelector('.rm-bar');
+  bar.addEventListener('pointerenter', () => { BARV.hover = true; barShow(true); });
+  bar.addEventListener('pointerleave', () => { BARV.hover = false; barShow(true, 2000); });
+  root.querySelector('.rm-bar-tab').addEventListener('click', () => barShow(true, 4000));
+}
+/* ---- верхняя панель прячется, когда ей не пользуются (Денис): Escape, мышь к верхнему краю или язычок её открывают ---- */
+const BARV = { on: true, t: 0, hover: false };
+function barShow(on, ms) {
+  if (!root) return;
+  clearTimeout(BARV.t);
+  if (BARV.on !== on) { BARV.on = on; root.classList.toggle('bar-off', !on); }
+  if (on && ms) BARV.t = setTimeout(barAuto, ms);
+}
+function barAuto() {
+  if (pan || BARV.hover || ctxEl || root.classList.contains('dragging')) { BARV.t = setTimeout(barAuto, 1500); return; }
+  barShow(false);
 }
 function onDown(e) {
   if (e.button !== 0 || insOpen) return;
@@ -1959,7 +1996,7 @@ function endDrag(t) {
 }
 // клавиши бумбокса: ⏺ — шутка, ⏪/⏩ — на 10 с, ▶ — играть, ⏹ — стоп, ⏏ — открыть/закрыть крышку кассетника
 function bbKey(i, el) {
-  el.classList.remove('press'); void el.offsetWidth; el.classList.add('press'); setTimeout(() => el.classList.remove('press'), 220); sfx('key');
+  replay(el, 'press', 220); sfx('key');
   // ⏮ ⏪ ⏯ ⏩ ⏹ ⏭
   const a = mediaEl(), has = elPlayer.classList.contains('has') && curTrack();
   if (!has) { if (i === 2) { openPan('lib'); toastR(trR('Выбери альбом и поставь его на проигрыватель')); } return; }
@@ -2577,9 +2614,9 @@ function spkFrame(dt, now) {
   const r = elPlayer && pSpec ? playerMediaRec() : null, tier = r && elPlayer.classList.contains('has') && isPlaying() ? Math.min(6, r.tier || 0) : 0;
   if (!SPK.c) { SPK.c = document.createElement('canvas'); SPK.c.className = 'rm-spk'; view.appendChild(SPK.c); SPK.x = SPK.c.getContext('2d'); }
   if (!tier && !SPK.p.length) { if (SPK.w) { SPK.x.clearRect(0, 0, SPK.w, SPK.h); SPK.w = 0; SPK.c.width = SPK.c.height = 0; } return; }
-  const vw = view.clientWidth, vh = view.clientHeight;
+  const vw = VW, vh = VH;
   if (SPK.w !== vw || SPK.h !== vh) { SPK.w = SPK.c.width = vw; SPK.h = SPK.c.height = vh; }
-  if (now - SPK.srcT > 500 || SPK.tier !== tier) { SPK.srcT = now; SPK.src = tier ? spkSrc() : null; }
+  if (now - SPK.srcT > 2000 || SPK.tier !== tier) { SPK.srcT = now; SPK.src = tier ? spkSrc() : null; }
   SPK.tier = tier;
   const low = lowfx(), rate = tier ? (low ? 6 : 14 + tier * 6) * (.6 + bass * 1.2) : 0;
   const s = SPK.src;
@@ -2627,7 +2664,7 @@ function trackBubble(dir) {
   const r = elPlayer.getBoundingClientRect(), rr = root.getBoundingClientRect();
   b.textContent = (dir > 0 ? '⏭ ' : dir < 0 ? '⏮ ' : '') + (n ? String(n).padStart(2, '0') + ' · ' : '') + (t.title || '');
   b.style.left = (r.left + r.width / 2 - rr.left) + 'px'; b.style.top = Math.max(60, r.top - rr.top - 10) + 'px';
-  b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+  replay(b, 'on');
 }
 function cdBtn(el) {
   el.classList.add('press'); setTimeout(() => el.classList.remove('press'), 180); sfx('key');
@@ -2671,13 +2708,15 @@ function vuStep() {
 /* ================= WebGL-слой (бета, по флагу): three.js + room3d.js ================= */
 // localStorage room3d: '1' — включено, '0' — выключено. Нет WebGL — тихо остаёмся на CSS.
 const R3D = { state: 'off', tried: false };
-function r3dWanted() { return localStorage.getItem('room3d') === '1'; }
+// WebGL по умолчанию (Денис, 12.12): обычная графика — только если выбрана в «Стиль» → «Графика» или WebGL недоступен.
+// Новый ключ room3dMode: старый room3d='0' остался у тех, кто сравнивал режимы, и не должен держать их на CSS.
+function r3dWanted() { return localStorage.getItem('room3dMode') !== 'css'; }
 function r3dGLok() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 function r3dCore() {
   return {
     root, view, consts: { SHELVES, SHELF_D, CAB, WIN, HERO, MAT, MEDIA_SIZE },
     state: () => state, visible: () => visible, lowfx,
-    cam: () => ({ fitK, fitX, fitY, camX, par }),
+    cam: () => ({ fitK, fitX, fitY, camX, par, W: VW, H: VH }),
     wallTex, woodTex: woodGrain, winCanvas: () => (state.window ? elWin : null), wxDrawn: () => WX.drawn,
     shakeOf, night: nightOn,
     light: () => { const fx = { day: 0, evening: .38, night: .66 }[state.light]; return { dark: Math.min(.92, (fx === undefined ? MO.dark : fx) + extraDark()), pulse: lowfx() ? (isPlaying() ? .4 : 0) : pulse, led: MO.led, lampOn: state.lamp !== false }; },
@@ -2705,13 +2744,13 @@ async function r3dInit() {
 function gfxPanel() {
   const on = R3D.state === 'on', q = localStorage.getItem('room3dQ') || 'auto';
   const b = (attr, v, t, cur) => `<button data-${attr}="${v}" class="${cur ? 'on' : ''}">${E(trR(t))}</button>`;
-  return `<h4>${E(trR('Графика'))}</h4><div class="pk-list">${b('gfx', 'css', 'Обычная', !on)}${b('gfx', '3d', 'WebGL (бета)', on)}</div>
+  return `<h4>${E(trR('Графика'))}</h4><div class="pk-list">${b('gfx', 'css', 'Обычная', !on)}${b('gfx', '3d', 'WebGL', on)}</div>
     ${on ? `<div class="pk-list">${b('q', 'auto', 'Авто', q === 'auto')}${b('q', 'high', 'Высокое', q === 'high')}${b('q', 'low', 'Низкое', q === 'low')}</div>` : ''}
     ${R3D.state === 'nogl' ? `<p class="pan-tip">${E(trR('WebGL недоступен на этом компьютере'))}</p>` : ''}
     <p class="pan-tip gfx-fps"></p>`;
 }
 function r3dSet(on) {
-  localStorage.setItem('room3d', on ? '1' : '0');
+  localStorage.setItem('room3dMode', on ? 'gl' : 'css');
   if (on) { if (window.Room3D && Room3D.resume && Room3D.resume()) R3D.state = 'on'; else { R3D.tried = false; r3dInit(); } }
   else { if (window.Room3D && Room3D.ready) Room3D.off('user'); R3D.state = 'off'; }
 }
@@ -2860,7 +2899,7 @@ function tierUp(d) {
   const r = elPlayer.getBoundingClientRect(), rr = root.getBoundingClientRect();
   b.textContent = '✦ ' + tierTitle(to);
   b.style.left = (r.left + r.width / 2 - rr.left) + 'px'; b.style.top = Math.max(60, r.top - rr.top - 10) + 'px';
-  b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+  replay(b, 'on');
 }
 window.addEventListener('mymusic-tier', e => { try { tierUp(e.detail); } catch (er) {} });
 
@@ -2927,7 +2966,7 @@ async function show(on) {
   }
   if (!built) { build(); wxSetup(); texInit(); loadMods(); }
   r3dInit();
-  root.hidden = false; fit();
+  root.hidden = false; fit(); barShow(true, 3500);
   if (!loaded) {
     stage.style.visibility = 'hidden';
     await loadState();

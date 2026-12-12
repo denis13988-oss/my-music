@@ -51,7 +51,7 @@
   /* ---------- камера, совпадающая с CSS ---------- */
   const camS = { W: 1, H: 1, k: 1, tx: 0, ty: 0, ox: 820, oy: 170, key: '' };
   function camUpdate() {
-    const c = C.cam(); const W = viewEl.clientWidth || 1, H = viewEl.clientHeight || 1;
+    const c = C.cam(); const W = c.W || viewEl.clientWidth || 1, H = c.H || viewEl.clientHeight || 1; // размер из ядра: чтение clientWidth каждый кадр пересчитывало стили
     const tx = c.fitX + c.camX * 230 * c.fitK, ty = c.fitY, ox = 820 + c.par[0] * 210, oy = 170 + c.par[1] * 90;
     const key = [W, H, tx.toFixed(2), ty.toFixed(2), c.fitK.toFixed(5), ox.toFixed(1), oy.toFixed(1)].join();
     if (key === camS.key) return false;
@@ -84,7 +84,7 @@
   function applyLevel(l) {
     R3.level = l;
     const dpr = window.devicePixelRatio || 1;
-    renderer.setPixelRatio(l === 2 ? Math.min(dpr, 2) : l === 1 ? Math.min(dpr, 1.25) : Math.min(dpr, 1) * .8);
+    renderer.setPixelRatio(l === 2 ? Math.min(dpr, 1.5) : l === 1 ? Math.min(dpr, 1.25) : Math.min(dpr, 1) * .8);
     renderer.setSize(camS.W, camS.H, false);
     const sh = l === 2;
     if (renderer.shadowMap.enabled !== sh) {
@@ -294,7 +294,8 @@
     return tex;
   }
   const geoCache = new Map();
-  function boxGeo(W, H, T2) { const k = W + 'x' + H + 'x' + T2; if (!geoCache.has(k)) { const g = new T.BoxGeometry(W, H, T2); g.translate(W / 2, -H / 2, T2 / 2); geoCache.set(k, g); } return geoCache.get(k); }
+  // у коробки альбома 3 группы граней вместо 6: бока (+x −x +y −y), лицо (+z), зад (−z) — вдвое меньше вызовов отрисовки
+  function boxGeo(W, H, T2) { const k = W + 'x' + H + 'x' + T2; if (!geoCache.has(k)) { const g = new T.BoxGeometry(W, H, T2); g.translate(W / 2, -H / 2, T2 / 2); g.clearGroups(); g.addGroup(0, 24, 0); g.addGroup(24, 6, 4); g.addGroup(30, 6, 5); geoCache.set(k, g); } return geoCache.get(k); }
   const sideMat = {}, discGeo = new T.CircleGeometry(1, 40);
   function sideM(kind) { return sideMat[kind] || (sideMat[kind] = mat(SIDE[kind])); }
   function albumsSig() {
@@ -304,7 +305,7 @@
   }
   function albumsSync(force) {
     if (!force && ++ALB.tick % 12) return;
-    const sig = albumsSig(); if (!force && sig === ALB.sig) return; ALB.sig = sig;
+    const sig = albumsSig(); if (!force && sig === ALB.sig) return; ALB.sig = sig; ALB.shDirty = true;
     for (const o of ALB.list) if (o.parent) o.parent.remove(o);
     ALB.list = [];
     const S = C.consts;
@@ -390,6 +391,8 @@
     // ограничение частоты на низком профиле: 30 кадров
     if (R3.level === 0 && now - lastR < 31) return;
     lastR = now;
+    // тени пересчитываем ~20 раз в секунду, а не каждый кадр: это второй проход по всем предметам (почти половина вызовов отрисовки)
+    if (renderer.shadowMap.enabled) { G.shN = (G.shN || 0) + 1; renderer.shadowMap.needsUpdate = G.shN % 3 === 1 || ALB.shDirty; ALB.shDirty = false; }
     renderer.render(scene, camera);
   }
 
@@ -444,6 +447,7 @@
     } catch (e) { console.warn('room3d: WebGL недоступен', e); return false; }
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.shadowMap.type = T.PCFShadowMap;
+    renderer.shadowMap.autoUpdate = false;
     renderer.setClearColor(0x07070a);
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fallback('context lost'); });
     viewEl.insertBefore(canvas, viewEl.firstChild);
