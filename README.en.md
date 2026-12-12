@@ -146,7 +146,7 @@ This project is not affiliated with Soulseek, Deezer, MusicBrainz or Microsoft.
 
 ## 🙏 Third‑party code
 
-- [three.js](https://threejs.org/) (MIT) for the 3D mode of the music corner (beta, off by default), license: [pc/web/three.LICENSE.txt](pc/web/three.LICENSE.txt).
+- [three.js](https://threejs.org/) (MIT) for the 3D mode of the music corner (on by default, the CSS version stays as an option), license: [pc/web/three.LICENSE.txt](pc/web/three.LICENSE.txt).
 - Go libraries listed in [pc/go.mod](pc/go.mod): dhowden/tag, getlantern/systray, jchv/go-webview2, huin/goupnp, skip2/go-qrcode.
 
 ## 📄 License

@@ -146,7 +146,7 @@ ANDROID_SDK=/путь/к/sdk ./android/build.sh
 
 ## 🙏 Сторонний код
 
-- [three.js](https://threejs.org/) (MIT) — 3D‑режим музыкального уголка (бета, по умолчанию выключен), лицензия: [pc/web/three.LICENSE.txt](pc/web/three.LICENSE.txt).
+- [three.js](https://threejs.org/) (MIT) — 3D‑режим музыкального уголка (включён по умолчанию, CSS‑версия осталась как вариант), лицензия: [pc/web/three.LICENSE.txt](pc/web/three.LICENSE.txt).
 - Go‑библиотеки из [pc/go.mod](pc/go.mod): dhowden/tag, getlantern/systray, jchv/go-webview2, huin/goupnp, skip2/go-qrcode.
 
 ## 📄 Лицензия
