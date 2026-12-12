@@ -130,9 +130,16 @@ const ITEMS = {
       <path d="M60 58 L74 80 L70 86 L56 70 Z" fill="${robe}" ${S3}/>
       <path d="M28 58 L16 86 L22 90 L34 70 Z" fill="${robe}" ${S3}/><circle cx="19" cy="90" r="5" fill="#e8b996" ${S2}/>
       <path d="M26 30 Q44 6 62 30 L64 56 Q44 64 24 56 Z" fill="${robe}" ${S3}/>
-      <path d="M34 34 Q44 26 54 34 L54 50 Q44 56 34 50 Z" fill="#e8b996" ${S2}/>
+      ${robe === '#1d1b22' ? `<path d="M34 34 Q44 26 54 34 L54 50 Q44 56 34 50 Z" fill="#b9b2a8" ${S2}/>
+      <path d="M34 34 Q44 26 54 34 L54 41 Q44 36 34 41 Z" fill="#000" opacity=".45"/>
       <path d="M34 34 Q44 22 54 34 Q44 30 34 34 Z" fill="${robe}" ${S2}/>
-      <circle cx="40" cy="42" r="2" fill="${OL}"/><circle cx="48" cy="42" r="2" fill="${OL}"/><path d="M40 49 Q44 51 48 49" fill="none" stroke="${OL}" stroke-width="2"/>
+      <path d="M36 38.5 L42.5 41.5 M52 38.5 L45.5 41.5" stroke="${OL}" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="40" cy="43.5" r="2.6" fill="#ffd23a" opacity=".45"/><circle cx="48" cy="43.5" r="2.6" fill="#ffd23a" opacity=".45"/>
+      <path d="M38 43.2 L42 42.4 L41.4 44.6 Z M50 43.2 L46 42.4 L46.6 44.6 Z" fill="#ffcc1a" stroke="#c2410c" stroke-width=".6"/>
+      <path d="M43 44 L42 47.5 L44 47.5" fill="none" stroke="#7d756b" stroke-width="1"/>
+      <path d="M39.5 51 Q44 48 48.5 51" fill="none" stroke="${OL}" stroke-width="2"/><path d="M38 48 L36.5 46 M50 48 L51.5 46" stroke="#7d756b" stroke-width="1"/>` : `<path d="M34 34 Q44 26 54 34 L54 50 Q44 56 34 50 Z" fill="#e8b996" ${S2}/>
+      <path d="M34 34 Q44 22 54 34 Q44 30 34 34 Z" fill="${robe}" ${S2}/>
+      <circle cx="40" cy="42" r="2" fill="${OL}"/><circle cx="48" cy="42" r="2" fill="${OL}"/><path d="M40 49 Q44 51 48 49" fill="none" stroke="${OL}" stroke-width="2"/>`}
       ${HL('M32 26 Q40 16 48 16', .25)}`; } },
 
   marine: { cat: 'fig', name: 'Космодесантник', w: 110, h: 132, kind: 'fig', brk: false, mass: 1.4, nv: 5, layers: 8, poke: 'say', say: 'marine', eyes: [[48, 35], [62, 35]], eyeCol: '#ff2a2a', cols: ['#2c5ea8', '#f0c75e', '#333'], base: v => ({ r: 34, h: 12, top: 'radial-gradient(circle at 40% 40%,#6b7a55,#3f4a32)', side: 'linear-gradient(90deg,#141414,#2a2a2a,#141414)' }),
@@ -526,14 +533,51 @@ const ITEMS = {
         <path d="M26 104 Q22 118 26 134" stroke="#fff" stroke-width="4" stroke-opacity=".7" fill="none" stroke-linecap="round"/>`; } },
 
   /* ---------------- приколы ---------------- */
-  bong: { cat: 'fun', name: 'Бонг', w: 70, h: 150, kind: 'obj', brk: 'glass', mass: .9, anim: 'bubble', layers: 2, poke: 'bong', bowl: [62, 92], cols: ['#bfe6ff', '#ffffff', '#7bd389'],
-    svg() { const g = G();
-      let bub = ''; for (let i = 0; i < 7; i++) bub += `<circle class="ri-bub" style="--d:${(i * .37).toFixed(2)}s" cx="${26 + (i * 7) % 18}" cy="134" r="${1.5 + (i % 3)}" fill="#fff" fill-opacity=".8"/>`;
+  bong: { cat: 'fun', name: 'Бонг', w: 70, h: 150, kind: 'obj', brk: 'glass', mass: .9, anim: 'bubble', layers: 2, poke: 'bong', nv: 4, bowl: [62, 92], bowlV: [[62, 92], [62, 104], [62, 92], [36, 10]], cols: ['#bfe6ff', '#ffffff', '#7bd389'],
+    svg(v) { const g = G(), g2 = G();
+      const bubs = (x0, y, n, sp) => { let r = ''; for (let i = 0; i < n; i++) r += `<circle class="ri-bub" style="--d:${(i * .37).toFixed(2)}s" cx="${x0 + (i * 7) % sp}" cy="${y}" r="${1.5 + (i % 3)}" fill="#fff" fill-opacity=".8"/>`; return r; };
+      if (v === 1) { // противогаз ГП-5: резиновая маска с круглыми стёклами, шланг-колба снизу, чаша сбоку
+        return `<defs>${grad(g, '#e6f6ff', '#9ccbe8')}<radialGradient id="${g2}" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#7d8a74"/><stop offset=".6" stop-color="#55604f"/><stop offset="1" stop-color="#2f362c"/></radialGradient></defs>
+        <path d="M20 96 H50 Q66 110 64 130 Q62 148 35 148 Q8 148 6 130 Q4 110 20 96 Z" fill="url(#${g})" fill-opacity=".55" ${S3}/>
+        <path d="M10 130 Q10 116 22 110 H48 Q60 116 60 130 Q58 144 35 145 Q12 144 10 130 Z" fill="#7fd3c8" fill-opacity=".45"/>${bubs(22, 136, 6, 22)}
+        <path d="M24 70 H46 V98 H24 Z" fill="url(#${g})" fill-opacity=".6" ${S2}/>
+        <path d="M40 122 L58 106 L62 110 L46 126 Z" fill="#cfe8f5" fill-opacity=".7" ${S2}/><path d="M56 104 Q60 98 66 104 L62 112 L56 110 Z" fill="#9aa0ab" ${S2}/>
+        <path d="M8 34 Q6 4 35 3 Q64 4 62 34 Q62 58 48 68 L22 68 Q8 58 8 34 Z" fill="url(#${g2})" ${S3}/>
+        <path d="M12 18 Q35 8 58 18 M10 30 Q35 22 60 30" stroke="#2f362c" stroke-width="1.4" fill="none" opacity=".6"/>
+        <circle cx="22" cy="34" r="10" fill="#9a9e8c" ${S2}/><circle cx="48" cy="34" r="10" fill="#9a9e8c" ${S2}/>
+        <circle cx="22" cy="34" r="7" fill="#1c2a2e"/><circle cx="48" cy="34" r="7" fill="#1c2a2e"/>
+        <path d="M17 30 Q20 27 24 28 M43 30 Q46 27 50 28" stroke="#cfe9f2" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".8"/>
+        <path d="M24 52 H46 L44 70 H26 Z" fill="#3a4236" ${S2}/><circle cx="35" cy="58" r="4.5" fill="#22281f"/>
+        <path d="M27 62 H43 M27 66 H43" stroke="#6b7563" stroke-width="1.2"/>
+        <path d="M30 20 Q35 14 40 20" stroke="#fff" stroke-opacity=".15" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M14 40 Q10 50 16 58" stroke="#fff" stroke-opacity=".12" stroke-width="3" fill="none"/>`; }
+      if (v === 2) { // радужная колба с сотовым перколятором и глазастой наклейкой
+        let hc = ''; for (let i = 0; i < 9; i++) hc += `<circle cx="${20 + (i % 3) * 15}" cy="${58 + Math.floor(i / 3) * 9}" r="2.2" fill="none" stroke="#fff" stroke-opacity=".7"/>`;
+        return `<defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7ad9"/><stop offset=".3" stop-color="#ffd36e"/><stop offset=".55" stop-color="#7cf5c2"/><stop offset=".8" stop-color="#6ec3ff"/><stop offset="1" stop-color="#b38cff"/></linearGradient></defs>
+        <path d="M26 4 H44 V44 Q46 50 56 52 L66 136 Q68 148 56 148 H14 Q2 148 4 136 L14 52 Q24 50 26 44 Z" fill="url(#${g})" fill-opacity=".5" ${S3}/>
+        <path d="M22 4 H48 V10 H22 Z" fill="#b38cff" ${S2}/><path d="M26 20 L30 24 L26 28 M44 20 L40 24 L44 28" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/>
+        <path d="M14 52 H56 V86 H14 Z" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/>${hc}
+        <path d="M9 116 L61 116 L65 136 Q66 146 56 146 H14 Q4 146 5 136 Z" fill="#7cf5c2" fill-opacity=".5"/>${bubs(14, 132, 8, 40)}
+        <path d="M40 112 L58 96 L62 100 L46 116 Z" fill="#ffd36e" fill-opacity=".8" ${S2}/><path d="M56 90 Q60 84 66 90 L62 98 L56 96 Z" fill="#ff7ad9" ${S2}/>
+        <circle cx="34" cy="100" r="8" fill="#ffe14a" ${S2}/><circle cx="31" cy="98" r="1.4" fill="${OL}"/><circle cx="37" cy="98" r="1.4" fill="${OL}"/><path d="M30 102 Q34 106 38 102" stroke="${OL}" stroke-width="1.3" fill="none"/>
+        <path d="M30 10 V40 M10 120 Q8 136 18 144" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/>`; }
+      if (v === 3) { // водник: обрезанная пятилитровка с водой, в ней полторашка, сверху крышка в фольге
+        return `<defs>${grad(g, '#eef8ff', '#bcd9ea')}</defs>
+        <path d="M4 70 H66 V142 Q66 148 60 148 H10 Q4 148 4 142 Z" fill="url(#${g})" fill-opacity=".45" ${S3}/>
+        <path d="M5 92 H65 V142 Q65 147 60 147 H10 Q5 147 5 142 Z" fill="#9fd6e8" fill-opacity=".45"/>${bubs(16, 128, 5, 36)}
+        <path d="M4 70 L10 66 L16 71 L22 66 L28 71 L34 66 L40 71 L46 66 L52 71 L58 66 L66 70" fill="none" stroke="#9cb5c4" stroke-width="1.6"/>
+        <path d="M4 104 H66 M4 124 H66" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+        <path d="M28 12 H44 V20 Q56 28 56 42 V136 Q56 140 52 140 H20 Q16 140 16 136 V42 Q16 28 28 20 Z" fill="#e9f6ff" fill-opacity=".55" ${S3}/>
+        <path d="M17 70 H55 M17 76 H55" stroke="#9cb5c4" stroke-width="1" opacity=".7"/>
+        <path d="M17 50 H55 V64 H17 Z" fill="#3aa0d8" ${S2}/><path d="M22 55 Q30 52 36 57 Q44 61 50 56" stroke="#fff" stroke-width="2" fill="none"/>
+        <path d="M24 2 H48 V14 H24 Z" fill="#c9ced6" ${S2}/><path d="M26 4 L30 8 L34 4 L38 8 L42 4 L46 8" stroke="#eef1f5" stroke-width="1.2" fill="none"/>
+        <circle cx="31" cy="9" r="1.1" fill="#555"/><circle cx="36" cy="10" r="1.1" fill="#555"/><circle cx="41" cy="9" r="1.1" fill="#555"/>
+        <path d="M21 34 V132" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>`; }
       return `<defs>${grad(g, '#e6f6ff', '#9ccbe8')}</defs>
         <path d="M26 6 H44 V92 Q66 104 64 128 Q62 148 35 148 Q8 148 6 128 Q4 104 26 92 Z" fill="url(#${g})" fill-opacity=".55" ${S3}/>
         <path d="M24 6 H46 V12 H24 Z" fill="#7bd389" ${S2}/>
         <path d="M10 128 Q10 112 26 104 H44 Q60 112 60 128 Q58 144 35 145 Q12 144 10 128 Z" fill="#7fd3c8" fill-opacity=".45"/>
-        ${bub}
+        ${bubs(26, 134, 7, 18)}
         <path d="M40 116 L58 96 L62 100 L46 120 Z" fill="#cfe8f5" fill-opacity=".7" ${S2}/><path d="M56 92 Q60 86 66 92 L62 100 L56 98 Z" fill="#9aa0ab" ${S2}/>
         <path d="M30 14 V88 M14 110 Q14 136 30 142" stroke="#fff" stroke-opacity=".7" stroke-width="3.5" fill="none" stroke-linecap="round"/>
         <path d="M26 40 H44 M26 66 H44" stroke="#7bd389" stroke-width="2.5" opacity=".8"/>`; } },
@@ -1429,6 +1473,8 @@ function snd(kind, def, k) {
     } else if (kind === 'frost') { // иней: звон и шелест
       [1568, 2093, 2637].forEach((fq, i) => { const o = ax.createOscillator(), g = ax.createGain(), t0 = t + i * .06; o.type = 'sine'; o.frequency.value = fq; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.06 * V, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + .6); o.connect(g); g.connect(axOut); o.start(t0); o.stop(t0 + .65); });
       nz(t, .6, 'highpass', 5000, 1, .05 * V, .05, .5);
+    } else if (kind === 'clash') { // фигурки дерутся: звонкий удар + шорох
+      nz(t, .06, 'bandpass', 3200, 6, .28 * V, .001, .05); tone(t, 1900 + Math.random() * 600, 1500, .12, .07 * V); nz(t + .02, .12, 'lowpass', 600, 1, .12 * V, .005, .1);
     } else if (kind === 'snap') { // ловушка захлопнулась
       nz(t, .05, 'lowpass', 900, 1, .35 * V, .002, .04); nz(t + .01, .03, 'bandpass', 2400, 2, .12 * V, .001, .02);
     } else if (kind === 'twist') {
@@ -1539,7 +1585,7 @@ function tentHtml(W, H, low) {
 }
 function shade(c) { const n = parseInt(c.slice(1), 16), f = .7; return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(x => Math.round(x * f).toString(16).padStart(2, '0')).join(''); }
 function mkEl(b) {
-  b.varsOn = false;
+  b.varsOn = false; b.eqEls = null; b.glo = undefined; b.gv = -1;
   const def = b.def, el = document.createElement('div');
   el.className = `ri-it k-${def.kind} t-${def.t}${def.anim ? ' a-' + def.anim : ''}${b.on ? ' on' : ''}${b.eat ? ' eat' : ''}`;
   el.dataset.u = b.u;
@@ -1554,9 +1600,10 @@ function place(b) {
   const wob = b.wob > 0 && !lowfx() ? Math.sin(b.wob * 22) * b.wob * .09 * Math.sign(b.settleA || 1) : 0;
   let lift = b.st === 'drag' ? -4 : 0;
   if (b.drop > 0) { b.drop = Math.max(0, b.drop - .045); lift -= 70 * b.drop * b.drop; }
-  b.rY = b.y + lift; b.rA = b.a + wob; // для WebGL-слоя
+  const fo = b.fo || 0, fr = b.fr || 0;
+  b.rY = b.y + lift; b.rA = b.a + wob + fr; b.rX = b.x + fo; // для WebGL-слоя
   if (G3) { b.trs = ''; return; }
-  const tr = `translate3d(${b.x.toFixed(1)}px,${(b.y + lift).toFixed(1)}px,${b.z.toFixed(1)}px) rotateZ(${(b.a + wob).toFixed(3)}rad)`;
+  const tr = `translate3d(${(b.x + fo).toFixed(1)}px,${(b.y + lift).toFixed(1)}px,${b.z.toFixed(1)}px) rotateZ(${(b.a + wob + fr).toFixed(3)}rad)`;
   if (tr !== b.trs) { b.trs = tr; b.el.style.transform = tr; }
 }
 function hide(b) { if (b.el) { b.el.remove(); b.el = null; b.trs = ''; } catOff(b); }
@@ -1597,6 +1644,69 @@ function markShelves() {
 /* ---------- музыка: общие переменные для анимаций ---------- */
 // анимации, которым нужны переменные музыки (остальные — обычные CSS-циклы)
 // sway / float / bob — чистый CSS (компоситор), им переменные не пишем
+/* ---------- спектр трека: свой анализатор на выходе плеера (window.mmOut) ----------
+   16 логарифмических полос 45 Гц–14 кГц с автоусилением по каждой полосе, bass/mid/high и «удар» g (резкий бас).
+   Экраны консолей рисуют эти полосы, мечи и светящиеся глаза/огни пульсируют от g. Без анализатора (телефон) — по FR. */
+const SP = { an: null, src: null, buf: null, n: 16, bands: new Float32Array(16), mx: new Float32Array(16).fill(.3), bass: 0, mid: 0, high: 0, g: 0, avg: .2, on: 0, any: 0, t: 0 };
+window.RoomSpec = SP;
+function specHook() {
+  const out = window.mmOut;
+  if (!out || !out.context || out === SP.src) return;
+  try { const an = out.context.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = .5; out.connect(an); SP.an = an; SP.src = out; SP.buf = new Uint8Array(an.frequencyBinCount); } catch (e) { SP.an = null; }
+}
+window.addEventListener('mm-audio', () => { SP.src = null; specHook(); });
+function specStep(dt) {
+  const pl = !!FR.playing, B_ = SP.bands, n = SP.n; let rb = 0;
+  SP.t += dt; SP.on += ((pl ? 1 : 0) - SP.on) * Math.min(1, dt * 4);
+  if (!pl) { const k = Math.exp(-dt * 6); for (let i = 0; i < n; i++) B_[i] *= k; SP.g *= k; SP.bass *= k; SP.mid *= k; SP.high *= k; }
+  else {
+    specHook();
+    if (SP.an) {
+      const an = SP.an, buf = SP.buf; an.getByteFrequencyData(buf);
+      const hz = an.context.sampleRate / an.fftSize, dec = Math.exp(-dt * .3), rel = Math.exp(-dt * 9);
+      for (let i = 0; i < n; i++) {
+        const f0 = 45 * Math.pow(14000 / 45, i / n), f1 = 45 * Math.pow(14000 / 45, (i + 1) / n);
+        const a = Math.max(1, Math.floor(f0 / hz)), b = Math.max(a, Math.min(buf.length - 1, Math.ceil(f1 / hz)));
+        let s = 0; for (let j = a; j <= b; j++) s += buf[j]; const v = s / (b - a + 1) / 255;
+        SP.mx[i] = Math.max(v, .22, SP.mx[i] * dec);
+        const o = clamp(Math.pow(v / SP.mx[i], 1.6), 0, 1);
+        B_[i] = o > B_[i] ? o : B_[i] * rel + o * (1 - rel);
+        if (i < 4) rb += v / 4;
+      }
+    } else { // ровный пульс из общих данных уголка
+      rb = FR.bass || 0;
+      for (let i = 0; i < n; i++) { const w = .5 + .5 * Math.sin(SP.t * (2.1 + i * .37) + i * 1.7); B_[i] = clamp((i < 4 ? FR.bass || 0 : (FR.level || 0) * 1.5) * (.55 + .45 * w), 0, 1); }
+    }
+    const avg = (a, b) => { let s = 0; for (let i = a; i <= b; i++) s += B_[i]; return s / (b - a + 1); };
+    SP.bass = avg(0, 3); SP.mid = avg(5, 9); SP.high = avg(11, 15);
+    // удар: сырой бас против своего недавнего среднего (не автоусиленный, иначе всегда «1»)
+    const hit = clamp((rb / (SP.avg + .03) - 1.08) * 1.6 + (FR.beat ? .45 : 0), 0, 1);
+    SP.avg = SP.avg * Math.exp(-dt * 2.5) + rb * (1 - Math.exp(-dt * 2.5));
+    SP.g = hit > SP.g ? hit : SP.g * Math.exp(-dt * 7);
+  }
+  SP.any = Math.max(SP.on, SP.g);
+}
+// уровень столбика j из N (0..1) по спектру
+function eqAt(j, N) { const x = j * (SP.n - 1) / Math.max(1, N - 1), i = Math.floor(x), f = x - i; return SP.bands[i] * (1 - f) + (SP.bands[Math.min(SP.n - 1, i + 1)] || 0) * f; }
+let eqAcc = 0, gAcc = 0;
+function musicDom(dt) { // экраны и свечение в DOM-режиме
+  eqAcc += dt; gAcc += dt;
+  const doEq = eqAcc >= .033, doG = gAcc >= .05; if (!doEq && !doG) return;
+  if (doEq) eqAcc = 0; if (doG) gAcc = 0;
+  const live = SP.any > .01;
+  for (const b of B) {
+    if (!b.el || b.st !== 'rest') continue;
+    if (doEq && b.def.anim === 'screen') {
+      if (!b.eqEls) b.eqEls = [...b.el.querySelectorAll('.eqb')];
+      const N = b.eqEls.length;
+      b.eqEls.forEach((e, j) => { const v = live ? Math.round((.1 + .9 * eqAt(j, N)) * 50) / 50 : .12; if (e._v !== v) { e._v = v; e.style.transform = `scaleY(${v})`; } });
+    }
+    if (doG) {
+      if (b.glo === undefined) b.glo = b.el.querySelector('.ri-glow, .ri-halo, .ri-fire') ? 1 : 0;
+      if (b.glo) { const v = live ? Math.round(SP.g * SP.on * 20) / 20 : 0; if (b.gv !== v) { b.gv = v; b.el.style.setProperty('--g', v); } }
+    }
+  }
+}
 const MUS = { bobble: 1, beckon: 1, cape: 1, wave: 1, saber: 1, robot: 1, roar: 1, glow: 1, snap: 1, bloom: 1, cradle: 1, metro: 1, dance: 1, chatter: 1, rocket: 1 };
 let perKey = 0;
 let swPh = 0, varKey = '', varAcc = 0;
@@ -1611,10 +1721,12 @@ function music(dt) {
     swPh = Math.round(swPh); // фаза качания подстраивается под долю
   }
   nod *= Math.exp(-dt * 7); snap *= Math.exp(-dt * 3.2);
+  specStep(dt);
   const amp = playing ? clamp(.35 + lvS * 1.6, 0, 1) : 0;
   swPh += dt * 1000 / period;
   const swing = Math.sin(swPh * Math.PI) * amp;
   if (G3) return; // WebGL рисует сам (r3d.js), DOM спрятан — стили не трогаем
+  if (!lowfx()) musicDom(dt);
   if (lowfx()) { if (varKey !== 'low') { varKey = 'low'; layer.style.cssText = '--nod:0;--sw:0;--lv:0;--b:0;--snap:0'; layer.classList.remove('play'); perKey = 0; } return; }
   // переменные музыки пишем только фигуркам с анимацией частей, только изменившиеся и не чаще ~15 раз в секунду
   if (layer.classList.contains('play') !== playing) layer.classList.toggle('play', playing);
@@ -1845,7 +1957,7 @@ function bongHit(b) {
   if (performance.now() < bongBusy) return;
   bongBusy = performance.now() + BONG_MS;
   const fx = fxLayer(); if (!fx) return;
-  const [bx, by] = b.def.bowl, x1 = b.x - b.def.w / 2 + bx, y1 = b.y - b.def.h / 2 + by, z1 = b.z + 4;
+  const [bx, by] = b.def.bowlV ? b.def.bowlV[(b.v || 0) % b.def.bowlV.length] : b.def.bowl, x1 = b.x - b.def.w / 2 + bx, y1 = b.y - b.def.h / 2 + by, z1 = b.z + 4;
   const x0 = hemp.x, y0 = hemp.y - hemp.def.h * .2, z0 = hemp.z + 6;
   const bud = document.createElement('i'); bud.className = 'ri-bud'; bud.innerHTML = '<svg width="22" height="22" viewBox="-11 -11 22 22"><path d="M0 -9 Q7 -3 4 6 Q0 10 -4 6 Q-7 -3 0 -9 Z" fill="#6fae3c" stroke="#2f5d1e" stroke-width="1.5"/><path d="M-3 -2 l6 3 M-3 3 l6 -2" stroke="#c48f3a" stroke-width="1.4"/></svg>';
   fx.appendChild(bud);
@@ -1861,7 +1973,9 @@ function bongHit(b) {
 const BONG_MS = 30000; // весь эффект ~30 с (Денис)
 const LEAF = '<svg viewBox="-60 -110 120 120" width="100%" height="100%" overflow="visible">' + [-70, -42, -18, 0, 18, 42, 70].map((a, i) => { const L = [44, 70, 92, 104, 92, 70, 44][i]; return `<path transform="rotate(${a})" d="M0 0 Q${L * .12} ${-L * .45} 0 ${-L} Q${-L * .12} ${-L * .45} 0 0 Z" fill="#3f9a3a" stroke="#1f5a1c" stroke-width="2"/><path transform="rotate(${a})" d="M0 -4 V${-L + 6}" stroke="#8fd27a" stroke-width="1.4"/>`; }).join('') + '<path d="M0 0 V14" stroke="#2f6e28" stroke-width="4"/></svg>';
 function bongGo(b) {
-  try { window.dispatchEvent(new CustomEvent('room-bong', { detail: { dur: BONG_MS } })); } catch (e) {} // часы стола мигают «4:20»
+  // dur в мс (стол: часы «4:20»); on:true в начале, on:false в конце — кот краснеет глазами
+  const bev = on => { try { window.dispatchEvent(new CustomEvent('room-bong', { detail: { on, dur: on ? BONG_MS : 0 } })); } catch (e) {} };
+  bev(true); setTimeout(() => bev(false), BONG_MS);
   if (!FR.playing) snd('gurgle', b.def, .8);
   if (b.el) { b.el.classList.remove('hit'); void b.el.offsetWidth; b.el.classList.add('hit'); setTimeout(() => b.el && b.el.classList.remove('hit'), 3500); }
   const fx = fxLayer(), root = C && C.root, view = root && root.querySelector('.rm-view'), low = lowfx();
@@ -1886,21 +2000,117 @@ function bongGo(b) {
   // в окне появляется расслабленный растаман, машет и курит
   const W = C && C.WIN; if (fx && W && !(C.state && C.state.window === false)) {
     const r = document.createElement('div'); r.className = 'ri-rasta';
-    r.style.cssText = `left:${W.x + W.w * .52}px;top:${W.y + W.h * .2}px;width:${W.w * .44}px;height:${W.h * .72}px`;
-    r.innerHTML = RASTA; fx.appendChild(r); setTimeout(() => r.remove(), BONG_MS);
+    const H = W.h * .66, Ws = H * 2 / 3, Wc = Ws * .7; // виден только край: правее x=60 исходного рисунка
+    r.style.cssText = `left:${W.x + W.w - 8 - Wc}px;top:${W.y + W.h * .96 - H}px;width:${Wc}px;height:${H}px`;
+    r.innerHTML = RASTA; r.firstChild.style.width = Ws + 'px'; fx.appendChild(r); setTimeout(() => r.remove(), BONG_MS);
   }
 }
-const RASTA = `<div class="rr"><svg viewBox="0 0 120 170" width="100%" height="100%" preserveAspectRatio="xMidYMax meet" overflow="visible">
-  <path d="M10 170 Q14 120 60 116 Q106 120 110 170 Z" fill="#3a5f2a" stroke="${OL}" stroke-width="3"/><path d="M60 118 V170" stroke="#e8c547" stroke-width="5"/><path d="M48 120 L60 140 L72 120" fill="none" stroke="#d62828" stroke-width="4"/>
-  <g class="rr-arm"><path d="M100 132 Q118 100 112 76" stroke="#6b4226" stroke-width="13" fill="none" stroke-linecap="round"/><circle cx="112" cy="72" r="9" fill="#6b4226" stroke="${OL}" stroke-width="2"/></g>
-  ${[[-26, 58], [-20, 64], [-12, 68], [12, 68], [20, 64], [26, 58]].map(([dx, l]) => `<path d="M${60 + dx} 52 q${dx / 6} ${l / 2} ${dx / 4} ${l}" stroke="#2a1b10" stroke-width="7" fill="none" stroke-linecap="round"/>`).join('')}
-  <ellipse cx="60" cy="74" rx="26" ry="30" fill="#6b4226" stroke="${OL}" stroke-width="3"/>
-  <path d="M46 72 Q51 68 56 72 M64 72 Q69 68 74 72" stroke="${OL}" stroke-width="3" fill="none"/><path d="M48 86 Q60 98 72 86" stroke="${OL}" stroke-width="3" fill="#fff"/>
-  <path d="M40 84 Q46 96 60 102 Q74 96 80 84 Q72 98 60 98 Q48 98 40 84 Z" fill="#2a1b10"/>
-  <path d="M30 56 Q30 18 60 16 Q92 18 92 56 Q60 46 30 56 Z" fill="#d62828" stroke="${OL}" stroke-width="3"/><path d="M31 46 Q60 34 91 46 L91 52 Q60 41 31 52 Z" fill="#e8c547"/><path d="M33 36 Q60 24 88 36 L89 42 Q60 31 32 42 Z" fill="#2b9348"/>
-  <g class="rr-smoke"><circle cx="86" cy="60" r="6" fill="#fff" opacity=".5"/><circle cx="94" cy="48" r="8" fill="#fff" opacity=".35"/><circle cx="100" cy="34" r="10" fill="#fff" opacity=".2"/></g>
+// растаман осторожно выглядывает из-за правого края окна: реалистичная светотень, вязаный берет, дреды, косяк в зубах
+const RASTA = (() => {
+  const dread = (x, y, l, b, w) => `<path d="M${x} ${y} q${b} ${l * .5} ${b * .4} ${l}" stroke="#2a1c12" stroke-width="${w}" fill="none" stroke-linecap="round"/><path d="M${x} ${y} q${b} ${l * .5} ${b * .4} ${l}" stroke="#4a3322" stroke-width="${w * .55}" fill="none" stroke-linecap="round" stroke-dasharray="2.5 2.2" opacity=".8"/>`;
+  let dr = ''; [[62, 92, 70, -8, 9], [70, 100, 84, -4, 8], [56, 110, 64, -12, 8], [150, 96, 78, 10, 9], [158, 106, 70, 14, 8], [144, 112, 86, 6, 8], [76, 104, 96, 2, 7], [64, 122, 58, -6, 7]].forEach(a => dr += dread(...a));
+  let st = ''; for (let i = 0; i < 70; i++) { const a = i * 2.4, r = 14 + (i * 7 % 13); st += `<path d="M${(108 + Math.cos(a) * r * 1.4).toFixed(1)} ${(176 + Math.abs(Math.sin(a)) * r * .9).toFixed(1)} l${(Math.cos(a) * .8).toFixed(1)} 2" stroke="#1b120b" stroke-width="1" opacity=".55"/>`; }
+  let rib = ''; for (let i = 0; i < 26; i++) rib += `<path d="M${56 + i * 4.3} 96 l-1 10" stroke="#000" stroke-opacity=".22" stroke-width="1.2"/>`;
+  return `<div class="rr"><svg viewBox="0 0 200 300" width="100%" height="100%" preserveAspectRatio="xMinYMax meet"><defs>
+  <radialGradient id="rsk" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#8a5a3a"/><stop offset=".55" stop-color="#6a4129"/><stop offset="1" stop-color="#3b2214"/></radialGradient>
+  <linearGradient id="rhat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f6e35"/><stop offset=".33" stop-color="#2f6e35"/><stop offset=".33" stop-color="#d4a62a"/><stop offset=".64" stop-color="#d4a62a"/><stop offset=".64" stop-color="#a8282a"/><stop offset="1" stop-color="#7d1c1e"/></linearGradient>
+  <radialGradient id="rsh" cx=".3" cy=".3" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
+  <linearGradient id="rhd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a5a3c"/><stop offset="1" stop-color="#28321f"/></linearGradient></defs>
+  <path d="M30 300 Q38 236 104 226 Q170 230 186 300 Z" fill="url(#rhd)"/><path d="M78 232 Q104 262 132 232" stroke="#1a2014" stroke-width="3" fill="none" opacity=".7"/>
+  <path d="M60 300 Q66 262 84 246 M150 300 Q146 266 132 250" stroke="#1a2014" stroke-width="2.5" fill="none" opacity=".5"/>
+  <path d="M90 214 Q92 236 108 240 Q124 236 126 214 Z" fill="#4e2f1c"/>
+  ${dr}
+  <path d="M66 118 Q62 70 108 64 Q156 66 154 120 Q156 170 132 196 Q118 210 106 210 Q90 210 78 196 Q62 172 66 118 Z" fill="url(#rsk)"/>
+  <path d="M66 130 Q64 150 72 168" stroke="#2b170d" stroke-width="4" fill="none" opacity=".5"/>
+  <path d="M148 128 Q152 150 142 176" stroke="#2b170d" stroke-width="5" fill="none" opacity=".45"/>
+  <ellipse cx="62" cy="138" rx="7" ry="12" fill="#5c3722"/><ellipse cx="62" cy="138" rx="3.5" ry="7" fill="#3a2214"/>
+  <path d="M80 122 Q92 114 102 120" stroke="#1b110b" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M118 120 Q130 113 142 120" stroke="#1b110b" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M82 134 Q92 128 102 134 Q92 138 82 134 Z" fill="#eee3d2"/><path d="M118 134 Q128 128 140 134 Q128 138 118 134 Z" fill="#eee3d2"/>
+  <circle cx="93" cy="134" r="3.6" fill="#3a2213"/><circle cx="130" cy="134" r="3.6" fill="#3a2213"/><circle cx="93" cy="134" r="1.6" fill="#0d0805"/><circle cx="130" cy="134" r="1.6" fill="#0d0805"/>
+  <circle cx="94.2" cy="132.8" r=".9" fill="#fff"/><circle cx="131.2" cy="132.8" r=".9" fill="#fff"/>
+  <path d="M81 132 Q92 126 103 132" stroke="#3b2214" stroke-width="3.2" fill="none"/><path d="M117 132 Q128 126 141 132" stroke="#3b2214" stroke-width="3.2" fill="none"/>
+  <path d="M84 139 Q93 142 101 139 M120 139 Q129 142 138 139" stroke="#c97e6e" stroke-opacity=".5" stroke-width="1.6" fill="none"/>
+  <path d="M110 136 Q108 154 102 162 Q108 168 116 166 Q122 168 126 162 Q118 154 116 136" fill="#5a3520" opacity=".55"/>
+  <path d="M102 162 Q109 158 114 163 Q120 158 126 162" stroke="#2b170d" stroke-width="2" fill="none"/><path d="M106 150 Q104 158 106 161" stroke="#9a6a48" stroke-width="2" fill="none" opacity=".7"/>
+  <path d="M90 176 Q110 170 134 176 Q122 190 110 190 Q98 190 90 176 Z" fill="#5b2a24"/><path d="M92 177 Q110 184 132 177" stroke="#2b120e" stroke-width="2" fill="none"/>
+  <path d="M96 178 Q111 186 128 178 Q112 182 96 178 Z" fill="#f0e6d6"/>
+  <path d="M86 172 Q110 166 136 172 Q130 166 110 164 Q92 166 86 172 Z" fill="#1b120b" opacity=".75"/>
+  ${st}
+  <g transform="rotate(-12 132 182)"><rect x="128" y="178" width="34" height="5" rx="2.5" fill="#efe9dc"/><rect x="158" y="178" width="5" height="5" rx="2" fill="#e8742a"/><circle cx="163" cy="180.5" r="2" fill="#ffb347"/></g>
+  <g class="rr-smoke"><circle cx="168" cy="166" r="6" fill="#e9eee6" opacity=".45"/><circle cx="174" cy="150" r="9" fill="#e9eee6" opacity=".3"/><circle cx="170" cy="130" r="12" fill="#e9eee6" opacity=".18"/></g>
+  <path d="M58 104 Q52 60 104 40 Q160 34 168 92 Q170 106 156 108 Q108 92 62 110 Z" fill="url(#rhat)"/>
+  <path d="M58 104 Q52 60 104 40 Q160 34 168 92 Q170 106 156 108 Q108 92 62 110 Z" fill="url(#rsh)"/>
+  ${rib}<path d="M56 102 Q108 88 164 100 L164 110 Q108 96 58 112 Z" fill="#1d1a14" opacity=".55"/>
+  <path d="M74 60 Q96 48 120 50" stroke="#fff" stroke-opacity=".18" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <g class="rr-arm"><path d="M56 192 L64 192 L64 250 L56 250 Z" fill="#000" opacity=".25"/><path d="M58 196 Q70 193 74 200 Q75 206 68 207 L58 206" fill="url(#rsk)" stroke="#2b170d" stroke-width="1.2"/><path d="M70 197 Q73 199 73 202" stroke="#d9b08f" stroke-width="1.4" fill="none" opacity=".7"/><path d="M58 209 Q73 206 77 213 Q78 219 71 220 L58 219" fill="url(#rsk)" stroke="#2b170d" stroke-width="1.2"/><path d="M73 210 Q76 212 76 215" stroke="#d9b08f" stroke-width="1.4" fill="none" opacity=".7"/><path d="M58 222 Q72 219 76 226 Q77 232 70 233 L58 232" fill="url(#rsk)" stroke="#2b170d" stroke-width="1.2"/><path d="M72 223 Q75 225 75 228" stroke="#d9b08f" stroke-width="1.4" fill="none" opacity=".7"/><path d="M58 235 Q68 232 72 239 Q73 245 66 246 L58 245" fill="url(#rsk)" stroke="#2b170d" stroke-width="1.2"/><path d="M68 236 Q71 238 71 241" stroke="#d9b08f" stroke-width="1.4" fill="none" opacity=".7"/></g>
 </svg></div>`;
+})();
 
+
+/* ---------- понарошку драки: две боевые фигурки рядом на одной поверхности ----------
+   Раз в 1–2 мин (или вскоре после того, как их поставили рядом) короткая схватка ~3.6 с:
+   сближаются, по очереди выпады с искрами, в конце один отлетает и покачивается. Смещение только визуальное (b.fo/b.fr). */
+const FIGHTERS = new Set(['knight', 'dkgreat', 'dkshield', 'dkwand', 'marine', 'opsaim', 'opsready', 'opsknee', 'hero', 'dino', 'brick', 'robot']);
+let FG = null, fightT = rnd(50, 110), nearAcc = 0; const NEAR = new Set();
+function fightPairs() {
+  const f = B.filter(b => FIGHTERS.has(b.t) && b.st === 'rest' && b.s && b.el), out = [];
+  for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) {
+    const a = f[i], b = f[j];
+    if (a.s === b.s && Math.abs(a.x - b.x) < (a.def.w + b.def.w) / 2 + 34 && Math.abs(a.z - b.z) < 50) out.push(a.x < b.x ? [a, b] : [b, a]);
+  }
+  return out;
+}
+function fightStart(a, b) {
+  if (!a || !b || FG) return false;
+  const hits = [], n = 4 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) hits.push(.55 + i * .42);
+  FG = { a, b, t: 0, hits, done: 0, end: hits[n - 1] + 1.1, lose: Math.random() < .5 ? a : b, on: [a.on, b.on] };
+  for (const x of [a, b]) if (x.def.poke === 'saber' && !x.on) { x.on = true; x.el && x.el.classList.add('on'); if (!FR.playing) snd('ignite', x.def, .4); }
+  return true;
+}
+function fightStop() {
+  if (!FG) return; const { a, b, on } = FG; FG = null;
+  [a, b].forEach((x, i) => { x.fo = 0; x.fr = 0; if (x.def.poke === 'saber' && !on[i]) { x.on = false; x.el && x.el.classList.remove('on'); } if (x.el && x.st === 'rest') place(x); });
+}
+function spark(x, y, z, col) {
+  const fx = fxLayer(); if (!fx) return;
+  const e = document.createElement('i'); e.className = 'ri-clash'; e.style.cssText = `transform:translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px);--c:${col}`;
+  e.innerHTML = '<b></b><b></b><b></b><b></b>'; fx.appendChild(e); setTimeout(() => e.remove(), 450);
+}
+function fightStep(dt) {
+  if (!FG) {
+    nearAcc += dt;
+    if (nearAcc > 1) { // новую пару только что поставили рядом — драка скоро
+      nearAcc = 0; const pr = fightPairs(), now = new Set(pr.map(([a, b]) => a.u + '|' + b.u));
+      for (const k of now) if (!NEAR.has(k)) fightT = Math.min(fightT, rnd(1.5, 4));
+      NEAR.clear(); for (const k of now) NEAR.add(k);
+    }
+    fightT -= dt; if (fightT > 0) return;
+    fightT = rnd(60, 130);
+    if (lowfx() || drag) return;
+    const pr = fightPairs(); if (pr.length) { const [a, b] = pr[Math.random() * pr.length | 0]; fightStart(a, b); }
+    return;
+  }
+  const g = FG, { a, b } = g;
+  if (!B.includes(a) || !B.includes(b) || a.st !== 'rest' || b.st !== 'rest') { fightStop(); return; }
+  g.t += dt; const t = g.t;
+  const lean = Math.min(1, t / .4) * (t > g.end - .5 ? Math.max(0, (g.end - t) / .5) : 1);
+  let fa = 5 * lean, fb = -5 * lean, ra = .06 * lean, rb = -.06 * lean;
+  g.hits.forEach((h, i) => {
+    const p = t > h - .18 && t < h + .14 ? Math.sin(Math.PI * (t - h + .18) / .32) : 0; if (!p) return;
+    if (i % 2 === 0) { fa += 12 * p; ra += .28 * p; fb += 3 * p; rb += .08 * p; } else { fb -= 12 * p; rb -= .28 * p; fa -= 3 * p; ra -= .08 * p; }
+  });
+  while (g.done < g.hits.length && t >= g.hits[g.done]) {
+    const mx = (a.x + b.x) / 2 + (g.done % 2 ? -6 : 6), my = Math.min(a.y - a.def.h * .2, b.y - b.def.h * .2), sab = [a, b].find(x => x.def.poke === 'saber');
+    spark(mx, my + (Math.random() - .5) * 20, Math.max(a.z, b.z) + 12, sab ? (vv(sab.t, sab.v)[1] || '#ffd34d') : '#ffd34d');
+    if (!FR.playing) snd('clash', a.def, .5);
+    g.done++;
+  }
+  const ko = g.hits[g.hits.length - 1] + .25; // в конце один отлетает
+  if (t > ko) { const k = Math.min(1, (t - ko) / .2) * Math.max(0, 1 - (t - ko - .2) / .6), w = Math.sin((t - ko) * 18) * .05 * k; if (g.lose === a) { fa -= 14 * k; ra -= .3 * k + w; } else { fb += 14 * k; rb += .3 * k + w; } }
+  a.fo = fa; a.fr = ra; b.fo = fb; b.fr = rb;
+  place(a); place(b);
+  if (t >= g.end) fightStop();
+}
 /* ---------- муха для мухоловки: раз в несколько минут или по клику ----------
    Прилетает по спирали, садится в главную ловушку, та захлопывается и «жуёт», через 7–10 с раскрывается.
    Во время музыки без звука. В кадре — одна точка (CSS: один элемент; WebGL: два квада). */
@@ -2072,6 +2282,7 @@ window.addEventListener('room-frame', e => {
   physics(dt);
   sanity(dt);
   flyStep(dt);
+  fightStep(dt);
   reap();
   music(dt);
 });
@@ -2097,6 +2308,7 @@ window.RoomItems = {
   knock(x, y, dir, force) { let best = null, bd = 140; for (const b of B) if (b.st === 'rest') { const d = Math.hypot(b.x - x, (b.y + b.def.h / 2) - y); if (d < bd) { bd = d; best = b; } } if (best) push(best, dir || 1, force || 500); return !!best; },
   list: () => B.map(bodyOut),
   _dbg: () => ({ B, SH, surf: surfList() }),
+  fight(t1, t2) { const a = B.find(b => b.t === t1), b = B.find(b => b.t === t2 && b !== a); return a && b ? fightStart(a.x < b.x ? a : b, a.x < b.x ? b : a) : false; },
   _clear() { for (const x of B) { catOff(x); hide(x); } B = []; persist(); }
 };
 // модуль мог загрузиться после первой отрисовки уголка
@@ -2112,6 +2324,7 @@ if (window.Room && Room.visible) { try { Room.refresh(); Room.renderBar(); } cat
 var G3 = null; // var: room-render может прийти раньше этой строки
 const SAB_RE = /<g class="ri-blade">[\s\S]*?<!--\/blade-->/;
 const BUG_RE = /<g class="ri-beetle"[\s\S]*?<!--\/bug-->/;
+const EQ_RE = /<rect class="eqb"[^>]*\/>/g; // столбики эквалайзера GL рисует сам, по спектру
 function g3Init(R) {
   if (G3 || !R || !R.ready || !R.THREE) return;
   try { G3 = g3Make(R); } catch (e) { console.error('room-items: WebGL', e); G3 = null; return; }
@@ -2238,13 +2451,15 @@ function g3Make(R) {
     const def = b.def, v = b.v % (def.nv || 1), W = def.w, H = def.h, low = lowfx(), parts = [];
     const add = (k, Lm, o) => { const p = P[k], i = alloc(p, b); if (i < 0) return null; const r = Object.assign({ p, i, L: Lm }, o || {}); parts.push(r); return r; };
     const quad = (t, Lm, c, o) => { const r = add('q', Lm, o); if (!r) return; setUV(P.q, r.i, t.uv); setCol(P.q, r.i, c || '#ffffff'); r.t = t; };
-    const glow = (Lm, c, k, o) => { const r = add('g', Lm, o); if (!r) return; setUV(P.g, r.i, TILE.glow); setCol(P.g, r.i, c, k); };
+    const glow = (Lm, c, k, o) => { const r = add('g', Lm, o); if (!r) return; setUV(P.g, r.i, TILE.glow); setCol(P.g, r.i, c, k); r.gc = c; r.gk = k; return r; };
+    const mus = r => { if (r) { r.mus = 1; hasMus = 1; } };
+    let hasMus = 0;
     const cyl = (r_, h, x, y, z, c) => { const r = add('c', L(x, y, z, r_, h, r_)); if (r) setCol(P.c, r.i, c); };
     const bx = (w, h, d, x, y, z, c, o) => { const r = add('b', L(x, y, z, w, h, d), o); if (r) setCol(P.b, r.i, c); };
     // тень под предметом (только когда стоит)
     { const r = add('s', L(0, H / 2 - .5, 0, W * 1.15, 34, 1, -Math.PI / 2), { shadow: true }); if (r) setUV(P.s, r.i, TILE.shadow); }
     const sab = def.poke === 'saber';
-    const eat = !!b.eat, front = k => { const m = def.svg(k ? 1 : v, k, eat); return tile(def.t + ':' + v + ':' + (k ? 1 : 0) + (eat ? ':e' : ''), W, H, k || def.flat ? (sab ? m.replace(SAB_RE, '') : m).replace(BUG_RE, '') : detail((sab ? m.replace(SAB_RE, '') : m).replace(BUG_RE, ''), W, H, def.det)); };
+    const eat = !!b.eat, front = k => { const m = def.svg(k ? 1 : v, k, eat).replace(EQ_RE, ''); return tile(def.t + ':' + v + ':' + (k ? 1 : 0) + (eat ? ':e' : ''), W, H, k || def.flat ? (sab ? m.replace(SAB_RE, '') : m).replace(BUG_RE, '') : detail((sab ? m.replace(SAB_RE, '') : m).replace(BUG_RE, ''), W, H, def.det)); };
     if (def.kind === 'cube') {
       const S = W, h = S / 2;
       const F = [[0, 0, h, 0, 0], [0, 0, -h, 0, Math.PI], [h, 0, 0, 0, Math.PI / 2], [-h, 0, 0, 0, -Math.PI / 2], [0, -h, 0, -Math.PI / 2, 0], [0, h, 0, Math.PI / 2, 0]];
@@ -2276,18 +2491,26 @@ function g3Make(R) {
       for (let i = n; i >= 1; i--) quad(t0, TL(L(0, -bh, -i * thick / n, pw, ph, 1)), def.dark || '#262230', { layer: true });
       quad(t0, TL(L(0, -bh, 0, pw, ph, 1)), '#ffffff', { main: true });
       if (base) { cyl(base.r, base.h, 0, H / 2 - base.h / 2, 0, hex(base.side, 1)); cyl(base.r - 1.5, 1, 0, H / 2 - base.h - .2, 0, hex(base.top, 0)); }
-      if (def.glow3) for (const q of [].concat(typeof def.glow3 === 'function' ? def.glow3(v) : def.glow3)) glow(L(q.x - W / 2, q.y - H / 2 - bh, 3, q.w, q.h, 1), q.col, q.k);
-      if (b.say && def.eyes) for (const [ex, ey] of def.eyes) { glow(L(ex - W / 2, ey - H / 2 - bh, 4, 34, 34, 1), def.eyeCol, 1.4); glow(L(ex - W / 2, ey - H / 2 - bh, 4.5, 10, 10, 1), '#ffffff', 1); }
+      if (def.glow3) for (const q of [].concat(typeof def.glow3 === 'function' ? def.glow3(v) : def.glow3)) mus(glow(L(q.x - W / 2, q.y - H / 2 - bh, 3, q.w, q.h, 1), q.col, q.k));
+      if (b.say && def.eyes) for (const [ex, ey] of def.eyes) { mus(glow(L(ex - W / 2, ey - H / 2 - bh, 4, 34, 34, 1), def.eyeCol, 1.4)); glow(L(ex - W / 2, ey - H / 2 - bh, 4.5, 10, 10, 1), '#ffffff', 1); }
       if (b.say && def.frost) glow(L(0, -bh, -6, W * 1.9, H * 1.4, 1), '#bfe9ff', .45);
       if (dev && def.stand) bx(W * .4, 5, 30, 0, H / 2 - 2.5, -11, '#9fb3c4');
+      if (def.anim === 'screen') { // столбики спектра поверх экрана
+        const bars = [...def.svg(v).matchAll(/<rect class="eqb" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="hsl\(([\d.]+) ([\d.]+)% ([\d.]+)%\)"/g)];
+        bars.forEach((m, j) => {
+          const [x, y, w, h, hu, sa, li] = m.slice(1).map(Number), c = '#' + new T.Color().setHSL((hu % 360) / 360, sa / 100, li / 100).getHexString();
+          const r = add('q', L(x + w / 2 - W / 2, y + h / 2 - H / 2 - bh, .6, w, h, 1), { eq: j, en: bars.length, sy: y + h / 2 - H / 2 - bh, h, tm: tiltM });
+          if (r) { setUV(P.q, r.i, TILE.white); setCol(P.q, r.i, c); hasMus = 1; }
+        });
+      }
       if (sab) { // световой меч: сердцевина, цветной клинок, ореол
         const blade = (V[def.t] && vv(def.t, v)[1]) || '#5ce1ff', sx = 72 - W / 2, sy = 42 - H / 2 - bh;
         quad({ uv: TILE.white }, L(sx, sy, 1.5, 4.6, 66, 1), '#ffffff', { saber: 1, sy, h: 66 });
-        glow(L(sx, sy, 2, 22, 92, 1), blade, 1.1, { saber: 1, sy, h: 92 });
-        glow(L(sx, sy - 6, -4, 150, 190, 1), blade, .55, { saber: 1, sy: sy - 6, h: 190 });
+        mus(glow(L(sx, sy, 2, 22, 92, 1), blade, 1.1, { saber: 1, sy, h: 92 }));
+        mus(glow(L(sx, sy - 6, -4, 150, 190, 1), blade, .55, { saber: 1, sy: sy - 6, h: 190 }));
       }
     }
-    b.g3 = { parts, k0: '' };
+    b.g3 = { parts, k0: '', mus: hasMus };
   }
   function drop(b) { if (!b.g3) return; for (const r of b.g3.parts) release(r.p, r.i); b.g3 = null; }
 
@@ -2316,10 +2539,12 @@ function g3Make(R) {
       // меч выдвигается плавно
       let son = b.g3.son || 0; const st = b.on ? 1 : 0;
       if (b.def.poke === 'saber' && son !== st) { son += (st - son) * Math.min(1, (fr && fr.dt || .016) * 12); if (Math.abs(st - son) < .01) son = st; b.g3.son = son; }
-      const x = b.x, y = b.rY != null ? b.rY : b.y, a = b.rA != null ? b.rA : b.a, rest = b.st === 'rest';
+      const x = b.rX != null && b.st === 'rest' ? b.rX : b.x, y = b.rY != null ? b.rY : b.y, a = b.rA != null ? b.rA : b.a, rest = b.st === 'rest';
       const k = `${x.toFixed(1)},${y.toFixed(1)},${b.z.toFixed(1)},${a.toFixed(3)},${sw.toFixed(4)},${fy.toFixed(2)},${son.toFixed(3)},${rest ? 1 : 0}`;
-      if (k === b.g3.k0) continue;
-      b.g3.k0 = k;
+      const live = b.g3.mus && SP.any > .01 && !lowfx();
+      if (k === b.g3.k0 && !live && !b.g3.wasLive) continue;
+      b.g3.k0 = k; b.g3.wasLive = live;
+      const gm = live ? 1 + SP.on * (-.4 + .9 * SP.g) : 1;
       MW.makeRotationZ(-a).setPosition(x, -y, b.z);
       if (sw || fy) { // качание вокруг низа предмета
         const hb = b.def.h / 2;
@@ -2328,6 +2553,13 @@ function g3Make(R) {
       }
       for (const r of b.g3.parts) {
         if (r.shadow && !rest) { r.p.m.setMatrixAt(r.i, Z0); r.p.dirtyM = true; continue; }
+        if (r.mus) setCol(P.g, r.i, r.gc, r.gk * gm);
+        if (r.eq !== undefined) { // столбик спектра растёт от низа
+          const s = live && rest ? .1 + .9 * eqAt(r.eq, r.en) : .12, bot = r.sy + r.h / 2;
+          MI.copy(MW); if (r.tm) MI.multiply(r.tm);
+          MI.multiply(MS.makeTranslation(0, -bot, 0).multiply(MQ.makeScale(1, Math.max(.02, s), 1)).multiply(MP.makeTranslation(0, bot, 0))).multiply(r.L);
+          r.p.m.setMatrixAt(r.i, MI); r.p.dirtyM = true; continue;
+        }
         if (r.saber) { // клинок растёт от рукояти (низ клинка)
           const s = Math.max(.001, son), bot = r.sy + r.h / 2;
           MI.copy(MW).multiply(MS.makeTranslation(0, -bot, 0).multiply(MQ.makeScale(1, s, 1)).multiply(MP.makeTranslation(0, bot, 0))).multiply(r.L);

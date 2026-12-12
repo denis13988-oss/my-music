@@ -81,7 +81,13 @@ body.ri-dragging, body.ri-dragging * { cursor:grabbing !important; }
 @keyframes riTw { 50% { opacity:.2; } }
 .a-glow .ri-glow { opacity:calc(.82 + var(--b) * .18); }
 .a-screen .eqb, .ri-layer .eqb { transform-origin:50% 100%; transform:scaleY(.12); }
-.ri-layer.play .a-screen .eqb { animation:riEq .52s ease-in-out infinite alternate; animation-delay:calc(var(--i) * -.13s); }
+html.lowfx .ri-layer.play .a-screen .eqb { animation:riEq .52s ease-in-out infinite alternate; animation-delay:calc(var(--i) * -.13s); }
+/* под музыку (--g = удар баса, пишет ui.js): мечи, глаза, огни пульсируют в такт */
+.ri-layer.play .ri-it .ri-glow { opacity:calc(.5 + var(--g, .5) * .5); }
+.ri-layer.play .t-knight.on .ri-halo { animation:none; opacity:calc(.35 + var(--g, 0) * .65); transform:scale(calc(.92 + var(--g, 0) * .3)); }
+.ri-layer.play .t-knight.on .ri-blade rect:last-child { opacity:calc(.8 + var(--g, 0) * .2); }
+.ri-layer.play .t-bonfire .ri-b::after { opacity:calc(.55 + var(--g, 0) * .8); transform:scale(calc(.95 + var(--g, 0) * .2)); }
+html.lowfx .ri-layer.play .ri-it .ri-glow, html.lowfx .ri-layer.play .t-knight.on .ri-halo { opacity:1; transform:none; }
 @keyframes riEq { 0% { transform:scaleY(.18); } 40% { transform:scaleY(.85); } 100% { transform:scaleY(.4); } }
 .a-blocks .ri-fall { animation:riTet 3.2s steps(6, end) infinite; }
 @keyframes riTet { from { transform:translateY(0); } to { transform:translateY(22px); } }
@@ -215,10 +221,13 @@ html.lowfx .ri-fire, html.lowfx .ri-ember { animation:none; }
 @keyframes riHazeIn { from { opacity:0; } to { opacity:1; } }
 @keyframes riDrift { from { transform:translateX(-8%) scale(1); } to { transform:translateX(10%) scale(1.25); } }
 .ri-rasta { position:absolute; overflow:hidden; transform:translateZ(1px); } /* сразу перед улицей, за рамой окна */
-.ri-rasta .rr { position:absolute; inset:0; transform:translateY(100%); animation:riRasta 30s ease-in-out forwards; }
-@keyframes riRasta { 0% { transform:translateY(100%); } 5%, 92% { transform:translateY(8%); } 100% { transform:translateY(100%); } }
-.ri-rasta .rr-arm { transform-origin:100px 132px; animation:riWave .5s ease-in-out infinite alternate; }
-@keyframes riWave { from { transform:rotate(-8deg); } to { transform:rotate(14deg); } }
+.ri-rasta .rr { position:absolute; top:0; bottom:0; left:0; transform:translateX(70%); transform-origin:100% 100%; animation:riRasta 30s ease-in-out forwards; }
+.ri-rasta .rr svg { transform:scaleX(-1); display:block; }
+@keyframes riRasta { 0% { transform:translateX(70%); } 6% { transform:translateX(30%) rotate(-2deg); } 12%, 30% { transform:translateX(2%) rotate(-4deg); } 33% { transform:translateX(26%) rotate(-1deg); } 38%, 70% { transform:translateX(0) rotate(-5deg); } 74%, 90% { transform:translateX(4%) rotate(-3deg); } 100% { transform:translateX(70%); } }
+.ri-rasta .rr-arm { animation:riGrip 3.2s ease-in-out infinite; }
+@keyframes riGrip { 0%, 100% { transform:translateX(0); } 50% { transform:translateX(1.5px); } }
+.ri-rasta .rr-smoke { animation:riPuff 4s ease-out infinite; transform-box:fill-box; transform-origin:50% 100%; }
+@keyframes riPuff { 0% { opacity:0; transform:translateY(8px) scale(.7); } 30% { opacity:1; } 100% { opacity:0; transform:translateY(-22px) scale(1.3); } }
 /* жучок в террариуме ползает по мху */
 .ri-beetle { animation:riCrawl 16s linear infinite; }
 .ri-bug { animation:riTurn 16s steps(1) infinite; }
@@ -233,3 +242,9 @@ html.lowfx .ri-beetle, html.lowfx .ri-bug { animation:none; }
 .ri-haze.low .ri-leaf { animation:riLeafIn 1.6s ease-out forwards; }
 @keyframes riLeafIn { from { transform:rotate(var(--a)) scale(0); } to { transform:rotate(var(--a)) scale(var(--s)); } }
 @keyframes riLeafSway { from { transform:rotate(calc(var(--a) - 7deg)) scale(var(--s)); } to { transform:rotate(calc(var(--a) + 7deg)) scale(calc(var(--s) * 1.06)); } }
+
+/* драка фигурок: вспышка удара */
+.ri-clash { position:absolute; left:0; top:0; width:0; height:0; pointer-events:none; }
+.ri-clash b { position:absolute; left:-2px; top:-18px; width:4px; height:36px; border-radius:2px; background:linear-gradient(transparent, #fff 45%, var(--c) 60%, transparent); box-shadow:0 0 10px var(--c); animation:riClash .4s ease-out forwards; }
+.ri-clash b:nth-child(2) { rotate:45deg; } .ri-clash b:nth-child(3) { rotate:90deg; } .ri-clash b:nth-child(4) { rotate:135deg; }
+@keyframes riClash { 0% { transform:scale(.2); opacity:1; } 60% { opacity:1; } 100% { transform:scale(1.4); opacity:0; } }

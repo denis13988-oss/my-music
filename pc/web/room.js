@@ -850,13 +850,36 @@ function audioStep(now) {
     let s = 0; for (let i = b1; i <= b2; i++) s += fbuf[i]; const b = s / (b2 - b1 + 1) / 255;
     let s2 = 0; for (let i = 1; i < l2; i++) s2 += fbuf[i]; level = s2 / (l2 - 1) / 255;
     bass = bass * .5 + b * .5;
+    bandsStep(hz);
   } else if (playing) { // без анализатора (телефон): ровный пульс ~116 BPM
     const ph = (now / 1000 * 116 / 60) % 1; bass = Math.pow(1 - ph, 4) * .8; level = .5;
-  } else { bass *= .9; level *= .9; }
+  } else { bass *= .9; level *= .9; for (let i = 0; i < 8; i++) BANDS[i] *= .9; LMH.low *= .9; LMH.mid *= .9; LMH.high *= .9; LMH.hiHit = false; }
   bassAvg = bassAvg * .985 + bass * .015;
   if (playing && bass > .3 && bass > bassAvg * 1.22 + .03 && now - lastBeat > 230) { beat = true; lastBeat = now; beatN++; }
 }
 
+
+/* ---- частоты для всего, что играет под музыку: 8 полос (40 Гц – 16 кГц, логарифмически) + низ/середина/верх ----
+   Быстрый подъём, медленный спад, как у индикатора. Каждая полоса нормирована к своему недавнему максимуму,
+   чтобы и тихие верха было видно. hiHit — резкий всплеск верхов (хэт, тарелка). */
+const BANDS = new Float32Array(8), BPEAK = new Float32Array(8).fill(.25), LMH = { low: 0, mid: 0, high: 0, hiHit: false, hiAvg: 0, lastHi: 0 };
+const BAND_HZ = [40, 90, 180, 350, 700, 1400, 2800, 5600, 16000];
+function bandsStep(hz) {
+  const n = fbuf.length;
+  for (let b = 0; b < 8; b++) {
+    const i0 = Math.max(1, Math.round(BAND_HZ[b] / hz)), i1 = Math.min(n - 1, Math.max(i0, Math.round(BAND_HZ[b + 1] / hz)));
+    let s = 0; for (let i = i0; i <= i1; i++) s += fbuf[i];
+    const v = s / (i1 - i0 + 1) / 255;
+    BPEAK[b] = Math.max(v, BPEAK[b] * .997, .08);
+    const x = Math.min(1, .55 * v / BPEAK[b] + .45 * v * 1.4);
+    BANDS[b] = x > BANDS[b] ? BANDS[b] * .3 + x * .7 : BANDS[b] * .86 + x * .14;
+  }
+  LMH.low = (BANDS[0] + BANDS[1] + BANDS[2]) / 3; LMH.mid = (BANDS[3] + BANDS[4] + BANDS[5]) / 3; LMH.high = (BANDS[6] + BANDS[7]) / 2;
+  const now = performance.now();
+  LMH.hiAvg = LMH.hiAvg * .96 + LMH.high * .04;
+  LMH.hiHit = LMH.high > .45 && LMH.high > LMH.hiAvg * 1.3 + .05 && now - LMH.lastHi > 120;
+  if (LMH.hiHit) LMH.lastHi = now;
+}
 
 /* ================= настроение: погода за окном и свет по жанру ================= */
 // Все числа плавно перетекают к цели, поэтому смена трека или жанра не дёргает картинку.
@@ -890,10 +913,16 @@ function targetMood() {
 }
 const MO = JSON.parse(JSON.stringify(MOODS.day)); // текущее (плавающее) состояние
 let moodKey = '';
+const MOODW = { want: '', since: 0, init: false };
 function moodStep(dt) {
-  const k = targetMood();
-  if (k !== moodKey) { moodKey = k; }
-  const T = MOODS[k], a = lowfx() ? 1 : 1 - Math.exp(-dt * .9);
+  // погода меняется плавно (~3 с основной сдвиг) и не дёргается от паузы между треками: новая цель
+  // принимается, только если держится 1,5 с. При первом показе — сразу нужная, без перехода от «дня».
+  const want = targetMood(), now = performance.now();
+  if (want !== MOODW.want) { MOODW.want = want; MOODW.since = now; }
+  if (!MOODW.init) { moodKey = want; }
+  else if (want !== moodKey && now - MOODW.since > 1500) moodKey = want;
+  const k = moodKey, T = MOODS[k], a = MOODW.init ? 1 - Math.exp(-dt * .3) : 1;
+  MOODW.init = true;
   for (const p in T) {
     if (Array.isArray(T[p])) for (let i = 0; i < 3; i++) MO[p][i] = lerp(MO[p][i], T[p][i], a);
     else MO[p] = lerp(MO[p], T[p], a);
@@ -1185,8 +1214,8 @@ function frame(now) {
   playerStep(dt); scrFrame(dt); spkFrame(dt, now);
   if (extCat()) { try { RoomCat.step(dt, now); } catch (e) {} } else catStep(dt, now);
   if (insOpen) insFrame(dt, now);
-  clockStep(); fairyStep(now); fpsStep(now); mqStep();
-  FR.dt = dt; FR.now = now; FR.bass = bass; FR.level = level; FR.beat = beat; FR.playing = isPlaying(); FR.kind = state.kind; FR.cat = CAT;
+  clockStep(); fairyStep(now); fpsStep(now); mqStep(); vuStep();
+  FR.dt = dt; FR.now = now; FR.bass = bass; FR.level = level; FR.beat = beat; FR.bands = BANDS; FR.low = LMH.low; FR.mid = LMH.mid; FR.high = LMH.high; FR.hiHit = LMH.hiHit; FR.playing = isPlaying(); FR.kind = state.kind; FR.cat = CAT;
   emit('room-frame', FR);
   raf = requestAnimationFrame(frame);
 }
@@ -2617,6 +2646,21 @@ function mqStep() {
   }
 }
 
+// индикатор уровня бумбокса — по настоящему спектру: каждый столбик своя полоса (раньше была случайная анимация)
+const VU = { els: null, pl: null, on: false };
+function vuStep() {
+  if (!elPlayer) return;
+  if (VU.pl !== elPlayer.firstElementChild || (VU.els && VU.els[0] && !VU.els[0].isConnected)) { VU.pl = elPlayer.firstElementChild; VU.els = [...elPlayer.querySelectorAll('.bb-vu i')]; }
+  const n = VU.els ? VU.els.length : 0; if (!n) return;
+  const playing = isPlaying();
+  if (!playing && !VU.on) return;
+  VU.on = playing;
+  for (let i = 0; i < n; i++) {
+    const v = playing ? BANDS[Math.min(7, Math.floor(i * 8 / n))] : 0;
+    VU.els[i].style.transform = `scaleY(${(.12 + v * .88).toFixed(2)})`;
+  }
+}
+
 /* ================= WebGL-слой (бета, по флагу): three.js + room3d.js ================= */
 // localStorage room3d: '1' — включено, '0' — выключено. Нет WebGL — тихо остаёмся на CSS.
 const R3D = { state: 'off', tried: false };
@@ -2630,7 +2674,10 @@ function r3dCore() {
     wallTex, woodTex: woodGrain, winCanvas: () => (state.window ? elWin : null), wxDrawn: () => WX.drawn,
     light: () => { const fx = { day: 0, evening: .38, night: .66 }[state.light]; return { dark: fx === undefined ? MO.dark : fx, pulse: lowfx() ? (isPlaying() ? .4 : 0) : pulse, led: MO.led, lampOn: state.lamp !== false }; },
     shelfDrop: i => !!(elShelves[i] && elShelves[i].classList.contains('drop')),
-    shelfLayout, rec, covUrl, fmtOf
+    shelfLayout, rec, covUrl, fmtOf, hueOf, keyHash, elShelves: () => elShelves, elHero: () => elHero,
+    coverSrc: id => id ? base() + '/cover/' + encodeURIComponent(id) : '',
+    stickerSrc: e => e.startsWith('emb:') ? { url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(embSvg(e.slice(4)).replace('class="rm-emb"', 'xmlns="http://www.w3.org/2000/svg" width="240" height="180"')) }
+      : e.startsWith('img:') ? { url: base() + e.slice(4) } : e.startsWith('alb:') ? { alb: e.slice(4) } : { text: e }
   };
 }
 function r3dLoad(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = base() + src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
@@ -2720,7 +2767,7 @@ window.Room = {
   ctx: () => roomCtx(),
   rec: k => rec(k), placeAlbum: k => placeAlbum(k), dropAlbum: (id, k) => extDrop(id, k, 'shelf'),
   state: () => state,
-  audio: () => ({ bass, level, beat, playing: isPlaying(), an }),
+  audio: () => ({ bass, level, beat, playing: isPlaying(), an, bands: BANDS, low: LMH.low, mid: LMH.mid, high: LMH.high, hiHit: LMH.hiHit }),
   get visible() { return visible; },
   spin: () => ({ ang: SPIN.a * Math.PI / 180, v: SPIN.v, scratching: SCR.on }),
   _scr: SCR, r3d: () => R3D.state,

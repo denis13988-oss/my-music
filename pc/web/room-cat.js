@@ -83,6 +83,7 @@ function catSvg(key, col, P, opt) {
     <radialGradient id="${id('eg')}" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="${tint(k.eye, .45)}"/><stop offset=".65" stop-color="${k.eye}"/><stop offset="1" stop-color="${shade(k.eye, .62)}"/></radialGradient>
     <clipPath id="${id('bc')}"><path d="${BODY}"/></clipPath>
     <clipPath id="${id('hc')}"><path d="${HEAD}"/></clipPath>
+    <radialGradient id="${id('er')}" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#ffb199"/><stop offset=".55" stop-color="#e3121c"/><stop offset="1" stop-color="#6e0008"/></radialGradient>
     <clipPath id="${id('ec')}"><ellipse cx="0" cy="0" rx="6.2" ry="6.8"/></clipPath>`;
   if (pat === 'point') defs += `
     <linearGradient id="${id('lg')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k.c}"/><stop offset=".55" stop-color="${shade(k.c, .8)}"/><stop offset="1" stop-color="${k.d}"/></linearGradient>
@@ -110,8 +111,8 @@ function catSvg(key, col, P, opt) {
   else if (pat === 'tux') headPat = `<path d="M112 46 C108 54 104 60 100 64 C100 72 106 80 112 80 C118 80 124 72 124 64 C120 60 116 54 112 46 Z" fill="${k.b}"/>`;
   else if (pat === 'point') headPat = `<circle cx="112" cy="65" r="22" fill="url(#${id('mask')})"/>`;
 
-  const eye = (x, cls, lid) => `<g class="rc-eye ${cls}" transform="translate(${x} 56)">
-      <ellipse rx="6.2" ry="6.8" fill="url(#${id('eg')})"/>
+  const eye = (x, cls, lid, red) => `<g class="rc-eye ${cls}" transform="translate(${x} 56)">
+      ${red ? '<ellipse rx="9" ry="9.6" fill="#ff2626" opacity=".28"/>' : ''}<ellipse rx="6.2" ry="6.8" fill="url(#${id(red ? 'er' : 'eg')})"/>
       <g clip-path="url(#${id('ec')})"><g class="rc-pup"><ellipse class="rc-pupe" rx="2.3" ry="5.6" fill="#0d0b10"/></g>
         <circle cx="-2.2" cy="-2.8" r="1.7" fill="#fff"/><circle cx="2" cy="2.4" r=".8" fill="#fff" opacity=".8"/>
         <rect class="rc-lid" x="-8" y="-8" width="16" height="0" fill="${lid}" stroke="${OL}" stroke-width="1.6"/></g>
@@ -136,6 +137,7 @@ function catSvg(key, col, P, opt) {
       <ellipse cx="106.5" cy="67.5" rx="7" ry="5.4" fill="${pat === 'point' ? shade(k.d, 1.2) : k.b}"/><ellipse cx="117.5" cy="67.5" rx="7" ry="5.4" fill="${pat === 'point' ? shade(k.d, 1.2) : k.b}"/>
       <ellipse cx="112" cy="74" rx="5.5" ry="3" fill="${pat === 'point' ? shade(k.d, 1.15) : k.b}"/>
       <g class="rc-eo">${eye(101.5, 'rc-el', lidL)}${eye(122.5, 'rc-er', lidR)}</g>
+      <g class="rc-eor" style="display:none">${eye(101.5, 'rc-el', lidL, 1)}${eye(122.5, 'rc-er', lidR, 1)}</g>
       <g class="rc-ec" style="display:none"><path d="M95.5 57 Q101.5 62 107.5 57 M116.5 57 Q122.5 62 128.5 57" fill="none" stroke="${OL}" stroke-width="2.4" stroke-linecap="round"/>
         <path d="M95 56.5 l-2 -1.5 M129 56.5 l2 -1.5" stroke="${OL}" stroke-width="1.5" stroke-linecap="round"/></g>
       <g class="rc-eh" style="display:none"><path d="M95.5 58.5 Q101.5 51.5 107.5 58.5 M116.5 58.5 Q122.5 51.5 128.5 58.5" fill="none" stroke="${OL}" stroke-width="2.6" stroke-linecap="round"/>
@@ -151,9 +153,15 @@ function catSvg(key, col, P, opt) {
     return `<svg class="rc-mini" viewBox="76 14 72 72" width="44" height="44">${defs}${head}</svg>`;
   }
 
-  const leg = (cls, x0, x1, fill, paw, far) => `<g class="${cls}"><path d="M${x0} 89 L${x0 + .5} 116 Q${x0 + .5} 122 ${(x0 + x1) / 2} 122 Q${x1 + 1} 122 ${x1 + 1} 117 L${x1} 89 Z" fill="${far ? shade(k.c, .78) : fill}" ${SL}/>
-      <ellipse cx="${(x0 + x1) / 2 + .8}" cy="119.2" rx="${(x1 - x0) / 2 + 1.6}" ry="3.6" fill="${far ? shade(pawC, .82) : paw}" stroke="${OL}" stroke-width="2"/>
-      ${far ? '' : `<path d="M${(x0 + x1) / 2 - 2} 118 v3 M${(x0 + x1) / 2 + 2} 118 v3" stroke="${OL}" stroke-width="1.1" opacity=".6"/>`}</g>`;
+  const leg = (cls, x0, x1, fill, paw, far) => {
+    const m = (x0 + x1) / 2, f = far ? shade(k.c, .8) : fill, pw = far ? shade(pawC, .84) : paw;
+    return `<g class="${cls}">
+      <path d="M${x0 - 1.5} 86 C${x0 - 2.5} 97 ${x0 + .5} 105 ${x0 + 1.5} 114.5 L${x1 - .8} 114.5 C${x1 - .3} 105 ${x1 + 1.5} 97 ${x1 + 1.2} 86 Z" fill="${f}"/>
+      <path d="M${x0 - 1.5} 88 C${x0 - 2.5} 97 ${x0 + .5} 105 ${x0 + 1.5} 114.5 M${x1 + 1.2} 88 C${x1 + 1.5} 97 ${x1 - .3} 105 ${x1 - .8} 114.5" fill="none" stroke="${OL}" stroke-width="2.2" stroke-linecap="round"/>
+      ${far ? '' : `<path d="M${x1 - 1.2} 92 C${x1 - .8} 100 ${x1 - 2} 106 ${x1 - 2.4} 112" fill="none" stroke="${k.hi}" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>`}
+      <path d="M${x0 + .5} 114 C${x0 - 2.5} 117 ${x0 - 1.5} 122.3 ${m - 1} 122.3 L${m + 3} 122.3 C${x1 + 4.5} 122.3 ${x1 + 4} 116.5 ${x1 - .5} 114 Z" fill="${pw}" stroke="${OL}" stroke-width="2" stroke-linejoin="round"/>
+      ${far ? '' : `<path d="M${m - 1.2} 119.2 v3 M${m + 2.6} 119.2 v3" stroke="${OL}" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>`}</g>`;
+  };
 
   return `<svg class="rc-svg" width="140" height="112" viewBox="0 0 ${VB_W} ${VB_H}">${defs}
     <ellipse class="rc-shadow" cx="78" cy="${GROUND + 1}" rx="46" ry="4.5" fill="#000" opacity=".22"/>
@@ -164,17 +172,33 @@ function catSvg(key, col, P, opt) {
         <path d="${BODY}" fill="url(#${id('bg')})"/>
         <g clip-path="url(#${id('bc')})">${bodyPat}${furTicks}<ellipse cx="78" cy="117" rx="34" ry="7" fill="${pat === 'tux' ? k.b : k.b}" opacity="${pat === 'solid' && lum(k.c) < .3 ? .25 : .55}"/></g>
         <path d="${BODY}" fill="none" ${SL}/>
-        <ellipse cx="52" cy="101" rx="17" ry="15.5" fill="${pat === 'point' ? shade(k.c, .86) : k.c}" ${SL}/>
-        ${pat === 'calico' ? `<path d="M40 94 C44 87 54 86 60 90 C62 97 56 104 48 104 C42 103 39 99 40 94 Z" fill="${k.p1}"/>` : ''}
-        ${pat === 'tabby' ? `<path d="M41 96 Q50 89 58 96 M44 104 Q51 99 58 104" fill="none" stroke="${k.d}" stroke-width="3.4" stroke-linecap="round" opacity=".8"/>` : ''}
-        <ellipse cx="60" cy="119.5" rx="11" ry="3.8" fill="${pawC}" stroke="${OL}" stroke-width="2"/>
+        <path d="M37 106 C34 93 44 85 56 87 C67 89 71 100 67 110 C64 116 58 118.5 50 118.5 C42 118.5 38 113 37 106 Z" fill="${pat === 'point' ? shade(k.c, .88) : k.c}"/>
+        <path d="M51 87.5 C62 87 70 96 68.5 106 C67.5 112 63 116.5 57 118" fill="none" stroke="${OL}" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M47 91 C55 89 62 93 64 100" fill="none" stroke="${k.hi}" stroke-width="1.8" stroke-linecap="round" opacity=".5"/>
+        ${pat === 'calico' ? `<path d="M39 96 C42 88 52 86 59 89 C63 96 58 104 49 105 C43 105 39 101 39 96 Z" fill="${k.p1}"/>` : ''}
+        ${pat === 'tabby' ? `<path d="M42 95 Q51 89 60 95 M42 103 Q51 98 62 104 M46 111 Q53 107 61 111" fill="none" stroke="${k.d}" stroke-width="3" stroke-linecap="round" opacity=".75"/>` : ''}
+        <path d="M48 117 C46 121 50 122.4 56 122.4 L68 122.4 C73 122.4 73.5 118 69 116.5 C63 115.5 54 115.5 48 117 Z" fill="${pawC}" stroke="${OL}" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M65 119.5 v2.6 M68.4 119.3 v2.6" stroke="${OL}" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>
         <path d="M99 79 C106 81 111 87 110.5 95 L107 92.5 L107.5 97.5 L103.5 94.5 L102.5 99 L99.5 94 C99 89 98.5 84 99 79 Z" fill="${pat === 'tux' ? k.b : pat === 'point' ? tint(k.c, .3) : pat === 'calico' ? k.b : tint(k.b, .15)}" opacity="${pat === 'solid' && lum(k.c) < .3 ? .35 : .95}"/>
       </g>
       ${leg('rc-lf', 100, 111, legC, pawC, false)}
       ${tail('rc-tailf')}
+      <g class="rc-bong" style="display:none"><g transform="translate(126 122) scale(1.12) translate(-123 -122)">
+        <path d="M114.5 106 C108.5 111 109 121.6 123 121.6 C137 121.6 137.5 111 131.5 106 L127 102.5 L119 102.5 Z" fill="#bfe9ff" fill-opacity=".55"/>
+        <path d="M112.2 112 C110.5 118 113 121 123 121 C133 121 135.5 118 133.8 112 Z" fill="#53c7a2" opacity=".55"/>
+        <path d="M114.5 106 C108.5 111 109 121.6 123 121.6 C137 121.6 137.5 111 131.5 106 L127 102.5 L119 102.5 Z" fill="none" stroke="${OL}" stroke-width="1.9" stroke-linejoin="round"/>
+        <path d="M119 103 L116.2 80.5 L122.6 80.5 L127 103" fill="#bfe9ff" fill-opacity=".5" stroke="${OL}" stroke-width="1.9" stroke-linejoin="round"/>
+        <ellipse cx="119.4" cy="80.5" rx="3.6" ry="1.4" fill="#e8f7ff" stroke="${OL}" stroke-width="1.5"/>
+        <path d="M117.5 84 L119.6 100" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".7"/>
+        <path d="M128.5 113 L135 105.5" stroke="${OL}" stroke-width="4.2" stroke-linecap="round"/><path d="M128.5 113 L135 105.5" stroke="#bfe9ff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M132.2 103.2 L139.6 103.2 L137.2 107.6 L134.6 107.6 Z" fill="#7a8a96" stroke="${OL}" stroke-width="1.5" stroke-linejoin="round"/>
+        <ellipse class="rc-ember" cx="135.9" cy="103" rx="2.6" ry="1.1" fill="#ff6a2a"/>
+        <circle class="rc-bub" cx="120" cy="118" r="1.3" fill="#fff" opacity=".8"/><circle class="rc-bub" cx="125" cy="117" r="1" fill="#fff" opacity=".8"/><circle class="rc-bub" cx="128" cy="118.5" r="1.1" fill="#fff" opacity=".8"/>
+      </g></g>
       ${head}
       <g class="rc-phl" style="display:none">${PHM.replace('rc-phled', 'rc-phled2')}</g>
     </g>
+    <g class="rc-smk">${[0, 1, 2, 3, 4, 5, 6].map(() => '<circle r="0" fill="#f1eef6" stroke="#cfc9d8" stroke-width=".8" opacity="0"/>').join('')}</g>
     <g class="rc-zz"><text x="128" y="20" font-family="Comic Sans MS,Segoe Print,cursive" font-weight="700" font-size="15" fill="#cfd8ff">z</text><text x="138" y="8" font-family="Comic Sans MS,Segoe Print,cursive" font-weight="700" font-size="11" fill="#cfd8ff">z</text></g>
   </svg>`;
 }
@@ -298,6 +322,16 @@ function poseTargets(dt) {
       T.lf = lerp(-48 * down, -150, up) * back; T.lt = lerp(1.08, .95, up);
       T.hy = 5 * down * (1 - up) - 1; T.hr = 10 * down * (1 - up) - 6 * up; T.hx = 3 * down * (1 - up); C.rate = 14; break;
     }
+    case 'bong': { // достал мини-бонг → затяжка → задержал → выдохнул → спрятал
+      const a = C.at, reach = ease(clamp(a / .6, 0, 1)) * (1 - ease(clamp((a - 5.2) / .6, 0, 1)));
+      const lean = ease(clamp((a - .5) / .5, 0, 1)) * (1 - ease(clamp((a - 2.6) / .4, 0, 1)));
+      const up = ease(clamp((a - 2.6) / .4, 0, 1)) * (1 - ease(clamp((a - 5) / .6, 0, 1)));
+      T.lf = -40 * reach; T.lt = 1 - .18 * reach;
+      T.hx = 4 * lean; T.hy = 5 * lean - 2 * up; T.hr = 12 * lean - 13 * up;
+      T.eo = lerp(1, .34, Math.max(lean, up)); T.pu = .7; T.e1 = 5 * lean; T.e2 = -5 * lean;
+      T.mo = a > 3.2 && a < 5 ? .42 * bump((a - 3.2) / 1.8, 0, 1) + .12 : 0;
+      T.tw = .05; T.tf = 1.2; C.rate = 10; break;
+    }
     case 'jump': break;
   }
   // нос в такт музыке (кроме сна)
@@ -369,12 +403,12 @@ function draw() {
   for (const p of tps.a) sa(p, 'd', tp.d);
   if (tps.tip) sa(tps.tip, 'd', tp.tip);
   // глаза
-  const ey = C.eyes;
-  if (ey !== q.eyesShown) { q.eyesShown = ey; sd(q.eo, ey === 'o' ? '' : 'none'); sd(q.ec, ey === 'c' ? '' : 'none'); sd(q.eh, ey === 'h' ? '' : 'none'); }
+  const ey = C.eyes, red = redEyes(), eyk = ey + (red ? 'r' : '');
+  if (eyk !== q.eyesShown) { q.eyesShown = eyk; sd(q.eo, ey === 'o' && !red ? '' : 'none'); sd(q.eor, ey === 'o' && red ? '' : 'none'); sd(q.ec, ey === 'c' ? '' : 'none'); sd(q.eh, ey === 'h' ? '' : 'none'); }
   if (ey === 'o') {
     let open = P.eo; if (C.blink < .14) open = Math.min(open, Math.abs(C.blink - .07) / .07);
     const h = fx((1 - clamp(open, 0, 1)) * 14.5);
-    sa(q.lids[0], 'height', h); sa(q.lids[1], 'height', h);
+    for (const l of q.lids) sa(l, 'height', h);
     const lx = fx(C.look[0]), ly = fx(C.look[1]);
     for (const p of q.pups) sa(p, 'transform', `translate(${lx} ${ly}) scale(${fx(clamp(P.pu, .45, 2.3))} 1)`);
   }
@@ -393,6 +427,14 @@ function draw() {
     sa(q.phl, 'transform', `translate(${fx(tx)} ${fx(ty)}) rotate(${fx(r)} 112 45) translate(112 45) scale(${fx(s)}) translate(-112 -45)`);
   }
   sd(q.zz, C.act === 'sleep' && !lowfx() ? '' : 'none');
+  const bg = bongView();
+  sd(q.bong, bg.vis ? '' : 'none');
+  if (bg.vis) {
+    sa(q.bong, 'transform', `translate(0 ${fx(bg.dy)})`); sa(q.bong, 'opacity', fx(bg.al));
+    sa(q.ember, 'opacity', fx(bg.ember)); for (let i = 0; i < q.bubs.length; i++) sa(q.bubs[i], 'cy', fx(bg.bub[i]));
+  }
+  const sm = smokeView();
+  for (let i = 0; i < q.smk.length; i++) { const p = sm[i]; sa(q.smk[i], 'opacity', p ? fx(p.o) : 0); if (p) { sa(q.smk[i], 'cx', fx(p.x)); sa(q.smk[i], 'cy', fx(p.y)); sa(q.smk[i], 'r', fx(p.r)); } }
   sa(q.shadow, 'rx', fx(C.jump && C.jump.t > C.jump.c && C.jump.t < 1 ? 30 : C.act === 'sleep' ? 52 : 46));
 }
 function place() {
@@ -500,7 +542,7 @@ function decide(now) {
   const ext = extSpots();
   if (C.wantToy && C.toy) { C.wantToy = 0; return chaseToy(); }
   if (playing) {
-    if (C.spot !== 'player' && r < .3) return goTo('player', kind === 'vinyl' ? 'listen' : 'listen');
+    if (C.spot !== 'player' && r < .3 && now > (C.offPl || 0) && kind !== 'vinyl') return goTo('player', kind === 'vinyl' ? 'listen' : 'listen');
     if (C.spot === 'player' && r < .45) return goTo('home', 'listen');
     if (r < .52) return setAct('groom', 5);
     if (r < .58) return setAct('stretch', 3.2);
@@ -540,6 +582,7 @@ function step(dt, now) {
   if (!C.el || C.el.hidden || !C.host) return;
   const H = C.host;
   C.t += dt; C.at += dt;
+  smokeStep(dt);
   const playing = !!H.playing();
   C.quiet = playing ? 0 : C.quiet + dt;
   toyStep(dt);
@@ -547,7 +590,7 @@ function step(dt, now) {
 
   // наушники: в тишине лежат рядом с котом; заиграла музыка — надевает лапой, стихла — снимает и кладёт рядом
   const wantPh = playing ? 1 : 0;
-  if (wantPh !== C.phT && !C.jump && C.act !== 'phones' && C.act !== 'wake') {
+  if (wantPh !== C.phT && !C.jump && C.act !== 'phones' && C.act !== 'wake' && C.act !== 'bong') {
     C.phFrom = C.ph; C.phT = wantPh;
     if (C.act === 'sleep') { if (wantPh) { setAct('wake', .7); C.after = { act: 'phones', d: .9 }; } else C.ph = 0; }
     else { setAct('phones', .9); C.after = wantPh ? 'listen' : 'sit'; C.until = now + rnd(5000, 9000); }
@@ -555,6 +598,11 @@ function step(dt, now) {
   if (C.act === 'phones') { const k = clamp(C.at / .9, 0, 1), m = ease(clamp((C.phT ? k - .3 : .7 - k) / .45, 0, 1)); C.ph = C.phT ? m : m; }
   else if (C.act !== 'wake') C.ph = C.phT;
 
+  // на крутящуюся пластинку не садится; если пластинка запустилась под ним — спрыгивает
+  if (C.spot === 'player' && !C.jump && C.act !== 'bong' && (H.kind ? H.kind() : '') === 'vinyl') {
+    let spin = playing; try { const rd = H.ride && H.ride(); if (rd && rd.spinning) spin = true; } catch (e) {}
+    if (spin) { C.offPl = now + 30000; C.after = null; goTo('home', { act: playing ? 'listen' : 'sit', hold: rnd(6000, 9000) }) || goTo('shelf', 'sit'); }
+  }
   // кивает в такт
   if (playing && H.beat()) C.nod = 1;
   C.nod = Math.max(0, C.nod - dt * 5);
@@ -690,9 +738,9 @@ function svgTex(src) {
 }
 const PARTS = [ // имя, селектор, что спрятать внутри
   ['shadow', '.rc-shadow'], ['lf2', '.rc-lf2'], ['body', '.rc-body'], ['lf', '.rc-lf'],
-  ['head', '.rc-head', ['.rc-earl', '.rc-earr', '.rc-eo', '.rc-ec', '.rc-eh', '.rc-mo', '.rc-ph']],
-  ['earl', '.rc-earl'], ['earr', '.rc-earr'], ['eo', '.rc-eo'], ['ec', '.rc-ec'], ['eh', '.rc-eh'], ['mo', '.rc-mo'],
-  ['ph', '.rc-ph'], ['zz', '.rc-zz']
+  ['head', '.rc-head', ['.rc-earl', '.rc-earr', '.rc-eo', '.rc-eor', '.rc-ec', '.rc-eh', '.rc-mo', '.rc-ph']],
+  ['earl', '.rc-earl'], ['earr', '.rc-earr'], ['eo', '.rc-eo'], ['eor', '.rc-eor'], ['ec', '.rc-ec'], ['eh', '.rc-eh'], ['mo', '.rc-mo'],
+  ['ph', '.rc-ph'], ['zz', '.rc-zz'], ['bong', '.rc-bong']
 ];
 function dispose3() {
   if (G3.W) { try { Room3D.remove(G3.W); } catch (e) {} }
@@ -748,11 +796,15 @@ function build3d() {
     n.earl = pv(n.head, 100 - 106, 44 - 78, meshes.earl, 1.6); n.earl.children[0].position.set(80 - 100, 64 - 44, 1.6);
     n.earr = pv(n.head, 124 - 106, 43 - 78, meshes.earr, 1.6); n.earr.children[0].position.set(80 - 124, 64 - 43, 1.6);
     const hm = (m, z) => { if (!m) return null; m.position.set(80 - 106, 64 - 78, z); n.head.add(m); return m; };
-    n.headM = hm(meshes.head, 2); n.eo = hm(meshes.eo, 2.4); n.ec = hm(meshes.ec, 2.4); n.eh = hm(meshes.eh, 2.4); n.ph = hm(meshes.ph, 3.2);
+    n.headM = hm(meshes.head, 2); n.eo = hm(meshes.eo, 2.4); n.eor = hm(meshes.eor, 2.4); n.ec = hm(meshes.ec, 2.4); n.eh = hm(meshes.eh, 2.4); n.ph = hm(meshes.ph, 3.2);
     n.mo = pv(n.head, 112 - 106, 70.5 - 78, null); if (meshes.mo) { meshes.mo.position.set(80 - 112, 64 - 70.5, 2.8); n.mo.add(meshes.mo); }
     n.phl = pv(I, 112, 45, meshes.ph ? meshes.ph.clone() : null, 3.6);
     if (n.phl.children[0]) n.phl.children[0].position.set(80 - 112, 64 - 45, 3.6);
     n.zz = pv(S, 0, 0, meshes.zz, 4);
+    if (meshes.bong) { meshes.bong.renderOrder = 13.5; n.bong = pv(I, 0, 0, meshes.bong, 1.6); n.bong.visible = false; }
+    n.smk = [];
+    const sg = G3.sgeo || (G3.sgeo = new T.CircleGeometry(1, 16));
+    for (let i = 0; i < 7; i++) { const m = Room3D.mat({ color: 0xe6e2ec, transparent: true, opacity: 0, depthWrite: false }); mats.push(m); const me = new T.Mesh(sg, m); me.renderOrder = 60; me.visible = false; S.add(me); n.smk.push(me); }
     W.renderOrder = 10;
     Room3D.add(W, { pick: { down: e => onDown(e), click: () => poke() } });
     G3.W = W; G3.S = S; G3.n = n; G3.mats = mats; G3.texs = texs; G3.key = k3; G3.building = ''; G3.ready = true;
@@ -825,7 +877,7 @@ function draw3d() {
   tl.o.instanceMatrix.needsUpdate = true; tl.f.instanceMatrix.needsUpdate = true;
   // глаза и рот
   let ey = C.eyes; if (ey === 'o' && (C.blink < .14 || P.eo < .4)) ey = 'c';
-  if (n.eo) n.eo.visible = ey === 'o'; if (n.ec) n.ec.visible = ey === 'c'; if (n.eh) n.eh.visible = ey === 'h';
+  const red3 = redEyes(); if (n.eo) n.eo.visible = ey === 'o' && !(red3 && n.eor); if (n.eor) n.eor.visible = ey === 'o' && red3; if (n.ec) n.ec.visible = ey === 'c'; if (n.eh) n.eh.visible = ey === 'h';
   const mo = P.mo > .04; n.mo.visible = mo; if (mo) n.mo.scale.set((3 + 1.6 * P.mo) / 4.2, (1.2 + 5 * P.mo) / 4, 1);
   // наушники: на голове или лежат на полу
   const ph = clamp(C.ph, 0, 1), onHead = ph > .995;
@@ -834,6 +886,8 @@ function draw3d() {
     const e = ease(ph), tx = lerp(-32, P.hx, e), ty = lerp(64.5, P.hy + by * .8, e) - Math.sin(Math.PI * ph) * 16, s = lerp(.6, 1, e);
     n.phl.position.set(112 + tx, 45 + ty, 0); n.phl.rotation.z = lerp(-6, P.hr, e) * RAD; n.phl.scale.set(s, s, 1);
   }
+  if (n.bong) { const bg = bongView(); n.bong.visible = bg.vis; if (bg.vis) { n.bong.position.y = bg.dy; n.bong.children[0].material.opacity = bg.al; } }
+  if (n.smk) { const sm = smokeView(); for (let i = 0; i < n.smk.length; i++) { const me = n.smk[i], p = sm[i]; me.visible = !!p; if (p) { me.position.set(p.x, p.y, 5 + i * .01); me.scale.set(p.r, p.r, 1); me.material.opacity = p.o; } } }
   n.zz.visible = C.act === 'sleep' && !lowfx(); if (n.zz.visible) n.zz.position.y = -Math.abs(Math.sin(C.t * 1.2)) * 6;
   if (n.shadow) n.shadow.scale.x = C.jump && C.jump.t > C.jump.c && C.jump.t < 1 ? .65 : C.act === 'sleep' ? 1.13 : 1;
 }
@@ -847,6 +901,75 @@ window.addEventListener('pointermove', e => {
   const last = C.ptr; C.ptr = pet3P || last; onMove(e); pet3P = { x: e.clientX, y: e.clientY, t: now };
 }, { passive: true });
 window.addEventListener('room3d-ready', () => { build3d(); });
+// эффект «бонга» у фигурок: красные глаза на dur мс (даже если конец не придёт)
+var redUntil = 0;
+const SMOKE = [];
+function bongView() {
+  if (C.act !== 'bong') return { vis: false };
+  const a = C.at, al = clamp(a / .45, 0, 1) * (1 - clamp((a - 5.35) / .45, 0, 1));
+  const inh = a > .9 && a < 2.7, ph = C.t * 9;
+  return { vis: al > .01, al, dy: (1 - ease(al)) * 16, ember: inh ? .75 + .25 * Math.sin(C.t * 17) : .35,
+    bub: [0, 1, 2].map(i => inh ? 120 - ((ph + i * 1.7) % 5) * 1.6 : 118 + i * .5) };
+}
+function mouthAt() { // мордочка в координатах svg
+  const P = C.P, r = P.hr * Math.PI / 180, ox = 6, oy = -4;
+  return [106 + P.hx + ox * Math.cos(r) - oy * Math.sin(r), 78 + P.hy + P.by * .8 + ox * Math.sin(r) + oy * Math.cos(r)];
+}
+function smokeStep(dt) {
+  if (C.act === 'bong' && C.at > 3.2 && C.at < 4.9 && !lowfx()) {
+    C.smkT = (C.smkT || 0) - dt;
+    if (C.smkT <= 0 && SMOKE.length < 7) { C.smkT = .2; const m = mouthAt(); SMOKE.push({ x: m[0] + 3, y: m[1] + 1, vx: rnd(10, 18), vy: rnd(-16, -9), t: 0, L: rnd(1.6, 2.2) }); }
+  }
+  for (let i = SMOKE.length - 1; i >= 0; i--) {
+    const p = SMOKE[i]; p.t += dt; if (p.t > p.L) { SMOKE.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .985; p.vy -= dt * 4;
+  }
+}
+function smokeView() {
+  return SMOKE.map(p => { const k = p.t / p.L; return { x: p.x, y: p.y, r: 3.5 + 12 * k, o: .9 * (1 - k * k) * Math.min(1, p.t * 6) }; });
+}
+function bongStart() {
+  if (!C.el || C.el.hidden || !C.host) return;
+  if (C.jump || C.act === 'phones') { setTimeout(bongStart, 700); return; }
+  C.after = C.host.playing() ? 'listen' : 'sit';
+  setAct('bong', 6); C.until = performance.now() + 6000 + rnd(4000, 7000); C.pet = 0;
+}
+// трогают плеер/бумбокс, пока кот на нём — соскакивает и какое-то время туда не лезет
+function inPlayer3d(e) {
+  try {
+    const P = C.host.player && C.host.player(); if (!P || !P.w) return false;
+    const v = document.querySelector('#room .rm-view'); if (!v) return false;
+    const r = v.getBoundingClientRect(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const dx of [0, P.w]) for (const dy of [0, P.h]) for (const dz of [0, P.d]) {
+      const q = Room3D.project(P.x + dx, P.y + dy, P.z + dz); if (!q) return false;
+      x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]);
+    }
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+  } catch (err) { return false; }
+}
+function plTouched(e) {
+  if (!C.host || !C.el || C.el.hidden) return;
+  const onPl = C.spot === 'player' || (C.jump && C.jump.spot === 'player');
+  if (!onPl) return;
+  const t = e.target;
+  if (t && t.closest && t.closest('.rm-cat, .rc-toy')) return; // это сам кот
+  const hit = (t && t.closest && t.closest('#room .rm-pl')) || (r3on() && t && t.closest && t.closest('#room') && !t.closest('.rm-pan, .rm-bar, button, input') && inPlayer3d(e));
+  if (!hit) return;
+  const now = performance.now();
+  C.offPl = now + rnd(25000, 40000);
+  C.pet = 0; C.after = null;
+  if (C.jump) { C.jump.spot = 'home'; C.jump.to = spotPos('home') || C.jump.to; C.jump.after = { act: 'sit', hold: rnd(6000, 9000) }; return; }
+  C.until = now + 99999;
+  goTo('home', { act: 'sit', hold: rnd(6000, 9000) }, { hop: 0 }) || goTo('shelf', { act: 'sit', hold: rnd(6000, 9000) });
+}
+window.addEventListener('pointerdown', plTouched, true);
+function redEyes() { return redUntil > 0 && performance.now() < redUntil; }
+window.addEventListener('room-bong', e => {
+  const d = (e && e.detail) || {};
+  if (d.on !== false) { const ms = +d.dur > 0 ? Math.min(+d.dur, 120000) : 30000; if (!redEyes() || C.act !== 'bong') bongStart(); redUntil = performance.now() + ms; }
+  else redUntil = 0;
+});
 window.addEventListener('room3d-off', () => { dispose3(); if (G3.toy) { G3.toy = null; G3.toyKey = ''; } hideDom(false); });
 
 /* ================= мышь: клик и поглаживание ================= */
@@ -917,8 +1040,8 @@ function render() {
   C.svg = C.el.querySelector('.rc-in');
   const Q = C.q = {
     root: q('.rc-root'), body: q('.rc-body'), lf: q('.rc-lf'), lf2: q('.rc-lf2'), head: q('.rc-head'), earl: q('.rc-earl'), earr: q('.rc-earr'),
-    tailb: q('.rc-tailb'), tailf: q('.rc-tailf'), eo: q('.rc-eo'), ec: q('.rc-ec'), eh: q('.rc-eh'), mo: q('.rc-mo'), moe: q('.rc-moe'), tongue: q('.rc-tongue'),
-    mouth: q('.rc-mouth'), ph: q('.rc-ph'), phl: q('.rc-phl'), phled: q('.rc-phled'), zz: q('.rc-zz'), shadow: q('.rc-shadow'),
+    tailb: q('.rc-tailb'), tailf: q('.rc-tailf'), eo: q('.rc-eo'), eor: q('.rc-eor'), ec: q('.rc-ec'), eh: q('.rc-eh'), mo: q('.rc-mo'), moe: q('.rc-moe'), tongue: q('.rc-tongue'),
+    mouth: q('.rc-mouth'), ph: q('.rc-ph'), phl: q('.rc-phl'), phled: q('.rc-phled'), zz: q('.rc-zz'), bong: q('.rc-bong'), ember: q('.rc-ember'), bubs: [...C.el.querySelectorAll('.rc-bub')], smk: [...C.el.querySelectorAll('.rc-smk circle')], shadow: q('.rc-shadow'),
     lids: [...C.el.querySelectorAll('.rc-lid')], pups: [...C.el.querySelectorAll('.rc-pup')], eyesShown: ''
   };
   const tparts = g => ({ a: [...g.querySelectorAll('.rc-t0,.rc-t1,.rc-t2')], tip: g.querySelector('.rc-t3') });

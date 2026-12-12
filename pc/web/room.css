@@ -576,8 +576,8 @@ html.lowfx #room .fairy .bl, html.lowfx #room .leaves svg, html.lowfx #room .win
 /* WebGL-слой: canvas под CSS-сценой, тяжёлые плоскости CSS прячет */
 .rm-gl { position:absolute; inset:0; width:100%; height:100%; display:block; }
 #room.r3d .rm-view { background:transparent; }
-#room.r3d .rm-wall, #room.r3d .rm-floor, #room.r3d .sh-shadow, #room.r3d .rm-shelf > .bx, #room.r3d .rm-shelf > .brk,
-#room.r3d .rm-cab > .bx, #room.r3d .rm-clock, #room.r3d .rm-win > canvas, #room.r3d .rm-win > .win-glass, #room.r3d .rm-win > .wf, #room.r3d .rm-win > .sill { display:none; }
+#room.r3d .rm-wall, #room.r3d .rm-floor, #room.r3d .sh-shadow, #room.r3d .rm-shelf > .brk,
+#room.r3d .rm-clock, #room.r3d .rm-win > canvas, #room.r3d .rm-win > .win-glass, #room.r3d .rm-win > .wf, #room.r3d .rm-win > .sill { display:none; }
 /* пока открыт уголок, анимации основного экрана под ним стоят: они пересчитывали стили всей страницы каждый кадр */
 body.rm-on #app *, body.rm-on #app *::before, body.rm-on #app *::after, body.rm-on #np, body.rm-on #np * { animation-play-state:paused !important; }
 .rm-fx > .fx-c { position:absolute; left:0; top:0; width:100%; height:100%; will-change:auto; }
@@ -604,3 +604,11 @@ html.lowfx .pl-mq.run > b { animation:none; padding-left:0; }
 .rm-trk { position:absolute; z-index:8; transform:translate(-50%,-100%); padding:8px 14px; border-radius:20px; background:rgba(12,12,18,.85); color:#fff; font:600 14px/1.2 system-ui, sans-serif; white-space:nowrap; max-width:60%; overflow:hidden; text-overflow:ellipsis; pointer-events:none; opacity:0; }
 .rm-trk.on { animation:rmTrk 1.8s ease-out forwards; }
 @keyframes rmTrk { 0% { opacity:0; transform:translate(-50%,-80%); } 12% { opacity:1; transform:translate(-50%,-100%); } 75% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-115%); } }
+/* WebGL: альбомы и рамка супер-альбома рисуются в 3D, DOM остаётся прозрачной «мишенью» для мыши */
+#room.r3d .rm-it .f, #room.r3d .rm-hero .hero-fr .f, #room.r3d .rm-shelf > .bx > .f, #room.r3d .rm-cab > .bx > .f { background:none !important; box-shadow:none !important; border-color:transparent !important; filter:none !important; }
+#room.r3d .rm-it .f > :not(.st-surf), #room.r3d .rm-it .sl-disc, #room.r3d .rm-hero .hero-fr .f > :not(.st-surf) { visibility:hidden; }
+#room.r3d .rm-it .f::before, #room.r3d .rm-it .f::after, #room.r3d .rm-hero .hero-fr .f::before, #room.r3d .rm-hero .hero-fr .f::after { display:none; }
+#room.r3d .rm-shelf > .bx > .f > :not(.st-surf), #room.r3d .rm-cab > .bx > .f > :not(.st-surf) { visibility:hidden; }
+#room.r3d .rm-shelf > .bx > .f::before, #room.r3d .rm-shelf > .bx > .f::after, #room.r3d .rm-cab > .bx > .f::before, #room.r3d .rm-cab > .bx > .f::after { display:none; }
+/* индикатор бумбокса считает JS по спектру (vuStep) */
+.bb-vu i, .rm-pl.on .bb-vu i { height:100%; animation:none !important; transform-origin:50% 100%; transform:scaleY(.12); transition:none; }

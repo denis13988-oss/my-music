@@ -718,7 +718,7 @@ function drawerMenu(ev) {
     (list.length ? `<div class="dk-dml">${list.map(({ k, r }) => `<div class="dk-dmi" data-k="${E(k)}"><i style="background-image:${covCss(r.cov)}"></i><span><b>${E(r.name)}</b><small>${E(r.sub || '')}</small></span>
       <button data-a="play" title="${E(trR('Включить'))}">▶</button><button data-a="shelf">${E(trR('На полку'))}</button></div>`).join('')}</div>`
       : `<p>${E(trR('Ящик пуст. Перетащи сюда альбом с полки — он сохранится здесь, а не выбросится.'))}</p>`);
-  document.body.appendChild(m);
+  (document.fullscreenElement || document.body).appendChild(m);
   const r = m.getBoundingClientRect();
   m.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, ev.clientX - r.width / 2)) + 'px';
   m.style.top = Math.max(8, Math.min(innerHeight - r.height - 8, ev.clientY - r.height - 16)) + 'px';
@@ -830,7 +830,7 @@ function clockMenu(ev) {
   const m = clkMenu = document.createElement('div'); m.className = 'dk-dmenu dk-cmenu';
   m.innerHTML = `<div class="dk-dmh"><b>${E(trR('Циферблат часов'))}</b><button data-a="x" title="${E(trR('Закрыть'))}">✕</button></div>` +
     Object.entries(CLOCKS).map(([k, n]) => `<button class="dk-copt ${cfg.clock === k ? 'on' : ''}" data-c="${k}">${E(trR(n))}</button>`).join('');
-  document.body.appendChild(m);
+  (document.fullscreenElement || document.body).appendChild(m);
   const r = m.getBoundingClientRect();
   m.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, ev.clientX - r.width / 2)) + 'px';
   m.style.top = Math.max(8, Math.min(innerHeight - r.height - 8, ev.clientY + 14)) + 'px';
@@ -843,6 +843,15 @@ function closeClockMenu() { document.removeEventListener('pointerdown', clkOutsi
 function bindClock() {
   const r = root; if (!r || r._dkClk) return; r._dkClk = 1;
   r.addEventListener('contextmenu', e => { if (!e.target.closest || !e.target.closest('.rm-clock')) return; e.preventDefault(); e.stopPropagation(); clockMenu(e); }, true);
+  // обычный клик по часам тоже открывает выбор циферблата (правый клик мало кто находит); в 3D — попадание в круг часов
+  const onClock = e => {
+    if (e.target.closest && e.target.closest('.rm-clock')) return true;
+    if (!D3.on || !window.Room3D || !Room3D.project || !e.target.classList || !e.target.classList.contains('rm-gl') && !e.target.closest('.rm-view')) return false;
+    const v = r.querySelector('.rm-view'); if (!v) return false; const b = v.getBoundingClientRect(), c = Room3D.project(1606, 142, 12), q = Room3D.project(1606 + 44, 142, 12);
+    if (!c || !q) return false; return Math.hypot(e.clientX - b.left - c[0], e.clientY - b.top - c[1]) < Math.abs(q[0] - c[0]);
+  };
+  r.addEventListener('click', e => { if (e.button === 0 && !clkMenu && onClock(e)) { e.stopPropagation(); clockMenu(e); } }, true);
+  r.addEventListener('contextmenu', e => { if (D3.on && !(e.target.closest && e.target.closest('.rm-clock')) && onClock(e)) { e.preventDefault(); e.stopPropagation(); clockMenu(e); } }, true);
 }
 
 /* ---- свечение на стене и вокруг (слой .rm-fx уголка, плоский, координаты сцены +200) ---- */
@@ -1076,7 +1085,7 @@ function openFull() {
   if (full) return;
   full = document.createElement('div'); full.className = 'dk-full';
   full.innerHTML = `<canvas></canvas><div class="dk-fbar"><button data-a="prev" title="${E(trR('Другая визуализация'))}">◀</button><span></span><button data-a="next" title="${E(trR('Другая визуализация'))}">▶</button><button data-a="play" class="dk-fplay" title="${E(trR('Играть самому: ←→ бег, пробел прыжок, X огонь, Esc — выход'))}">🎮</button><button data-a="x" title="${E(trR('Закрыть'))}">✕</button></div>`;
-  document.body.appendChild(full);
+  (document.fullscreenElement || document.body).appendChild(full); // уголок в полноэкранном режиме: всё вне его не видно
   const fit = () => { if (!full) return; const c = full.querySelector('canvas'), k = lowfx() ? 1 : Math.min(2, window.devicePixelRatio || 1); c.width = innerWidth * k; c.height = innerHeight * k; };
   fit(); full._fit = fit; window.addEventListener('resize', fit);
   full.onclick = e => {
@@ -1089,6 +1098,7 @@ function openFull() {
   };
   snd('hum');
 }
+document.addEventListener('fullscreenchange', () => { if (full) (document.fullscreenElement || document.body).appendChild(full); });
 function closeFull() { if (!full) return; if (RG.play) rgPlay(false); window.removeEventListener('resize', full._fit); full.remove(); full = null; }
 document.addEventListener('keydown', e => { if (full && e.key === 'Escape' && !RG.play) { e.preventDefault(); e.stopPropagation(); closeFull(); } }, true);
 
@@ -2042,7 +2052,7 @@ let raf = 0, lastT = 0;
 // чтобы работа не собиралась в один тяжёлый кадр (особенно в момент запуска трека).
 // Если рисование стола в среднем дорогое — интервалы растягиваются сами.
 const JOBS = {
-  scr: { due: 0, run: dt => drawVis(C.scr, C.scrX, C.scr.width, C.scr.height, dt, false), ok: () => cfg.top === 'pc' && cfg.mon !== 'none' && C.scrX && !full, fps: [30, 12] },
+  scr: { due: 0, run: dt => drawVis(C.scr, C.scrX, C.scr.width, C.scr.height, dt, false), ok: () => cfg.top === 'pc' && cfg.mon !== 'none' && C.scrX && !(full && full.isConnected), fps: [30, 12] },
   aq: { due: 0, run: () => aqDraw(), ok: () => cfg.fish && C.waterX, fps: [30, 15] },
   pl: { due: 0, run: dt => plDraw(dt), ok: () => cfg.plasma && C.plasmaX, fps: [30, 15] },
   lv: { due: 0, run: dt => lvDraw(dt), ok: () => cfg.lava && C.lavaX, fps: [20, 10] },
@@ -2132,7 +2142,7 @@ function bindEl() {
     if (t.closest('.dk-plasma')) { e.stopPropagation(); PL.flash = 1; snd('zap'); return; }
     if (t.closest('.dk-lava')) { e.stopPropagation(); cfg.lavaCol = (cfg.lavaCol + 1) % LAVA.length; saveCfg(); snd('click'); refreshPan(); return; }
     if (t.closest('.dk-neon')) { e.stopPropagation(); cfg.neonV = (cfg.neonV + 1) % NEON.length; saveCfg(); snd('buzz'); swapNeon(); refreshPan(); return; }
-    if (t.closest('.dk-kb')) { e.stopPropagation(); snd('click'); return; }
+    if (t.closest('.dk-kb')) { e.stopPropagation(); kbPlay(); return; }
     if (t.closest('.dk-drawer')) { e.stopPropagation(); drawerMenu(e); return; }
     if (t.closest('.dk-mug')) { e.stopPropagation(); teaClick(); return; }
     if (t.closest('.dk-die')) { e.stopPropagation(); rollDice(true); return; }
@@ -2142,6 +2152,7 @@ function bindEl() {
   });
   // правый клик убирает предмет со стола (вернуть — в панели «Стол»); лава-лампу не убираем
   el.addEventListener('contextmenu', e => {
+    if (e.target.closest('.dk-kb')) { e.preventDefault(); e.stopPropagation(); kbPlay(); return; }
     const t = e.target, k = t.closest('.dk-plasma') ? 'plasma' : t.closest('.dk-tank') ? 'fish' : t.closest('.dk-sub') ? 'sub' : t.closest('.dk-neon') ? 'neon' : (t.closest('.dk-mon') || t.closest('.dk-lapbase') || t.closest('.dk-mbase') || t.closest('.dk-crtback')) ? 'mon' : null;
     if (!k) return;
     e.preventDefault(); e.stopPropagation();
@@ -2160,6 +2171,13 @@ function bindEl() {
     });
     pl.addEventListener('pointerleave', () => { PL.hover = null; });
   }
+}
+// клик по клавиатуре на столе — поиграть самому в игру с монитора (во весь экран)
+function kbPlay() {
+  snd('click');
+  if (cfg.top !== 'pc' || cfg.mon === 'none') return;
+  if (!GAMES[visMode()]) { cfg.vis = cfg.mon === 'crt' ? 'mmo' : 'fps'; saveCfg(); refreshPan(); }
+  openFull(); if (visMode() === 'fps') rgPlay(true);
 }
 let monT = 0;
 function monClick() {
@@ -2211,13 +2229,14 @@ function refreshPan() {
     ${cfg.on ? `<h4>${E('Что на столе')}</h4>${opt('top', TOPS)}
     ${cfg.top === 'board' ? `<h4>${E('Набор фигурок')}</h4>${opt('board', BOARDS)}` : `<h4>${E('Монитор')}</h4>${opt('mon', MONS)}`}
     ${cfg.top === 'pc' && cfg.mon !== 'none' ? `<h4>${E('Визуализация')}</h4>${opt('vis', Object.assign({ auto: 'Сама по трекам' }, VIS))}
-    <h4>${E('Мини-игра под музыку')}</h4>${opt('vis', GAMES)}<div class="pk-list"><button data-rgplay="1">🎮 <span>${E('Играть в шутер')}</span></button></div>` : ''}
+    <h4>${E('Мини-игра под музыку')}</h4>${opt('vis', GAMES)}` : ''}
     <h4>${E('Что стоит')}</h4><div class="pk-list">${tog('fish', '🐠', 'Аквариум')}${tog('plasma', '🔮', 'Плазменный шар')}${tog('lava', '🫧', 'Лава-лампа')}${tog('sub', '🔊', 'Сабвуфер')}</div>
     ${cfg.lava ? `<h4>${E('Лава-лампа')}</h4><div class="dk-lcols">${LAVA.map((c, i) => `<button data-lava="${i}" class="${cfg.lavaCol === i ? 'on' : ''}" style="--c:${c[0]};--c2:${c[1]}"></button>`).join('')}<button data-lavaon="1" class="dk-lon ${cfg.lavaOn ? 'on' : ''}">${E(cfg.lavaOn ? 'Включена' : 'Выключена')}</button></div>` : ''}
     <h4>${E('Стол')}</h4><div class="pk-list">${Object.entries(WOOD_NAME).map(([k, n]) => `<button data-set="wood" data-v="${k}" class="${cfg.wood === k ? 'on' : ''}"><i class="swt" style="background:${WOODS[k].front}"></i>${E(n)}</button>`).join('')}</div>` : ''}
     <h4>${E('Часы на стене')}</h4>${opt('clock', CLOCKS)}
     <h4>${E('Неоновая вывеска')}</h4><div class="pk-list" data-noi18n>${tog('neon', '💡', trR('На стене'))}${cfg.neon ? NEON.map(([t, c], i) => `<button data-neon="${i}" class="${cfg.neonV === i ? 'on' : ''}" style="color:${c}">${t === 'LEAF' ? '🌿' : E(t)}</button>`).join('') : ''}</div>
     <p class="pan-tip">${E(trR('Клик по монитору — другая визуализация, двойной клик — на весь экран. Клик по аквариуму — покормить рыбок. Наведи мышь на плазменный шар — молнии потянутся к ней. Клик по лава-лампе или вывеске меняет цвет.'))}</p>
+    <p class="pan-tip">${E(trR('Клик по клавиатуре на столе — поиграть самому в игру с монитора.'))}</p>
     <p class="pan-tip">${E(trR('Правый клик по предмету на столе убирает его.'))}</p>
     <p class="pan-tip">${E(trR('Клик по кружке — глоток чая, пустую можно долить. Перетащи альбом с полки на верхний ящик тумбы — он сохранится там, а не выбросится.'))}</p>
     ${cfg.on && cfg.top === 'board' ? `<p class="pan-tip">${E(trR('Клик по кубикам — бросок, клик по фигурке — она подпрыгнет. Под музыку фигурки ходят по очереди.'))}</p>` : ''}
@@ -2233,7 +2252,6 @@ function refreshPan() {
       if (b.dataset.set === 'clock') { clockApply(); }
       if (b.dataset.set === 'mon') { if (cfg.mon === 'crt') { cfg.vis = 'mmo'; VZ.flash = 1; } else if (cfg.vis === 'mmo') { cfg.vis = 'fps'; VZ.flash = 1; } }
     }
-    else if (b.dataset.rgplay) { cfg.vis = 'fps'; saveCfg(); openFull(); rgPlay(true); return; }
     else if (b.dataset.lava) cfg.lavaCol = +b.dataset.lava;
     else if (b.dataset.lavaon) cfg.lavaOn = !cfg.lavaOn;
     else if (b.dataset.neon) { cfg.neonV = +b.dataset.neon; saveCfg(); snd('buzz'); swapNeon(); refreshPan(); return; }
@@ -2356,7 +2374,7 @@ function d3Pc(T, R, g, M, MB, TX, BX, PLN, pick, mDark, mMetal) {
   if (!lap) {
     PLN(KB.x - 14, D.y - .4, KB.z - 10, KB.w + 28, KB.d + 20, M(0x1f2330), g, true);
     BX(KB.x, KB.y, KB.z, KB.w, 8, KB.d, M(0x1d1c22));
-    const kc = C.kb && C.kb.find(c => !c.classList.contains('lap')); if (kc) D3.objs.kb = PLN(KB.x, KB.y - .1, KB.z, KB.w, KB.d, MB({ map: TX(kc) }), g, true);
+    const kc = C.kb && C.kb.find(c => !c.classList.contains('lap')); if (kc) D3.objs.kb = PLN(KB.x, KB.y - .1, KB.z, KB.w, KB.d, MB({ map: TX(kc) }), g, true); if (kc) pick(D3.objs.kb, { down: e => { if (e.button === 0 || e.button === 2) kbPlay(); } });
   }
   BX(lap ? 1524 : KB.x + KB.w + 22, D.y - 7, KB.z + 8, 20, 7, 30, M(0x26252c));
   if (cfg.mon === 'none') return;
@@ -2378,7 +2396,7 @@ function d3Pc(T, R, g, M, MB, TX, BX, PLN, pick, mDark, mMetal) {
   } else {
     const silver = M(0xaeb4bc);
     BX(m.x, D.y - 7, m.z - 4, m.w, 7, 112, [M(0x9aa0a8), M(0x9aa0a8), silver, M(0x9aa0a8), M(0x8d939b), M(0x9aa0a8)], G);
-    const kc = C.kb && C.kb.find(c => c.classList.contains('lap')); if (kc) D3.objs.kb = PLN(m.x + 6, D.y - 7.1, m.z + 4, m.w - 12, 56, MB({ map: TX(kc) }), G, true);
+    const kc = C.kb && C.kb.find(c => c.classList.contains('lap')); if (kc) D3.objs.kb = PLN(m.x + 6, D.y - 7.1, m.z + 4, m.w - 12, 56, MB({ map: TX(kc) }), G, true); if (kc) pick(D3.objs.kb, { down: e => { if (e.button === 0 || e.button === 2) kbPlay(); } });
     PLN(m.x + m.w / 2 - 30, D.y - 7.1, m.z + 66, 60, 34, M(0x9ea4ac), G, true);
     const lid = new T.Group(); R.at(lid, m.x, D.y - 7, m.z - 2); lid.rotation.x = -14 * Math.PI / 180; G.add(lid);
     const lb = R.box(0, -m.h, 0, m.w, m.h, 5, [M(0xa9afb7), M(0xa9afb7), M(0xa9afb7), M(0xa9afb7), M(0x121216), M(0xc7ccd3)]); D3.geos.push(lb.geometry); lid.add(lb);

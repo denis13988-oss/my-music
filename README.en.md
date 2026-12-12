@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/version-1.5.1-ff7a1a?style=for-the-badge" alt="Version 1.5.1"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/version-1.5.2-ff7a1a?style=for-the-badge" alt="Version 1.5.2"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 8+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge" alt="GPL-3.0"></a>
@@ -56,7 +56,7 @@ No subscriptions, no ads, no cloud: your music and your data stay with you.
 - 🛋️ **Music corner.** A turntable, shelves for favourite albums (vinyl, cassette or CD), a desk, stickers, items, a cat and a living street outside the window. It all reacts to the music, and every bit of art is drawn in code ([docs/ROOM-ASSETS.txt](docs/ROOM-ASSETS.txt)).
 - 🏆 **Stats and awards.** Plays per week, month, year and all time, top tracks. Each album earns an award by its most‑played track: 🥇 gold (5), platinum (15), multi‑platinum (25), 💎 diamond (40), 🌈 rainbow (55) and ✨ Supernova (75 plays).
 - 🎚️ **Sound.** Crossfade, gapless playback, loudness normalization (ReplayGain / R128 or its own measurement), Juicy Audio equalizer with a per‑genre auto preset.
-- 📱 **Phone and sync.** The Android app finds the PC on your home network by itself, plays in the background and syncs music both ways.
+- 📱 **Phone and sync.** The Android app finds the PC on your home network by itself, plays in the background, syncs music both ways and can download your whole library to the phone. You can search Soulseek right from the phone: the PC does the searching and downloading.
 - 🎨 **Themes and languages.** 10 accent colours, dark, black (AMOLED) and light themes, 12 UI languages.
 - 🧩 **A tidy library.** Drag one artist card onto another to merge "X feat. Y" into "X". Unwanted files go to the Windows Recycle Bin.
 

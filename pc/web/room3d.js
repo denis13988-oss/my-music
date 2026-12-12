@@ -254,6 +254,95 @@
     G.win.visible = !!st.window;
   }
 
+  /* ---------- альбомы на полках и супер-альбом ----------
+     DOM-альбомы остаются (по ним работают клики, перетаскивание, меню и наклейки), но в режиме r3d
+     прозрачные; видно 3D-коробки. Положение берём из того же transform, что у DOM, поэтому они совпадают. */
+  const ALB = R3._alb = { sig: '', list: [], tick: 0, faces: new Map(), hero: null };
+  const SIDE = { vinyl: 0xe4ded3, cd: 0x1e1e24, cassette: 0x28262e };
+  function cssM(shX, shY, tr, H) { // матрица CSS-мира для .rm-it (transform-origin 0 100%)
+    const m = new DOMMatrix().translate(shX, shY, 0).translate(0, H, 0).multiply(new DOMMatrix(tr || 'none')).translate(0, -H, 0);
+    const f = m.toFloat32Array(), M = new T.Matrix4().fromArray(f), S = new T.Matrix4().makeScale(1, -1, 1);
+    return S.clone().multiply(M).multiply(S);
+  }
+  function hueCol(h, s, l) { return `hsl(${h} ${s}% ${l}%)`; }
+  // лицевая текстура обложки: цвет + буква, сверху обложка и наклейки
+  function faceTex(k, W, H, extra) {
+    const r = C.rec(k) || { k, name: '?' }, sts = (C.state().albumSt[k] || []).slice(0, 12);
+    const key = k + '|' + W + 'x' + H + '|' + (r.cov || '') + '|' + JSON.stringify(sts) + '|' + (extra || '');
+    const old = ALB.faces.get(k); if (old && old.key === key) return old.tex;
+    const R = 256, c = document.createElement('canvas'); c.width = R; c.height = Math.round(R * H / W);
+    const g = c.getContext('2d'), h = C.hueOf(r.name), cw = c.width, ch = c.height;
+    const tex = texCanvas(c); if (old) old.tex.dispose();
+    ALB.faces.set(k, { key, tex });
+    const paint = cov => {
+      const gr = g.createLinearGradient(0, 0, cw, ch); gr.addColorStop(0, hueCol(h, 55, 42)); gr.addColorStop(1, hueCol((h + 40) % 360, 60, 28));
+      g.fillStyle = gr; g.fillRect(0, 0, cw, ch);
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `700 ${ch * .42 | 0}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(((r.name || '?')[0] || '?').toUpperCase(), cw / 2, ch / 2);
+      if (cov) { try { g.drawImage(cov, 0, 0, cw, ch); } catch (e) {} }
+      if (extra === 'cd') { const sh = g.createLinearGradient(0, 0, cw, ch); sh.addColorStop(0, 'rgba(255,255,255,.22)'); sh.addColorStop(.35, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(0, 0, cw, ch); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, 0, cw * .06, ch); }
+      if (extra === 'vinyl') { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(0, 0, cw, ch); g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 2; g.beginPath(); g.arc(cw * .5, ch * .5, cw * .47, 0, 7); g.stroke(); }
+      for (const s of sts) {
+        const px = s.x * cw, py = s.y * ch, sz = s.s ? s.s * cw : cw * .14, src = C.stickerSrc(s.e);
+        if (src.text) { g.fillStyle = '#000'; g.globalAlpha = 1; g.font = `${sz * .85 | 0}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(src.text, px, py); }
+        else { const url = src.url || C.coverSrc((C.rec(src.alb) || {}).cov); if (!url) continue; const im = new Image(); im.onload = () => { g.drawImage(im, px - sz / 2, py - sz / 2, sz, sz * (im.height / im.width || 1)); tex.needsUpdate = true; }; im.src = url; }
+      }
+      tex.needsUpdate = true;
+    };
+    paint(null);
+    if (r.cov) { const im = new Image(); im.onload = () => paint(im); im.src = C.coverSrc(r.cov); }
+    return tex;
+  }
+  const geoCache = new Map();
+  function boxGeo(W, H, T2) { const k = W + 'x' + H + 'x' + T2; if (!geoCache.has(k)) { const g = new T.BoxGeometry(W, H, T2); g.translate(W / 2, -H / 2, T2 / 2); geoCache.set(k, g); } return geoCache.get(k); }
+  const sideMat = {}, discGeo = new T.CircleGeometry(1, 40);
+  function sideM(kind) { return sideMat[kind] || (sideMat[kind] = mat(SIDE[kind])); }
+  function albumsSig() {
+    const st = C.state(); let s = JSON.stringify([st.shelves, st.hero, st.pose, st.fmt, st.arr, st.albumSt, st.libFmt, st.kind]);
+    for (const el of C.elShelves()) for (const it of el.querySelectorAll('.rm-it')) s += it.style.transform + (it.classList.contains('lifted') ? 'L' : '');
+    return s;
+  }
+  function albumsSync(force) {
+    if (!force && ++ALB.tick % 12) return;
+    const sig = albumsSig(); if (!force && sig === ALB.sig) return; ALB.sig = sig;
+    for (const o of ALB.list) scene.remove(o);
+    ALB.list = [];
+    const S = C.consts;
+    C.elShelves().forEach((el, si) => {
+      const sh = S.SHELVES[si];
+      for (const it of el.querySelectorAll('.rm-it')) {
+        const k = it.dataset.k, kind = C.fmtOf(k), [W, H, Tt] = S.MEDIA_SIZE[kind];
+        const front = new T.MeshLambertMaterial({ map: faceTex(k, W, H, kind) });
+        const lifted = it.classList.contains('lifted');
+        const ms = [sideM(kind), sideM(kind), sideM(kind), sideM(kind), front, sideM(kind)];
+        const grp = new T.Group(); grp.matrixAutoUpdate = false; grp.matrix.copy(cssM(sh.x, sh.y, it.style.transform, H));
+        const m = new T.Mesh(boxGeo(W, H, Tt), lifted ? ms.map(x => { const c = x.clone(); c.transparent = true; c.opacity = .35; return c; }) : ms);
+        m.castShadow = true; m.userData.k = k; grp.add(m);
+        // пластинка выглядывает из конверта
+        const j = C.keyHash(k);
+        if (kind === 'vinyl' && j > .45) {
+          const d = new T.Mesh(discGeo, mat(0x111114)); const rr = W * .44; d.scale.set(rr, rr, 1);
+          const top = -H * (.12 + (j - .45) * .3); d.position.set(W * .06 + rr, -(top + rr), 3);
+          grp.add(d);
+        }
+        scene.add(grp); ALB.list.push(grp);
+      }
+    });
+    // супер-альбом: золотая рамка + паспарту + обложка
+    const st = C.state(), hk = st.hero;
+    if (hk && C.rec(hk)) {
+      const s = S.HERO.s, c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+      const gold = g.createLinearGradient(0, 0, 256, 256); gold.addColorStop(0, '#f7d774'); gold.addColorStop(.55, '#b8862b'); gold.addColorStop(1, '#f3d27a');
+      g.fillStyle = gold; g.fillRect(0, 0, 256, 256); const p = 256 * 14 / s; g.fillStyle = '#f6f1e6'; g.fillRect(p, p, 256 - 2 * p, 256 - 2 * p);
+      const tex = texCanvas(c), inner = 256 * 26 / s;
+      const fc = faceTex(hk, 150, 150, ''); const drawCov = () => { if (fc.image) { g.drawImage(fc.image, inner, inner, 256 - 2 * inner, 256 - 2 * inner); tex.needsUpdate = true; } };
+      drawCov(); setTimeout(drawCov, 400); setTimeout(drawCov, 1500);
+      const goldM = mat(0xd9ad4a);
+      const b = new T.Mesh(boxGeo(s, s, 22), [goldM, goldM, goldM, goldM, new T.MeshLambertMaterial({ map: tex }), goldM]);
+      b.position.set(S.HERO.x, -S.HERO.y, 0); b.castShadow = true; scene.add(b); ALB.list.push(b);
+    }
+  }
+
   /* ---------- кадр ---------- */
   let lastR = 0;
   function frame(fr) {
@@ -269,6 +358,7 @@
       const dr = C.wxDrawn(); if (dr !== G.wxD) { G.wxD = dr; G.winTex.needsUpdate = true; }
     }
     drawClock();
+    albumsSync(false);
     // свет
     const L = C.light(), playing = fr.playing;
     G.lamp.intensity = L.lampOn ? (.4 + L.dark * 2.2) * 2.2e5 / 1e5 : 0;
@@ -348,7 +438,7 @@
     rootEl.classList.add('r3d');
     bindPointer();
     window.addEventListener('room-frame', e => frame(e.detail));
-    window.addEventListener('room-render', () => { if (R3.ready) applyLook(C.state()); });
+    window.addEventListener('room-render', () => { if (R3.ready) { applyLook(C.state()); setTimeout(() => albumsSync(true), 0); } });
     window.addEventListener('mymusic-lowfx', () => { if (R3.ready) applyLevel(pickLevel()); });
     window.addEventListener('resize', () => { camS.key = ''; });
     R3.ready = true;
