@@ -1859,11 +1859,11 @@ window.addEventListener('blur', () => { GK.clear(); });
 document.addEventListener('mousemove', e => { if (full && FP.play && document.pointerLockElement) FP.look += e.movementX; });
 
 
-/* ---- шутер от первого лица: свой лучевой движок. Уровень из комнат и коридоров, враги, бочки, оружие, босс в последней комнате ---- */
-// Демо ходит по уровню само и воюет под музыку; клик по клавиатуре на столе или по экрану в полноэкранном режиме — играешь сам.
-const FPN = 40, FTS = 32;
-const FP = { init: false, lvl: 1, m: null, rooms: [], path: [], ents: [], shots: [], fx: [], parts: [], tex: null, spr: null, z: null, rows: null,
-  p: null, t: 0, shake: 0, flash: 0, hurt: 0, msg: '', msgT: 0, score: 0, best: 0, over: 0, clear: 0, play: false, ai: null, look: 0, k: 1 };
+/* ---- шутер от первого лица: открытая улица разрушенного города, бесконечный бег вперёд ---- */
+// Демо плавно идёт вперёд по дороге (иногда с поворотами) и стреляет под музыку; клик по клавиатуре на столе или по экрану в полноэкранном режиме — играешь сам.
+const FTS = 32, FRW = 4, FBLD = 3.2, FVIEW = 42; // текстура, половина ширины улицы, глубина ряда домов, дальность взгляда
+const FP = { init: false, lvl: 1, ents: [], shots: [], fx: [], parts: [], tex: null, spr: null, z: null, rc: [], rg: null, nx: 0, bossX: 0, x0: 0, far: 0, rows: null,
+  p: null, t: 0, shake: 0, flash: 0, hurt: 0, msg: '', msgT: 0, score: 0, best: 0, over: 0, play: false, ai: null, look: 0, k: 1 };
 const FPW = { // оружие: перезарядка, урон, разброс, дробинки, снаряд (скорость) или мгновенный выстрел
   P: { cd: .32, dmg: 1, spr: .012, n: 1, ammo: Infinity, name: 'BLASTER' },
   S: { cd: .85, dmg: .8, spr: .09, n: 7, ammo: 16, name: 'SHOTGUN' },
@@ -1906,93 +1906,105 @@ function fpSprites() {
   S.boss = mk(FPSPR.boss, FPPAL_BOSS);
   return (FP.spr = S);
 }
-// текстуры стен 32×32: кирпич, металл, тех-панель со светящейся полосой (альфа 254 — цвет полосы берём от музыки), камень, «опасная зона»
+// текстуры 32×32 на 1 единицу высоты: 6 — бетонный фасад с окном, 7 — кирпичный фасад с окном, 8 — завал/битый бетон.
+// Пиксели окна помечены альфой 253: горит окно или нет — решаем по клетке и этажу.
 function fpTextures() {
   if (FP.tex) return FP.tex;
-  const T = [null];
+  const T = [];
   const N = (i, j, s) => hash2(i * 7 + s, j * 13 + s);
   const make = f => { const a = new Uint32Array(FTS * FTS); for (let j = 0; j < FTS; j++) for (let i = 0; i < FTS; i++) a[j * FTS + i] = f(i, j); return a; };
   const col = (r, g, b, n) => fpRGB(clamp(r * n | 0, 0, 255), clamp(g * n | 0, 0, 255), clamp(b * n | 0, 0, 255));
-  T[1] = make((i, j) => { const row = j >> 3, off = row % 2 ? 8 : 0, mortar = j % 8 === 7 || (i + off) % 16 === 15; const n = .8 + N(i, j, 1) * .35 - (N((i + off) >> 4, row, 2) * .2);
-    return mortar ? col(70, 64, 60, .8 + N(i, j, 3) * .2) : col(132, 58, 44, n); });
-  T[2] = make((i, j) => { const seam = i % 16 === 0 || j % 16 === 0, riv = (i % 16 === 3 || i % 16 === 12) && (j % 16 === 3 || j % 16 === 12); const n = .85 + N(i, j, 4) * .15 + (j % 16 < 2 ? .1 : 0);
-    return seam ? col(40, 44, 52, 1) : riv ? col(170, 178, 190, 1) : col(84, 92, 108, n); });
-  T[3] = make((i, j) => { if (i >= 14 && i <= 17 && j > 2 && j < 29) return (254 << 24) | (i === 14 || i === 17 ? 1 : 0); const grid = i % 8 === 0 || j % 10 === 0;
-    return grid ? col(22, 24, 30, 1) : col(46, 50, 62, .85 + N(i, j, 5) * .2); });
-  T[4] = make((i, j) => { const bx = (i + (j >> 3) * 5) >> 3, by = j >> 3, edge = (i + (j >> 3) * 5) % 8 === 0 || j % 8 === 0; const n = .75 + N(bx, by, 6) * .3 + N(i, j, 7) * .12;
-    return edge ? col(40, 46, 40, 1) : col(78, 92, 78, n); });
-  T[5] = make((i, j) => { if (j < 6 || j > 25) return ((i + j) >> 2) % 2 ? col(230, 180, 40, 1) : col(24, 22, 20, 1); return col(58, 52, 46, .8 + N(i, j, 8) * .25 + (j % 10 === 0 ? -.3 : 0)); });
+  T[6] = make((i, j) => { if (i >= 9 && i <= 22 && j >= 8 && j <= 22) return (253 << 24) | (i === 15 || i === 16 || j === 15 ? 1 : 0);
+    if (i >= 8 && i <= 23 && j >= 7 && j <= 23) return col(74, 70, 66, 1);
+    if (j === 24 && i >= 7 && i <= 24) return col(170, 164, 152, 1);
+    if (j === 0 || j === 31) return col(96, 90, 84, 1);
+    return col(150, 142, 130, .78 + N(i, j, 9) * .25 - (N(i >> 2, j >> 2, 10) < .14 ? .22 : 0) - (N(i, j >> 1, 14) < .04 ? .25 : 0)); });
+  T[7] = make((i, j) => { if (i >= 10 && i <= 21 && j >= 8 && j <= 22) return (253 << 24) | (i === 15 || i === 16 ? 1 : 0);
+    if (j === 23 && i >= 9 && i <= 22) return col(150, 140, 126, 1);
+    if (i >= 9 && i <= 22 && j >= 6 && j <= 7) return col(96, 52, 40, 1);
+    const row = j >> 2, off = row % 2 ? 4 : 0, mortar = j % 4 === 3 || (i + off) % 8 === 7;
+    return mortar ? col(86, 78, 70, .9 + N(i, j, 3) * .15) : col(128, 60, 46, .78 + N(i, j, 1) * .3 - N((i + off) >> 3, row, 2) * .18); });
+  T[8] = make((i, j) => { if (N(i, j, 13) < .03) return col(140, 72, 40, 1);
+    const crack = N(i >> 1, j, 16) < .06 || N(i, j >> 1, 17) < .05; return crack ? col(40, 38, 36, 1) : col(112, 106, 98, .55 + N(i, j, 15) * .45 + (N(i >> 3, j >> 3, 18) - .5) * .3); });
   return (FP.tex = T);
 }
-const fpWall = (x, y) => { if (x < 0 || y < 0 || x >= FPN || y >= FPN) return 1; return FP.m[(y | 0) * FPN + (x | 0)]; };
-function fpGen(lvl) {
-  const N = FPN, m = new Uint8Array(N * N).fill(1), owner = new Int8Array(N * N).fill(-1);
-  const L = Math.min(12, 5 + lvl);
-  let path = [];
-  for (let tries = 0; tries < 30 && path.length < L; tries++) { // случайная тропа по сетке 4×4 из клеток 10×10
-    const seen = new Set(), p = [[Math.random() * 4 | 0, Math.random() * 4 | 0]]; seen.add(p[0].join());
-    while (p.length < L) { const [cx, cy] = p[p.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [cx + a, cy + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < 4 && b < 4 && !seen.has(a + ',' + b));
-      if (!nb.length) break; const n = nb[Math.random() * nb.length | 0]; p.push(n); seen.add(n.join()); }
-    if (p.length > path.length) path = p;
+// дорога: центр в узлах x = 0,1,2…; прямые участки и плавные S-повороты, строится по мере бега
+function fpRoadAt(i) {
+  const R = FP.rc; if (i < 0) i = 0;
+  while (R.length <= i) {
+    const g = FP.rg;
+    if (g.left <= 0) {
+      g.from = g.to;
+      if (g.turn) { g.turn = false; g.n = g.left = 22 + (Math.random() * 36 | 0); }
+      else { g.turn = true; g.n = g.left = 12 + (Math.random() * 8 | 0); let d = (Math.random() < .5 ? -1 : 1) * (3 + Math.random() * 4); if (Math.abs(g.from + d) > 12) d = -d; g.to = g.from + d; }
+    }
+    const t = 1 - g.left / g.n; R.push(g.turn ? g.from + (g.to - g.from) * (.5 - .5 * Math.cos(t * Math.PI)) : g.from); g.left--;
   }
-  const rooms = path.map(([cx, cy], i) => {
-    const last = i === path.length - 1, w = last ? 8 : i === 0 ? 5 : 4 + (Math.random() * 4 | 0), h = last ? 8 : i === 0 ? 5 : 4 + (Math.random() * 4 | 0);
-    const ccx = cx * 10 + 5, ccy = cy * 10 + 5, x0 = clamp(ccx - (w >> 1), 1, N - 2 - w), y0 = clamp(ccy - (h >> 1), 1, N - 2 - h);
-    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { m[y * N + x] = 0; owner[y * N + x] = i; }
-    return { x0, y0, x1: x0 + w, y1: y0 + h, cx: ccx + .5, cy: ccy + .5, tex: last ? 5 : 1 + ((i + lvl) % 4), done: i === 0 };
-  });
-  for (let i = 0; i + 1 < path.length; i++) { // коридоры между соседними клетками
-    let [ax, ay] = [path[i][0] * 10 + 5, path[i][1] * 10 + 5]; const [bx, by] = [path[i + 1][0] * 10 + 5, path[i + 1][1] * 10 + 5], wide = Math.random() < .35;
-    while (ax !== bx || ay !== by) { m[ay * N + ax] = 0; if (wide) { if (ax === bx) m[ay * N + ax + 1] = 0; else m[(ay + 1) * N + ax] = 0; } ax += Math.sign(bx - ax); ay += Math.sign(by - ay); }
-    m[by * N + bx] = 0;
-  }
-  // стены вокруг комнат — текстурой комнаты, колонны в больших комнатах
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (!m[y * N + x]) continue; let t = 0;
-    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const o = owner[(y + b) * N + x + a]; if (o >= 0 && x + a >= 0 && y + b >= 0 && x + a < N && y + b < N) { t = rooms[o].tex; break; } }
-    m[y * N + x] = t || 2; }
-  rooms.forEach((r, i) => { if (i && i < rooms.length - 1 && r.x1 - r.x0 >= 6 && r.y1 - r.y0 >= 6 && Math.random() < .7) for (const [x, y] of [[r.x0 + 1, r.y0 + 1], [r.x1 - 2, r.y0 + 1], [r.x0 + 1, r.y1 - 2], [r.x1 - 2, r.y1 - 2]]) m[y * N + x] = 3; });
-  FP.m = m; FP.rooms = rooms; FP.path = path; FP.ents = []; FP.shots = []; FP.fx = []; FP.parts = [];
-  const free = (r) => { for (let k = 0; k < 40; k++) { const x = r.x0 + 1 + Math.random() * (r.x1 - r.x0 - 2), y = r.y0 + 1 + Math.random() * (r.y1 - r.y0 - 2); if (!fpWall(x, y) && Math.hypot(x - r.cx, y - r.cy) > .8) return [x, y]; } return [r.cx, r.cy]; };
-  const add = (type, x, y, extra) => FP.ents.push(Object.assign({ type, x, y, hp: FPE[type].hp, t: rnd(0, 3), cd: rnd(1, 2), hit: 0, awake: false, room: -1, st: 0 }, extra || {}));
-  rooms.forEach((r, i) => {
-    if (!i) return;
-    const last = i === rooms.length - 1;
-    if (last) { add('boss', r.cx, r.cy, { hp: FPE.boss.hp + lvl * 15, max: FPE.boss.hp + lvl * 15, room: i }); for (let k = 0; k < 2; k++) add('trooper', ...free(r), { room: i }); add('crate', ...free(r), { w: 'R' }); return; }
-    const n = clamp(1 + (Math.random() * 3 | 0) + (lvl >> 1), 1, 5);
-    for (let k = 0; k < n; k++) { const q = Math.random(), type = q < .38 ? 'trooper' : q < .62 ? 'drone' : q < .85 || lvl < 2 && i < 3 ? 'crawler' : 'brute'; add(type, ...free(r), { room: i }); }
-    const nb = Math.random() < .7 ? 1 + (Math.random() * 2 | 0) : 0;
-    for (let k = 0; k < nb; k++) add('barrel', ...free(r), { room: i });
-    if (Math.random() < .45) add('crate', ...free(r), { w: 'SLR'[Math.random() * 3 | 0] });
-    if (Math.random() < .35) add('med', ...free(r));
-  });
-  const r0 = rooms[0], n1 = rooms[1] || r0;
-  const keepW = FP.p && FP.play ? FP.p : null;
-  FP.p = { x: r0.cx, y: r0.cy, a: Math.atan2(n1.cy - r0.cy, n1.cx - r0.cx), hp: keepW ? keepW.hp : 100, w: keepW ? keepW.w : 'P', ammo: keepW ? keepW.ammo : { P: Infinity, S: 0, L: 0, R: 0 }, cd: 0, rec: 0, bob: 0, spd: 0, mz: 0 };
-  FP.ai = { room: 1, wp: null, wpT: 0, strafe: 1, strT: 0, stuckT: 0, lx: FP.p.x, ly: FP.p.y };
-  FP.lvl = lvl; FP.clear = 0; FP.msg = 'LEVEL ' + lvl; FP.msgT = 1.8; FP.init = true;
+  return R[i];
 }
-function fpReset(play) { FP.play = !!play; FP.p = null; FP.score = 0; FP.over = 0; FP.hurt = 0; fpGen(1); }
-function fpLos(ax, ay, bx, by) { const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / .2); for (let i = 1; i < n; i++) { const t = i / n; if (fpWall(ax + (bx - ax) * t, ay + (by - ay) * t)) return false; } return true; }
+const fpC = x => { const i = Math.floor(x), f = x - i; const a = fpRoadAt(i); return a + (fpRoadAt(i + 1) - a) * f; };
+let fpTx = 6, fpTint = 0, fpBr = false; // текстура, оттенок и «разрушенность» последней спрошенной клетки
+function fpCell(ix, iy) { // высота блока в клетке (0 — пусто)
+  const c = fpC(ix + .5), o = iy + .5 - c, d = Math.abs(o);
+  if (d < FRW) { if (ix > 14 && d < FRW - 1 && hash2(ix * 5 + 3, iy * 7 + 11) < .012) { fpTx = 8; fpTint = ix; fpBr = true; return .35; } return 0; }
+  if (d > FRW + FBLD) return 0;
+  const side = o > 0 ? 1 : 0, b = Math.floor(ix / 6), id = b * 2 + side, hb = hash2(id, 41 + side);
+  if (hb < .12) return 0; // переулок — видно небо и дальние руины
+  fpTint = id;
+  if (hb < .3) { fpTx = 8; fpBr = true; return .45 + hash2(ix, iy * 3) * .5; } // на месте дома груда обломков
+  fpTx = hb > .66 ? 7 : 6; fpBr = hash2(id, 9) < .6;
+  const top = 1.6 + hb * 3.4;
+  return fpBr ? Math.max(.7, top - hash2(ix * 3, iy) * 1.9 - (ix % 6 === 2 ? 1.3 : 0)) : top;
+}
+const fpWall = (x, y) => fpCell(Math.floor(x), Math.floor(y));
+const fpSolid = (x, y) => fpWall(x, y) >= .6; // закрывает обзор и выстрелы
+function fpReset(play) {
+  FP.play = !!play; FP.score = 0; FP.over = 0; FP.hurt = 0; FP.flash = 0; FP.shake = 0;
+  FP.rc = []; FP.rg = { left: 0, to: 0, turn: true, n: 1, from: 0 }; FP.ents = []; FP.shots = []; FP.fx = []; FP.parts = [];
+  FP.x0 = 2; FP.far = 2; FP.nx = 14; FP.bossX = 150; FP.lvl = 1;
+  FP.p = { x: 2, y: fpC(2), a: 0, hp: 100, w: 'P', ammo: { P: Infinity, S: 0, L: 0, R: 0 }, cd: 0, rec: 0, bob: 0, spd: 0, mz: 0 };
+  FP.ai = { lat: 0, latGoal: 0, latT: 2, v: 2.4, tgt: null, tgtT: 0, tgtHp: 0 };
+  FP.msg = 'RUN!'; FP.msgT = 1.5; FP.init = true;
+}
+function fpAdd(type, x, y, extra) { FP.ents.push(Object.assign({ type, x, y, hp: FPE[type].hp, t: rnd(0, 3), cd: rnd(1, 2), hit: 0, awake: false, st: 0 }, extra || {})); }
+function fpSpawn() { // группы врагов и предметов впереди, босс примерно каждые 200 м
+  while (FP.nx < FP.far + 30) {
+    const x = FP.nx, lvl = FP.lvl = 1 + Math.floor((x - FP.x0) / 160);
+    const spot = (dx) => { for (let k = 0; k < 12; k++) { const px = x + (dx == null ? rnd(0, 5) : dx), py = fpC(px) + rnd(-(FRW - 1), FRW - 1); if (!fpWall(px, py)) return [px, py]; } return [x, fpC(x)]; };
+    if (x >= FP.bossX) {
+      const hp = 30 + lvl * 8; fpAdd('boss', x + 4, fpC(x + 4), { hp, max: hp, ax: x + 4 }); fpAdd('crate', ...spot(0), { w: 'R' });
+      for (let k = 0; k < 2; k++) fpAdd('trooper', ...spot());
+      FP.bossX = Infinity; FP.nx += 16; continue;
+    }
+    const n = clamp(1 + (Math.random() * 2.4 | 0) + ((lvl - 1) >> 1), 1, 5);
+    for (let k = 0; k < n; k++) { const q = Math.random(), type = q < .38 ? 'trooper' : q < .62 ? 'drone' : q < .85 || lvl < 2 ? 'crawler' : 'brute'; fpAdd(type, ...spot()); }
+    if (Math.random() < .4) fpAdd('barrel', ...spot());
+    if (Math.random() < .2) fpAdd('crate', ...spot(), { w: 'SLR'[Math.random() * 3 | 0] });
+    if (Math.random() < .14) fpAdd('med', ...spot());
+    FP.nx += rnd(7, 12) * (lvl > 3 ? .85 : 1);
+  }
+}
+function fpLos(ax, ay, bx, by) { const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / .25); for (let i = 1; i < n; i++) { const t = i / n; if (fpSolid(ax + (bx - ax) * t, ay + (by - ay) * t)) return false; } return true; }
 function fpCast(px, py, ang) { // расстояние до стены по лучу (для выстрелов)
-  const dx = Math.cos(ang), dy = Math.sin(ang); let mx = px | 0, my = py | 0;
+  const dx = Math.cos(ang), dy = Math.sin(ang); let mx = Math.floor(px), my = Math.floor(py);
   const ddx = Math.abs(1 / (dx || 1e-9)), ddy = Math.abs(1 / (dy || 1e-9)), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
   let sdx = (dx < 0 ? px - mx : mx + 1 - px) * ddx, sdy = (dy < 0 ? py - my : my + 1 - py) * ddy, side = 0;
-  for (let i = 0; i < 64; i++) { if (sdx < sdy) { sdx += ddx; mx += sx; side = 0; } else { sdy += ddy; my += sy; side = 1; } if (fpWall(mx, my)) break; }
-  return side ? sdy - ddy : sdx - ddx;
+  for (let i = 0; i < 64; i++) { if (sdx < sdy) { sdx += ddx; mx += sx; side = 0; } else { sdy += ddy; my += sy; side = 1; } if (fpCell(mx, my) >= .6) break; }
+  return Math.min(FVIEW, side ? sdy - ddy : sdx - ddx);
 }
 function fpMove(o, dx, dy, r) { // движение со скольжением вдоль стен
   if (!fpWall(o.x + dx + Math.sign(dx) * r, o.y) && !fpWall(o.x + dx + Math.sign(dx) * r, o.y + r * .7) && !fpWall(o.x + dx + Math.sign(dx) * r, o.y - r * .7)) o.x += dx;
   if (!fpWall(o.x, o.y + dy + Math.sign(dy) * r) && !fpWall(o.x + r * .7, o.y + dy + Math.sign(dy) * r) && !fpWall(o.x - r * .7, o.y + dy + Math.sign(dy) * r)) o.y += dy;
 }
-function fpBoom(x, y, k, z) {
+function fpBoom(x, y, k, z) { // взрыв без тряски камеры: только вспышка и обломки
   FP.fx.push({ x, y, z: z == null ? .35 : z, t: 0, k, life: .5 + k * .12 });
   const P = FP.p, d = Math.hypot(P.x - x, P.y - y);
-  FP.shake = Math.min(1.5, FP.shake + clamp(1.4 - d * .12, .15, 1.2) * k * .6); FP.flash = Math.min(1, FP.flash + clamp(.6 - d * .05, .05, .6) * k);
+  FP.flash = Math.min(.8, FP.flash + clamp(.4 - d * .04, .03, .4) * k);
   const n = Math.round((lowfx() ? 8 : 18) * k);
   for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(1, 4) * k;
     FP.parts.push({ x, y, z: z == null ? .3 : z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rnd(1.5, 4), t: 0, life: rnd(.6, 1.2), c: [0xff2ab0ff, 0xff2a5aff, 0xffa0f3ff, 0xff8a7f7a, 0xff483f3b][i % 5], s: i % 3 ? 1 : 2, g: 1 }); }
   const R = 1.1 + k * .6;
-  for (const e of FP.ents) if (e.hp > 0 && FPE[e.type].sp !== undefined || e.type === 'barrel') { if (e.hp <= 0) continue; const de = Math.hypot(e.x - x, e.y - y); if (de < R) fpHurt(e, k * 3 * (1 - de / R * .5), true); }
+  for (const e of FP.ents) { if (e.hp <= 0 || !(FPE[e.type].sp !== undefined || e.type === 'barrel')) continue; const de = Math.hypot(e.x - x, e.y - y); if (de < R) fpHurt(e, k * 3 * (1 - de / R * .5), true); }
   if (d < R) fpPlayerHit(Math.round(20 * k * (1 - d / R * .6)));
   if (FP.parts.length > 320) FP.parts.splice(0, FP.parts.length - 320);
 }
@@ -2010,13 +2022,13 @@ function fpHurt(e, dmg, blast) {
 }
 function fpPlayerHit(dmg) {
   if (FP.over || dmg <= 0) return;
-  const P = FP.p; FP.hurt = Math.min(1, FP.hurt + .5); FP.shake = Math.min(1.5, FP.shake + .3);
-  P.hp = Math.max(FP.play ? 0 : 25, P.hp - dmg); // в демо не умирает
+  const P = FP.p; FP.hurt = Math.min(1, FP.hurt + .5);
+  P.hp = Math.max(FP.play ? 0 : 25, P.hp - (FP.play ? dmg : dmg * .4)); // в демо не умирает и получает меньше
   if (FP.play && P.hp <= 0) { FP.over = 3; FP.msg = 'YOU DIED'; FP.msgT = 3; FP.best = Math.max(FP.best, FP.score); }
 }
 function fpFire() {
   const P = FP.p, W = FPW[P.w];
-  P.cd = W.cd; P.rec = 1; P.mz = 1; FP.flash = Math.max(FP.flash, .25);
+  P.cd = W.cd; P.rec = 1; P.mz = 1; FP.flash = Math.max(FP.flash, .12);
   if (P.ammo[P.w] !== Infinity) { P.ammo[P.w]--; }
   if (W.spd) { FP.shots.push({ x: P.x + Math.cos(P.a) * .3, y: P.y + Math.sin(P.a) * .3, z: .42, vx: Math.cos(P.a) * W.spd, vy: Math.sin(P.a) * W.spd, t: 0, own: 1, w: P.w }); }
   else for (let n = 0; n < W.n; n++) { // мгновенный выстрел: ищем ближайшую цель на луче
@@ -2026,87 +2038,89 @@ function fpFire() {
       let da = Math.atan2(dy, dx) - ang; da = Math.atan2(Math.sin(da), Math.cos(da)); const half = Math.atan2(e.type === 'boss' ? .6 : .26, d); if (Math.abs(da) < half) { best = e; bd = d; } }
     const hx = P.x + Math.cos(ang) * (bd - .05), hy = P.y + Math.sin(ang) * (bd - .05);
     if (best) { fpHurt(best, W.dmg, false); for (let i = 0; i < 3; i++) FP.parts.push({ x: hx, y: hy, z: .45, vx: rnd(-1, 1), vy: rnd(-1, 1), vz: rnd(.5, 2), t: 0, life: .35, c: 0xffd0f0ff, s: 1, g: 1 }); }
-    else FP.parts.push({ x: hx, y: hy, z: .45 + rnd(-.1, .1), vx: 0, vy: 0, vz: .3, t: 0, life: .25, c: 0xff80e0ff, s: 1, g: 0 });
+    else if (bd < FVIEW - 1) FP.parts.push({ x: hx, y: hy, z: .45 + rnd(-.1, .1), vx: 0, vy: 0, vz: .3, t: 0, life: .25, c: 0xff80e0ff, s: 1, g: 0 });
   }
   if (P.w !== 'P' && P.ammo[P.w] <= 0) fpBestWeapon();
 }
 function fpBestWeapon() { const P = FP.p; for (const w of ['R', 'L', 'S']) if (P.ammo[w] > 0 && !(w === 'R' && !FP.play && !FP.ents.some(e => e.type === 'boss' && e.hp > 0 && Math.hypot(e.x - P.x, e.y - P.y) < 12))) { P.w = w; return; } P.w = P.ammo.S > 0 ? 'S' : 'P'; }
+const fpAng = a => Math.atan2(Math.sin(a), Math.cos(a));
 function fpStep(dt) {
   if (!FP.init) fpReset(false);
   const P = FP.p, S = FP.ai; FP.t += dt;
-  FP.shake = Math.max(0, FP.shake - dt * 3); FP.flash = Math.max(0, FP.flash - dt * 4); FP.hurt = Math.max(0, FP.hurt - dt * 1.5); FP.msgT = Math.max(0, FP.msgT - dt);
+  FP.shake = 0; FP.flash = Math.max(0, FP.flash - dt * 4); FP.hurt = Math.max(0, FP.hurt - dt * 1.5); FP.msgT = Math.max(0, FP.msgT - dt);
   P.rec = Math.max(0, P.rec - dt * 6); P.mz = Math.max(0, P.mz - dt * 12); P.cd -= dt;
   if (FP.over) { FP.over -= dt; if (FP.over <= 0) fpReset(FP.play); fpStepFx(dt); return; }
-  if (FP.clear) { FP.clear -= dt; if (FP.clear <= 0) fpGen(FP.lvl + 1); fpStepFx(dt); return; }
   if (!FP.play) P.hp = Math.min(100, P.hp + dt * 4);
+  fpSpawn();
   // --- управление ---
-  let fwd = 0, str = 0, turn = 0, fire = false;
+  let fire = false, mvx = 0, mvy = 0;
   if (FP.play) {
     const k = c => GK.has(c);
-    fwd = (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0);
-    str = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0);
-    turn = (k('ArrowRight') || k('KeyE') ? 1 : 0) - (k('ArrowLeft') || k('KeyQ') ? 1 : 0);
+    const fwd = (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0);
+    const str = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0);
+    const turn = (k('ArrowRight') || k('KeyE') ? 1 : 0) - (k('ArrowLeft') || k('KeyQ') ? 1 : 0);
     fire = k('Space') || k('KeyX') || k('KeyJ') || k('ControlLeft') || k('ControlRight') || GK.has('Mouse0');
-    P.a += turn * 2.6 * dt + FP.look * .0032; FP.look = 0;
+    P.a += turn * 2.4 * dt + FP.look * .0032; FP.look = 0;
     for (const [c, w] of [['Digit1', 'P'], ['Digit2', 'S'], ['Digit3', 'L'], ['Digit4', 'R']]) if (GKP.has(c) && P.ammo[w] > 0) P.w = w;
+    const ca = Math.cos(P.a), sa = Math.sin(P.a), sp = 3.2 * dt;
+    mvx = (ca * fwd - sa * str) * sp; mvy = (sa * fwd + ca * str) * sp;
   } else {
-    // демо-бот: цель — ближайший видимый враг (или бочка рядом с врагами), иначе идём в следующую комнату
-    let tgt = null, td = 13;
-    for (const e of FP.ents) { if (e.hp <= 0 || e.dying || e.type === 'crate' || e.type === 'med' || (e.ign || 0) > FP.t) continue; const d = Math.hypot(e.x - P.x, e.y - P.y); if (d > td || !fpLos(P.x, P.y, e.x, e.y)) continue;
-      if (e.type === 'barrel') { if (FP.ents.some(o => o.hp > 0 && FPE[o.type].sp && Math.hypot(o.x - e.x, o.y - e.y) < 1.7) && d > 2.2) { tgt = e; td = d - 3; } continue; }
+    // демо: всегда идём вперёд по дороге, взгляд плавно поворачивается к врагу впереди
+    S.latT -= dt; if (S.latT <= 0) { S.latT = rnd(2.5, 5); S.latGoal = rnd(-1.4, 1.4); }
+    for (const e of FP.ents) if ((e.type === 'crate' || (e.type === 'med' && P.hp < 85)) && e.hp > 0 && e.x - P.x > 1 && e.x - P.x < 8) { S.latGoal = clamp(e.y - fpC(e.x), -(FRW - .6), FRW - .6); break; }
+    // объезд завалов: выбираем ближайшую свободную полосу на 4 клетки вперёд; застряли — на самую дальнюю свободную
+    const free = l => { for (let d = 0; d <= 4.5; d += .4) { const yy = fpC(P.x + d) + l; if (fpWall(P.x + d, yy) || fpWall(P.x + d, yy - .38) || fpWall(P.x + d, yy + .38)) return false; } return true; };
+    const pick = avoid => { let best = null; for (const l of [-2.6, -1.3, 0, 1.3, 2.6]) if (l !== avoid && free(l) && (best === null || Math.abs(l - S.lat) < Math.abs(best - S.lat))) best = l; if (best !== null) S.latGoal = best; };
+    S.stT = (S.stT || 0) + dt; if (S.stT > .7) { if (P.x - (S.stX || 0) < .35 && !S.stuck) { S.stuck = 1.5; pick(Math.round(S.latGoal / 1.3) * 1.3); } S.stT = 0; S.stX = P.x; }
+    S.stuck = Math.max(0, (S.stuck || 0) - dt);
+    if (!S.stuck && !free(S.latGoal)) pick(null);
+    S.lat += clamp(S.latGoal - S.lat, -dt * 1.7, dt * 1.7);
+    const la = 6, mvA = Math.atan2(fpC(P.x + 2.5) + S.lat - P.y, 2.5), roadA = Math.atan2(fpC(P.x + la) + S.lat - P.y, la);
+    const bossNear = FP.ents.some(e => e.type === 'boss' && e.hp > 0 && e.x - P.x < 10);
+    S.v += ((bossNear ? 1.6 : 2.3 + (A.playing ? A.level * .8 : 0)) - S.v) * Math.min(1, dt * 1.5);
+    mvx = Math.cos(mvA) * S.v * dt; mvy = Math.sin(mvA) * S.v * dt;
+    let tgt = null, td = 14;
+    for (const e of FP.ents) { if (e.hp <= 0 || e.dying || e.type === 'crate' || e.type === 'med' || (e.ign || 0) > FP.t) continue;
+      const d = Math.hypot(e.x - P.x, e.y - P.y); if (d > td || e.x - P.x < .8 || Math.abs(fpAng(Math.atan2(e.y - P.y, e.x - P.x) - roadA)) > 1.1 || !fpLos(P.x, P.y, e.x, e.y)) continue;
+      if (e.type === 'barrel') { if (d > 2.5 && FP.ents.some(o => o.hp > 0 && FPE[o.type].sp && Math.hypot(o.x - e.x, o.y - e.y) < 1.7)) { tgt = e; td = d - 3; } continue; }
       tgt = e; td = d; }
-    let want;
+    let want = roadA;
     if (tgt) {
       want = Math.atan2(tgt.y - P.y, tgt.x - P.x);
-      S.strT -= dt; if (S.strT <= 0) { S.strT = rnd(.8, 1.8); S.strafe = Math.random() < .5 ? -1 : 1; }
-      str = S.strafe * .8; fwd = td > 6 ? .7 : td < 2.5 ? -.6 : 0;
-      let da = want - P.a; da = Math.atan2(Math.sin(da), Math.cos(da));
-      const tol = Math.min(P.w === 'S' ? .1 : .05, Math.atan2(tgt.type === 'boss' ? .5 : .2, td)); fire = Math.abs(da) < tol;
-      // цель не получает урона 4 с (не попасть) — на время забываем о ней
+      const tol = Math.min(P.w === 'S' ? .1 : .05, Math.atan2(tgt.type === 'boss' ? .5 : .2, td)); fire = Math.abs(fpAng(want - P.a)) < tol;
       if (tgt !== S.tgt) { S.tgt = tgt; S.tgtT = FP.t; S.tgtHp = tgt.hp; } else if (tgt.hp < S.tgtHp) { S.tgtHp = tgt.hp; S.tgtT = FP.t; } else if (FP.t - S.tgtT > 4) { tgt.ign = FP.t + 6; S.tgt = null; }
       fpBestWeapon();
-    } else {
-      // подбираем видимые ящики и аптечки, иначе — по тропе к следующей комнате
-      let goal = null;
-      for (const e of FP.ents) if ((e.type === 'crate' || (e.type === 'med' && P.hp < 85)) && e.hp > 0 && Math.hypot(e.x - P.x, e.y - P.y) < 7 && fpLos(P.x, P.y, e.x, e.y)) { goal = [e.x, e.y]; break; }
-      if (!goal) {
-        while (S.room < FP.rooms.length && FP.rooms[S.room].done) S.room++;
-        const r = FP.rooms[Math.min(S.room, FP.rooms.length - 1)];
-        if (Math.hypot(r.cx - P.x, r.cy - P.y) < 1.2 && !FP.ents.some(e => e.room === S.room && e.hp > 0 && FPE[e.type].sp)) r.done = true;
-        S.wpT -= dt; if (!S.wp || S.wpT <= 0 || Math.hypot(S.wp[0] - P.x, S.wp[1] - P.y) < .35) { S.wp = fpNext(P.x, P.y, r.cx, r.cy); S.wpT = .6; }
-        goal = S.wp;
-      }
-      want = Math.atan2(goal[1] - P.y, goal[0] - P.x);
-      let da = want - P.a; da = Math.atan2(Math.sin(da), Math.cos(da)); fwd = Math.abs(da) < .5 ? 1 : .2;
-      fire = false;
-      S.stuckT += dt; if (S.stuckT > 1) { if (Math.hypot(P.x - S.lx, P.y - S.ly) < .3) { S.wp = [(P.x | 0) + .5, (P.y | 0) + .5]; S.wpT = .5; } S.stuckT = 0; S.lx = P.x; S.ly = P.y; } // застрял — сначала в центр своей клетки
     }
-    let da = want - P.a; da = Math.atan2(Math.sin(da), Math.cos(da)); P.a += clamp(da, -3.2 * dt, 3.2 * dt);
+    P.a += clamp(fpAng(want - P.a) * 4, -1.8, 1.8) * dt; // плавный поворот без рывков
   }
-  const sp = FP.play ? 3.2 : 2.5 + (A.playing ? A.level : 0);
-  const ca = Math.cos(P.a), sa = Math.sin(P.a), mvx = (ca * fwd - sa * str) * sp * dt, mvy = (sa * fwd + ca * str) * sp * dt;
   const ox = P.x, oy = P.y; fpMove(P, mvx, mvy, .22);
-  P.spd = Math.hypot(P.x - ox, P.y - oy) / Math.max(dt, 1e-4); P.bob += P.spd * dt * 3.2;
+  const c0 = fpC(P.x); P.y = clamp(P.y, c0 - FRW + .35, c0 + FRW - .35); // по улице, в дома не заходим
+  P.spd = Math.hypot(P.x - ox, P.y - oy) / Math.max(dt, 1e-4); P.bob += P.spd * dt * 2.4;
+  FP.far = Math.max(FP.far, P.x);
   if (fire && P.cd <= 0) fpFire();
   // --- предметы и враги ---
   for (const e of FP.ents) {
     e.t += dt; e.hit = Math.max(0, e.hit - dt * 6);
-    if (e.dying) { e.dying -= dt; if (Math.random() < dt * 10) fpBoom(e.x + rnd(-.5, .5), e.y + rnd(-.5, .5), rnd(.7, 1.2), rnd(.2, 1.2)); if (e.dying <= 0) { e.dying = 0; e.dead = true; fpBoom(e.x, e.y, 2.4, .6); FP.flash = 1; FP.clear = 3.5; FP.msg = 'LEVEL CLEAR'; FP.msgT = 3; } continue; }
+    if (e.dying) { e.dying -= dt; if (Math.random() < dt * 10) fpBoom(e.x + rnd(-.5, .5), e.y + rnd(-.5, .5), rnd(.7, 1.2), rnd(.2, 1.2));
+      if (e.dying <= 0) { e.dying = 0; e.dead = true; fpBoom(e.x, e.y, 2.4, .6); FP.msg = 'BOSS DOWN!'; FP.msgT = 2; FP.bossX = FP.far + rnd(170, 230); } continue; }
     if (e.hp <= 0) continue;
+    if (e.x < FP.far - 12 && e.type !== 'boss') { e.dead = true; continue; } // остались позади
     const d = Math.hypot(e.x - P.x, e.y - P.y);
-    if (e.type === 'crate' || e.type === 'med') { if (d < .5) { e.hp = 0; e.dead = true;
+    if (e.type === 'crate' || e.type === 'med') { if (d < .55) { e.hp = 0; e.dead = true;
       if (e.type === 'med') { P.hp = Math.min(100, P.hp + 30); FP.msg = '+30 HP'; } else { P.ammo[e.w] += FPW[e.w].ammo; P.w = e.w; if (!FP.play) fpBestWeapon(); FP.msg = FPW[e.w].name + '!'; }
       FP.msgT = 1.2; FP.score += 100; } continue; }
     if (e.type === 'barrel') continue;
     const E = FPE[e.type];
-    if (!e.awake && d < 12 && (e.t % .5 < dt) && fpLos(e.x, e.y, P.x, P.y)) e.awake = true;
+    if (!e.awake && d < 14 && (e.t % .5 < dt) && fpLos(e.x, e.y, P.x, P.y)) e.awake = true;
     if (!e.awake) continue;
-    const see = d < 16 && fpLos(e.x, e.y, P.x, P.y);
+    const see = d < 18 && fpLos(e.x, e.y, P.x, P.y);
     const ang = Math.atan2(P.y - e.y, P.x - e.x);
-    if (e.type === 'boss') { e.x = FP.rooms[e.room].cx + Math.sin(e.t * .7) * 1.6; e.y = FP.rooms[e.room].cy + Math.cos(e.t * .5) * 1.2; }
-    else if (see) {
+    if (e.type === 'boss') { // босс пятится перед героем и не даёт пройти, пока жив
+      const tx = Math.max(e.ax, P.x + 7.5); e.x += clamp(tx - e.x, -3 * dt, 3 * dt); e.y = fpC(e.x) + Math.sin(e.t * .7) * 2;
+    } else if (see) {
       const keep = E.keep, mv = d > keep + .5 ? 1 : d < keep - .5 ? -.6 : 0, side = Math.sin(e.t * 1.3 + e.x) * .5;
       const s = E.sp * dt; fpMove(e, (Math.cos(ang) * mv - Math.sin(ang) * side) * s, (Math.sin(ang) * mv + Math.cos(ang) * side) * s, .25);
+      const ce = fpC(e.x); e.y = clamp(e.y, ce - FRW + .3, ce + FRW - .3);
     }
     for (const o of FP.ents) if (o !== e && o.hp > 0 && FPE[o.type].sp) { const dx = e.x - o.x, dy = e.y - o.y, dd = Math.hypot(dx, dy); if (dd < .5 && dd > 0) fpMove(e, dx / dd * .02, dy / dd * .02, .25); }
     e.cd -= dt;
@@ -2116,7 +2130,7 @@ function fpStep(dt) {
       if (e.type === 'crawler') { if (d < .7) fpPlayerHit(E.dmg); else e.cd = .2; }
       else if (e.type === 'boss') { e.salvo = (e.salvo || 0) + 1; const n = e.salvo % 4 === 0 ? 1 : 5;
         for (let i = 0; i < n; i++) { const a = ang + (i - (n - 1) / 2) * .16; FP.shots.push({ x: e.x, y: e.y, z: .6, vx: Math.cos(a) * (n === 1 ? 5 : 4.5), vy: Math.sin(a) * (n === 1 ? 5 : 4.5), t: 0, own: 0, dmg: n === 1 ? 0 : E.dmg, rocket: n === 1, big: 1 }); }
-        if (!e.summon && e.hp < e.max * .5) { e.summon = 1; for (let i = 0; i < 3; i++) FP.ents.push({ type: 'crawler', x: e.x + rnd(-1, 1), y: e.y + rnd(-1, 1), hp: 2, t: 0, cd: 1, hit: 0, awake: true, room: e.room, st: 0 }); } }
+        if (!e.summon && e.hp < e.max * .5) { e.summon = 1; for (let i = 0; i < 3; i++) FP.ents.push({ type: 'crawler', x: e.x + rnd(-1, 1), y: e.y + rnd(-1, 1), hp: 2, t: 0, cd: 1, hit: 0, awake: true, st: 0 }); } }
       else FP.shots.push({ x: e.x, y: e.y, z, vx: Math.cos(ang) * (e.type === 'brute' ? 5 : 6.5), vy: Math.sin(ang) * (e.type === 'brute' ? 5 : 6.5), t: 0, own: 0, dmg: e.type === 'brute' ? 0 : E.dmg, rocket: e.type === 'brute' });
     }
     e.st = Math.max(0, e.st - dt);
@@ -2126,7 +2140,7 @@ function fpStep(dt) {
   for (let i = FP.shots.length - 1; i >= 0; i--) {
     const s = FP.shots[i]; s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; let gone = s.t > 4;
     if (s.w === 'R' || s.rocket) { if (!lowfx() && Math.random() < .7) FP.parts.push({ x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: .3, t: 0, life: .6, c: 0, smoke: 1, s: 2 }); }
-    if (!gone && fpWall(s.x, s.y)) { gone = true; if (s.w === 'R' || s.rocket) fpBoom(s.x - s.vx * dt, s.y - s.vy * dt, s.rocket ? 1.1 : 1.5, s.z); else FP.parts.push({ x: s.x - s.vx * dt, y: s.y - s.vy * dt, z: s.z, vx: 0, vy: 0, vz: .5, t: 0, life: .25, c: s.own ? 0xffffe060 : 0xff3a6aff, s: 2, g: 0 }); }
+    if (!gone && fpWall(s.x, s.y) > s.z) { gone = true; if (s.w === 'R' || s.rocket) fpBoom(s.x - s.vx * dt, s.y - s.vy * dt, s.rocket ? 1.1 : 1.5, s.z); else FP.parts.push({ x: s.x - s.vx * dt, y: s.y - s.vy * dt, z: s.z, vx: 0, vy: 0, vz: .5, t: 0, life: .25, c: s.own ? 0xffffe060 : 0xff3a6aff, s: 2, g: 0 }); }
     if (!gone && s.own) for (const e of FP.ents) { if (e.hp <= 0 || e.type === 'crate' || e.type === 'med') continue; if (Math.hypot(e.x - s.x, e.y - s.y) < (e.type === 'boss' ? .7 : .35)) { if (s.w === 'R') fpBoom(s.x, s.y, 1.5, s.z); else fpHurt(e, FPW.L.dmg, false); gone = true; break; } }
     if (!gone && !s.own && Math.hypot(P.x - s.x, P.y - s.y) < .3) { gone = true; if (s.rocket) fpBoom(s.x, s.y, 1.1, s.z); else fpPlayerHit(s.dmg); }
     if (gone) FP.shots.splice(i, 1);
@@ -2138,80 +2152,117 @@ function fpStepFx(dt) {
   for (let i = FP.parts.length - 1; i >= 0; i--) { const p = FP.parts[i]; p.t += dt; if (p.t > p.life) { FP.parts.splice(i, 1); continue; }
     p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.g) p.vz -= 9 * dt;
     if (p.z < 0) { p.z = 0; if (p.bounce) { p.vz *= -.35; p.vx *= .5; p.vy *= .5; } else { p.vz = 0; p.vx *= .8; p.vy *= .8; } }
-    if (fpWall(p.x, p.y)) { p.vx = -p.vx * .3; p.vy = -p.vy * .3; p.x += p.vx * dt * 2; p.y += p.vy * dt * 2; } }
+    if (fpWall(p.x, p.y) > p.z) { p.vx = -p.vx * .3; p.vy = -p.vy * .3; p.x += p.vx * dt * 2; p.y += p.vy * dt * 2; } }
 }
-// следующая клетка пути к цели (поиск в ширину по сетке)
-function fpNext(px, py, tx, ty) {
-  const N = FPN, s = (py | 0) * N + (px | 0), g = (ty | 0) * N + (tx | 0);
-  if (s === g) return [tx, ty];
-  const prev = new Int32Array(N * N).fill(-1), q = [s]; prev[s] = s;
-  for (let h = 0; h < q.length; h++) { const c = q[h]; if (c === g) break; const cx = c % N, cy = (c / N) | 0;
-    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + a, ny = cy + b, n = ny * N + nx; if (nx < 0 || ny < 0 || nx >= N || ny >= N || prev[n] >= 0 || FP.m[n]) continue; prev[n] = c; q.push(n); } }
-  if (prev[g] < 0) return [tx, ty];
-  let c = g, steps = []; while (c !== s) { steps.push(c); c = prev[c]; }
-  // смотрим на 2 клетки вперёд, если прямая видимость — путь глаже
-  // срезаем путь только если «толстый» луч (ширина героя) проходит — иначе цепляемся за углы
-  const wide = (bx, by) => { const dx = bx - px, dy = by - py, l = Math.hypot(dx, dy) || 1, nx = -dy / l * .3, ny = dx / l * .3; return fpLos(px + nx, py + ny, bx + nx, by + ny) && fpLos(px - nx, py - ny, bx - nx, by - ny); };
-  const c3 = steps[steps.length - 3], pick = steps.length > 2 && wide(c3 % N + .5, ((c3 / N) | 0) + .5) ? c3 : steps[steps.length - 1];
-  return [pick % N + .5, ((pick / N) | 0) + .5];
+const FPHAZE = [104, 68, 84], FPSUN = .1; // цвет дымки у горизонта, направление на закатное солнце
+function fpRows(H, hor) { // для каждой строки: расстояние до пола, доля дымки, цвет неба
+  if (FP.rows && FP.rows.H === H) return FP.rows;
+  const d = new Float32Array(H), f = new Float32Array(H), sky = new Uint32Array(H);
+  for (let y = 0; y < H; y++) {
+    if (y > hor) { d[y] = (H * .5) / (y - hor + .5); f[y] = Math.min(.92, 1 - Math.exp(-d[y] * .045)); }
+    else { const t = y / hor, top = [26, 22, 52], mid = [96, 52, 96], low = [236, 128, 76];
+      const c = t < .6 ? top.map((v, i) => v + (mid[i] - v) * (t / .6)) : mid.map((v, i) => v + (low[i] - v) * ((t - .6) / .4)); sky[y] = fpRGB(c[0] | 0, c[1] | 0, c[2] | 0); }
+  }
+  return (FP.rows = { H, d, f, sky });
 }
 function fpDraw(W, H) {
   const B = gbuf(W, H), x = B.x, T = fpTextures(), S = fpSprites(), P = FP.p;
   if (!B.u32 || B.u32.buffer !== B.img.data.buffer) B.u32 = new Uint32Array(B.img.data.buffer);
   const buf = B.u32; if (!FP.z || FP.z.length !== W) FP.z = new Float32Array(W);
   const zb = FP.z, k = Math.max(1, Math.round(W / 160)); FP.k = k;
-  const beat = A.playing ? Math.max(0, 1 - (performance.now() - A.lastBeat) / 300) : 0, hue = A.playing ? A.hue : 190;
-  const [gr, gg, gb] = hslRgb(hue, .9, .55 + beat * .2);
-  const lit = 1 + FP.flash * .6 + beat * .12;
-  const hor = (H >> 1) + Math.round(Math.abs(Math.sin(P.bob)) * 1.5 * k * Math.min(1, P.spd / 2));
-  const dx = Math.cos(P.a), dy = Math.sin(P.a), pl = .66, plx = -dy * pl, ply = dx * pl;
-  const fog = (c, sh) => { const r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255; return (255 << 24) | (Math.min(255, b * sh) << 16) | (Math.min(255, g * sh) << 8) | Math.min(255, r * sh); };
-  // стены
+  const beat = A.playing ? Math.max(0, 1 - (performance.now() - A.lastBeat) / 300) : 0;
+  const lit = 1 + FP.flash * .4 + beat * .06, hor = H >> 1, R = fpRows(H, hor);
+  const [hr, hg, hb] = FPHAZE;
+  const dx = Math.cos(P.a), dy = Math.sin(P.a), pl = .66, plx = -dy * pl, ply = dx * pl, pxr = W / 1.15;
+  const sunY = hor - H * .2, sunR = H * .075, winB = 1 + beat * .15;
   for (let sx = 0; sx < W; sx++) {
-    const cam = 2 * sx / W - 1, rx = dx + plx * cam, ry = dy + ply * cam;
-    let mx = P.x | 0, my = P.y | 0;
-    const ddx = Math.abs(1 / (rx || 1e-9)), ddy = Math.abs(1 / (ry || 1e-9)), stx = rx < 0 ? -1 : 1, sty = ry < 0 ? -1 : 1;
-    let sdx = (rx < 0 ? P.x - mx : mx + 1 - P.x) * ddx, sdy = (ry < 0 ? P.y - my : my + 1 - P.y) * ddy, side = 0, t = 1;
-    for (let i = 0; i < 64; i++) { if (sdx < sdy) { sdx += ddx; mx += stx; side = 0; } else { sdy += ddy; my += sty; side = 1; } t = fpWall(mx, my); if (t) break; }
-    const dist = Math.max(.05, side ? sdy - ddy : sdx - ddx); zb[sx] = dist;
-    const lh = H / dist, y0 = Math.round(hor - lh / 2), y1 = Math.round(hor + lh / 2);
-    let wx = side ? P.x + dist * rx : P.y + dist * ry; wx -= Math.floor(wx);
-    let tx = (wx * FTS) | 0; if ((side === 0 && rx > 0) || (side === 1 && ry < 0)) tx = FTS - 1 - tx;
-    const tex = T[t] || T[1], sh = clamp(1.25 / (1 + dist * .22), .08, 1.2) * (side ? .78 : 1) * lit;
-    const a = Math.max(0, y0), b = Math.min(H - 1, y1), st = FTS / lh;
-    let ty = (a - y0) * st;
-    for (let y = a; y <= b; y++, ty += st) {
-      let c = tex[((ty | 0) & 31) * FTS + tx];
-      if ((c >>> 24) === 254) { const e = (c & 1) ? .55 : 1; c = fpRGB(gr * e | 0, gg * e | 0, gb * e | 0); buf[y * W + sx] = fog(c, Math.max(.5, sh)); continue; }
-      buf[y * W + sx] = fog(c, sh);
+    const cam = 2 * sx / W - 1, rx = dx + plx * cam, ry = dy + ply * cam, th = Math.atan2(ry, rx);
+    // небо: закат, дальние руины с огоньками окон, дым над развалинами
+    const i1 = Math.floor(th * 16), f1 = th * 16 - i1, h1 = hash2(i1, 3);
+    const hn = (h1 < .18 ? .02 : .05 + h1 * .14 - (hash2(i1, 8) < .45 ? f1 * .07 : 0)) * H;
+    const i2 = Math.floor(th * 42), h2 = hash2(i2, 5), hf = (h2 < .15 ? .035 : .08 + h2 * .19) * H;
+    const is = Math.floor(th * 5), fs5 = th * 5 - is, smoke = hash2(is, 12) < .3, sdx = (fpAng(th - FPSUN)) * pxr;
+    for (let y = 0; y <= hor; y++) {
+      const up = hor - y; let c;
+      if (up < hn) { const wx = Math.floor(th * 420), wy = Math.floor(up / (2 * k)); c = !(wx & 1) && !(wy & 1) && hash2(wx, wy) < .07 ? 0xff4aa8f0 : 0xff2a2026; }
+      else if (up < hf) { const wx = Math.floor(th * 700), wy = Math.floor(up / (2 * k)); c = !(wx & 1) && !(wy & 1) && hash2(wx, wy + 99) < .04 ? 0xff5a90c8 : 0xff4a3646; }
+      else {
+        c = R.sky[y]; const r0 = Math.hypot(sdx, y - sunY);
+        if (r0 < sunR) c = 0xff9ce6ff;
+        else if (r0 < sunR * 5) { const g = (1 - r0 / (sunR * 5)) ** 2 * (.7 + beat * .2); c = fpRGB(Math.min(255, (c & 255) + 120 * g) | 0, Math.min(255, ((c >> 8) & 255) + 90 * g) | 0, Math.min(255, ((c >> 16) & 255) + 40 * g) | 0); }
+        if (smoke) { const sm = up / H, cx = .5 + Math.sin(sm * 6 + FP.t * .3 + is) * .06, w = .05 + sm * .7;
+          if (sm < .48 && Math.abs(fs5 - cx) < w) { const a = (1 - sm / .48) * .5 * (1 - Math.abs(fs5 - cx) / w); c = fpRGB(((c & 255) * (1 - a) + 58 * a) | 0, (((c >> 8) & 255) * (1 - a) + 52 * a) | 0, (((c >> 16) & 255) * (1 - a) + 56 * a) | 0); } }
+      }
+      buf[y * W + sx] = c;
     }
-    // пол и потолок
-    for (let y = b + 1; y < H; y++) {
-      const rd = (H * .5) / (y - hor + .0001), fx = P.x + rx * rd, fy = P.y + ry * rd, ix = Math.floor(fx), iy = Math.floor(fy);
-      const ux = fx - ix, uy = fy - iy, grout = ux < .04 || uy < .04, chk = (ix + iy) & 1;
-      const s2 = clamp(1.1 / (1 + rd * .3), .05, 1) * lit;
-      const base = grout ? 0xff1a1d22 : chk ? 0xff2e3138 : 0xff363a42;
-      buf[y * W + sx] = fog(base, s2);
-      const cy = 2 * hor - y; if (cy >= 0 && cy < a) {
-        const panel = ix % 3 === 0 && iy % 3 === 0 && ux > .2 && ux < .8 && uy > .2 && uy < .8;
-        buf[cy * W + sx] = panel ? fog(fpRGB(gr, gg, gb), Math.max(.35, s2 * 1.4)) : fog(grout ? 0xff141518 : 0xff22242a, s2);
+    // земля: асфальт с разметкой, тротуары, щебень у домов; вдали — дымка
+    for (let y = hor + 1; y < H; y++) {
+      const rd = R.d[y], fx = P.x + rx * rd, fy = P.y + ry * rd, o = fy - fpC(fx), d = Math.abs(o);
+      let r, g, b;
+      if (d < FRW - 1.1) { const n = hash2(Math.floor(fx * 6), Math.floor(fy * 6)) * 14 + (hash2(Math.floor(fx * 1.5), Math.floor(fy * 1.5)) < .05 ? -18 : 0);
+        if (d < .07 && ((fx % 3) + 3) % 3 < 1.7) { r = 205; g = 172; b = 64; }
+        else if (d > FRW - 1.32) { r = 186; g = 182; b = 170; }
+        else { r = g = 62 + n; b = 66 + n; } }
+      else if (d < FRW) { const tl = ((fx * 2) % 1 + 1) % 1 < .06 || ((fy * 2) % 1 + 1) % 1 < .06; r = tl ? 84 : 120; g = tl ? 80 : 114; b = tl ? 76 : 106; }
+      else { const n = hash2(Math.floor(fx * 4), Math.floor(fy * 4)) * 26; r = 80 + n; g = 70 + n; b = 60 + n; }
+      const f = R.f[y], s = lit * (1 - f);
+      buf[y * W + sx] = fpRGB(Math.min(255, r * s + hr * f) | 0, Math.min(255, g * s + hg * f) | 0, Math.min(255, b * s + hb * f) | 0);
+    }
+    // дома и завалы: шагаем по клеткам и рисуем грани снизу вверх, ближние заслоняют дальние
+    let mx = Math.floor(P.x), my = Math.floor(P.y);
+    const ddx = Math.abs(1 / (rx || 1e-9)), ddy = Math.abs(1 / (ry || 1e-9)), stx = rx < 0 ? -1 : 1, sty = ry < 0 ? -1 : 1;
+    let sdx2 = (rx < 0 ? P.x - mx : mx + 1 - P.x) * ddx, sdy2 = (ry < 0 ? P.y - my : my + 1 - P.y) * ddy, side = 0, clip = H;
+    zb[sx] = FVIEW;
+    for (let i = 0; i < 120 && clip > 0; i++) {
+      if (sdx2 < sdy2) { sdx2 += ddx; mx += stx; side = 0; } else { sdy2 += ddy; my += sty; side = 1; }
+      const dist = Math.max(.05, side ? sdy2 - ddy : sdx2 - ddx); if (dist > FVIEW) break;
+      let h = fpCell(mx, my); if (!h) continue;
+      const tex = T[fpTx], tint = fpTint;
+      let wx = side ? P.x + dist * rx : P.y + dist * ry; wx -= Math.floor(wx);
+      let tx = (wx * FTS) | 0; if ((side === 0 && rx > 0) || (side === 1 && ry < 0)) tx = FTS - 1 - tx;
+      if (fpBr && h > .6) h -= hash2(Math.floor(wx * 5) + mx * 13, my * 7 + side) * .35; // рваный верх у разрушенных
+      if (h >= .6 && zb[sx] === FVIEW) zb[sx] = dist;
+      const sc = H / dist, yt = hor + sc * (.5 - h), yb = hor + sc * .5;
+      const a = Math.max(0, Math.ceil(yt)), b = Math.min(clip, Math.ceil(yb));
+      if (b > a) {
+        const ht = hash2(tint, 1), br = (.8 + hash2(tint, 2) * .35) * (side ? .74 : 1) * lit, f = Math.min(.9, 1 - Math.exp(-dist * .045)), s = 1 - f;
+        const mr = br * (.9 + ht * .22) * s, mg = br * s, mb = br * (1.1 - ht * .22) * s, ar = hr * f, ag = hg * f, ab = hb * f;
+        let z = .5 - (a - hor) / sc; const dz = 1 / sc;
+        for (let y = a; y < b; y++, z -= dz) {
+          const fl = Math.floor(z), c = tex[((((1 - (z - fl)) * FTS) | 0) & 31) * FTS + tx];
+          let r, g, bb;
+          if ((c >>> 24) === 253) {
+            if (c & 1) { r = 46; g = 42; bb = 40; }
+            else { const q = hash2(mx * 7 + my * 3 + (tx > 15 ? 1 : 0), fl * 11 + tint); // горит, тёмное, выбитое
+              if (q < .16) { buf[y * W + sx] = fpRGB(Math.min(255, 255 * winB * s + ar) | 0, Math.min(255, 196 * winB * s + ag) | 0, Math.min(255, 104 * s + ab) | 0); continue; }
+              if (q < .45) { r = g = bb = 12; } else { r = 38; g = 48; bb = 66; } }
+          } else { r = c & 255; g = (c >> 8) & 255; bb = (c >> 16) & 255; }
+          buf[y * W + sx] = fpRGB(Math.min(255, r * mr + ar) | 0, Math.min(255, g * mg + ag) | 0, Math.min(255, bb * mb + ab) | 0);
+        }
+      }
+      clip = Math.min(clip, Math.max(0, Math.ceil(yt)));
+      if (h < .5) { // крыша невысокого завала видна сверху
+        const d2 = Math.min(sdx2, sdy2), rt = Math.max(0, Math.ceil(hor + (H / d2) * (.5 - h))), f = Math.min(.9, 1 - Math.exp(-d2 * .045));
+        const col = fpRGB((96 * lit * (1 - f) + hr * f) | 0, (90 * lit * (1 - f) + hg * f) | 0, (84 * lit * (1 - f) + hb * f) | 0);
+        for (let y = rt; y < clip; y++) buf[y * W + sx] = col;
+        clip = Math.min(clip, rt);
       }
     }
-    for (let y = 0; y < Math.min(a, 2 * hor - H + 1); y++) buf[y * W + sx] = 0xff0c0d10;
   }
   // спрайты: враги, бочки, ящики, снаряды, взрывы, частицы — от дальних к ближним
   const inv = 1 / (plx * dy - dx * ply);
   const proj = (wx, wy) => { const rx = wx - P.x, ry = wy - P.y, tX = inv * (dy * rx - dx * ry), tY = inv * (-ply * rx + plx * ry); return [tX, tY, (W / 2) * (1 + tX / tY)]; };
   const list = [];
-  for (const e of FP.ents) { if (e.hp <= 0 && !e.dying) continue; const p = proj(e.x, e.y); if (p[1] > .15) list.push([p[1], 0, e, p]); }
+  for (const e of FP.ents) { if (e.hp <= 0 && !e.dying) continue; const p = proj(e.x, e.y); if (p[1] > .15 && p[1] < FVIEW) list.push([p[1], 0, e, p]); }
   for (const s of FP.shots) { const p = proj(s.x, s.y); if (p[1] > .1) list.push([p[1], 1, s, p]); }
   for (const f of FP.fx) { const p = proj(f.x, f.y); if (p[1] > .1) list.push([p[1], 2, f, p]); }
   list.sort((a, b) => b[0] - a[0]);
-  const blit = (sp, cx, d, hW, z, white, flip) => { // спрайт стоит на полу (z — подъём), высота hW в долях стены
+  const blit = (sp, cx, d, hW, z, white, flip) => { // спрайт стоит на земле (z — подъём), высота hW в долях этажа
     const sh = H / d * hW, sw = sh * sp.w / sp.h, top = hor + (H / d) * (.5 - z) - sh, x0 = Math.round(cx - sw / 2), x1 = Math.round(cx + sw / 2);
-    const lum = clamp(1.3 / (1 + d * .2), .15, 1.2) * lit;
+    const f = Math.min(.9, 1 - Math.exp(-d * .045)), s = clamp(1.25 / (1 + d * .05), .3, 1.2) * lit * (1 - f), ar = hr * f, ag = hg * f, ab = hb * f;
     for (let sx = Math.max(0, x0); sx < Math.min(W, x1); sx++) { if (d >= zb[sx]) continue; let u = ((sx - x0) / (x1 - x0) * sp.w) | 0; if (flip) u = sp.w - 1 - u;
-      for (let y = Math.max(0, Math.round(top)); y < Math.min(H, Math.round(top + sh)); y++) { const v = ((y - top) / sh * sp.h) | 0, c = sp.px[v * sp.w + u]; if (!c) continue; buf[y * W + sx] = white ? 0xffffffff : fog(c, lum); } }
+      for (let y = Math.max(0, Math.round(top)); y < Math.min(H, Math.round(top + sh)); y++) { const v = ((y - top) / sh * sp.h) | 0, c = sp.px[v * sp.w + u]; if (!c) continue;
+        buf[y * W + sx] = white ? 0xffffffff : fpRGB(Math.min(255, (c & 255) * s + ar) | 0, Math.min(255, ((c >> 8) & 255) * s + ag) | 0, Math.min(255, ((c >> 16) & 255) * s + ab) | 0); } }
   };
   const glow = (cx, d, z, rW, c0, c1, q) => { // светящийся шар (снаряд/взрыв)
     const r = H / d * rW, cy = hor + (H / d) * (.5 - z);
@@ -2223,7 +2274,7 @@ function fpDraw(W, H) {
     if (kind === 0) {
       const e = o, white = e.hit > .5;
       if (e.type === 'barrel') blit(S.barrel, p[2], d, FPE.barrel.h, 0, white);
-      else if (e.type === 'crate') { blit(S.crate, p[2], d, .38, Math.abs(Math.sin(e.t * 3)) * .08, false); const ch = H / d * .16; if (ch > 2) { const cy = hor + (H / d) * (.5 - .14) - ch; const L = { S: [0xff2eb0ff], L: [0xffffe75f], R: [0xff4a7aff] }[e.w][0]; for (let sx = Math.max(0, Math.round(p[2] - ch / 3)); sx < Math.min(W, Math.round(p[2] + ch / 3)); sx++) if (d < zb[sx]) for (let y = Math.max(0, Math.round(cy)); y < Math.min(H, Math.round(cy + ch)); y++) buf[y * W + sx] = L; } }
+      else if (e.type === 'crate') { blit(S.crate, p[2], d, .38, Math.abs(Math.sin(e.t * 3)) * .08, false); const ch = H / d * .16; if (ch > 2) { const cy = hor + (H / d) * (.5 - .14) - ch; const L = { S: 0xff2eb0ff, L: 0xffffe75f, R: 0xff4a7aff }[e.w]; for (let sx = Math.max(0, Math.round(p[2] - ch / 3)); sx < Math.min(W, Math.round(p[2] + ch / 3)); sx++) if (d < zb[sx]) for (let y = Math.max(0, Math.round(cy)); y < Math.min(H, Math.round(cy + ch)); y++) buf[y * W + sx] = L; } }
       else if (e.type === 'med') blit(S.med, p[2], d, .3, 0, false);
       else if (e.type === 'trooper' || e.type === 'brute') { const pre = e.type === 'trooper' ? 'trooper' : 'brute'; blit(S[pre + (e.st > 0 ? 'F' : Math.floor(e.t * 4) % 2 ? '1' : '0')], p[2], d, FPE[e.type].h, 0, white); }
       else if (e.type === 'drone') blit(S['drone' + (Math.floor(e.t * 10) % 2)], p[2], d, FPE.drone.h, FPE.drone.fly + Math.sin(e.t * 2) * .05, white);
@@ -2246,19 +2297,16 @@ function fpDraw(W, H) {
     const sy = Math.round(hor + (H / p[1]) * (.5 - pt.z)), s = Math.max(1, Math.round((pt.smoke ? 3 : pt.s) * k * Math.min(2, 2.2 / p[1])));
     const c = pt.smoke ? 0xff3e3a40 : pt.c;
     for (let yy = sy; yy < sy + s; yy++) for (let xx = sx; xx < sx + s; xx++) if (xx < W && yy >= 0 && yy < H && (!pt.smoke || ((xx + yy + (FP.t * 20 | 0)) & 1))) buf[yy * W + xx] = c; }
-  // тряска: сдвигаем всю картинку
-  const sh = FP.shake * 2.2 * k, ox = Math.round(rnd(-sh, sh)), oy = Math.round(rnd(-sh, sh));
-  if (ox || oy) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); }
-  x.putImageData(B.img, ox, oy);
+  x.putImageData(B.img, 0, 0); // камера не трясётся
   // оружие в руках
   fpGun(x, W, H, k);
-  if (FP.hurt > 0) { x.fillStyle = `rgba(200,20,20,${(FP.hurt * .35).toFixed(2)})`; x.fillRect(0, 0, W, H); }
-  if (FP.flash > .3) { x.fillStyle = `rgba(255,240,200,${((FP.flash - .3) * .3).toFixed(2)})`; x.fillRect(0, 0, W, H); }
+  if (FP.hurt > 0) { x.fillStyle = `rgba(200,20,20,${(FP.hurt * .3).toFixed(2)})`; x.fillRect(0, 0, W, H); }
+  if (FP.flash > .3) { x.fillStyle = `rgba(255,240,200,${((FP.flash - .3) * .25).toFixed(2)})`; x.fillRect(0, 0, W, H); }
   // интерфейс
   const fs = 7 * k;
   x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(W / 2 - 3 * k, H / 2, 2 * k, k); x.fillRect(W / 2 + k, H / 2, 2 * k, k); x.fillRect(W / 2, H / 2 - 3 * k, k, 2 * k); x.fillRect(W / 2, H / 2 + k, k, 2 * k);
   rgText(x, String(FP.score).padStart(7, '0'), 3 * k, 2 * k, fs, '#fff');
-  rgText(x, 'L' + FP.lvl, W - 3 * k, 2 * k, fs, '#9dffb0', 'right');
+  rgText(x, Math.floor((FP.far - FP.x0) * 2) + ' M', W - 3 * k, 2 * k, fs, '#9dffb0', 'right');
   const hp = Math.round(P.hp);
   rgText(x, '+' + hp, 3 * k, H - fs - 3 * k, fs * 1.3, hp > 50 ? '#7dff8a' : hp > 25 ? '#ffd24a' : '#ff4a5a');
   const am = P.ammo[P.w]; rgText(x, FPW[P.w].name + ' ' + (am === Infinity ? '∞' : am), W - 3 * k, H - fs - 3 * k, fs, '#ffd24a', 'right');
@@ -2276,8 +2324,8 @@ const FPGUN = { // пиксель-арт оружия в руках: [цвет, 
   L: { r: [['#3a4a6a', -10, -28, 20, 28], ['@', -8, -26, 3, 20], ['@', 5, -26, 3, 20], ['#596173', -4, -40, 8, 13], ['#8d97a8', -4, -40, 8, 2], ['#f0b48a', -6, -7, 12, 7]], m: [0, -41] },
   R: { r: [['#4b5a2a', -12, -38, 24, 38], ['#6f8a3a', -12, -38, 6, 38], ['#1b1f2a', -9, -42, 18, 5], ['#ffd24a', -12, -22, 24, 2], ['#f0b48a', -16, -11, 7, 9]], m: [0, -43] }
 };
-function fpGun(x, W, H, k) {
-  const P = FP.p, G = FPGUN[P.w], mv = Math.min(1, P.spd / 2), bx = Math.sin(P.bob) * 4 * k * mv, by = Math.abs(Math.cos(P.bob)) * 3 * k * mv + P.rec * 5 * k;
+function fpGun(x, W, H, k) { // лёгкое мягкое покачивание оружия при ходьбе, без рывков
+  const P = FP.p, G = FPGUN[P.w], mv = Math.min(1, P.spd / 2), bx = Math.sin(P.bob) * 1.5 * k * mv, by = (1 - Math.cos(P.bob * 2)) * .6 * k * mv + P.rec * 4 * k;
   const ax = Math.round(W * .56 + bx), ay = Math.round(H + 2 * k + by), hue = A.playing ? A.hue : 190, beat = Math.max(0, 1 - (performance.now() - A.lastBeat) / 300);
   for (const [c, rx, ry, rw, rh] of G.r) { x.fillStyle = c === '@' ? `hsl(${hue},100%,${60 + beat * 20}%)` : c; x.fillRect(ax + rx * k, ay + ry * k, rw * k, rh * k); }
   if (P.mz > 0) { const mx = ax + G.m[0] * k, my = ay + G.m[1] * k, s = (5 + P.mz * 5) * k;
@@ -2953,7 +3001,7 @@ window.RoomDesk = {
   cfg: () => Object.assign({}, cfg),
   clockDraw3d, d3: () => { let n = 0; if (D3.g) D3.g.traverse(o => { if (o.isMesh && o.visible) n++; }); return { on: D3.on, objs: D3.g ? D3.g.children.length : 0, meshes: n }; },
   clockMenu: e => clockMenu(e || { clientX: innerWidth - 200, clientY: 120 }), setClock,
-  full: on => { if (on === false) closeFull(); else openFull(); }, play: on => gamePlay(on !== false), game: () => ({ fp: FP.p ? { play: FP.play, lvl: FP.lvl, hp: Math.round(FP.p.hp), x: +FP.p.x.toFixed(1), y: +FP.p.y.toFixed(1), w: FP.p.w, ents: FP.ents.length, room: FP.ai && FP.ai.room, rooms: FP.rooms.length, score: FP.score } : null, mmo: { play: MMO.play, lvl: MMO.lvl, hp: +MMO.hp.toFixed(2), kills: MMO.kills, gold: MMO.gold, dead: MMO.dead > 0 }, play: RG.play, score: RG.score, hp: RG.hero && RG.hero.hp, x: RG.hero && +RG.hero.x.toFixed(1), w: RG.hero && RG.hero.w, ents: RG.ents.length, boss: !!(RG.arena && RG.arena.on), nb: RG.nextBoss, ar: RG.arena && RG.arena.x0, bh: (RG.ents.find(e => e.type === "boss") || {}).hp }),
+  full: on => { if (on === false) closeFull(); else openFull(); }, play: on => gamePlay(on !== false), game: () => ({ fp: FP.p ? { play: FP.play, lvl: FP.lvl, hp: Math.round(FP.p.hp), x: +FP.p.x.toFixed(1), y: +FP.p.y.toFixed(1), w: FP.p.w, ents: FP.ents.length, dist: Math.floor((FP.far - FP.x0) * 2), boss: FP.ents.some(e => e.type === 'boss' && e.hp > 0), score: FP.score } : null, mmo: { play: MMO.play, lvl: MMO.lvl, hp: +MMO.hp.toFixed(2), kills: MMO.kills, gold: MMO.gold, dead: MMO.dead > 0 }, play: RG.play, score: RG.score, hp: RG.hero && RG.hero.hp, x: RG.hero && +RG.hero.x.toFixed(1), w: RG.hero && RG.hero.w, ents: RG.ents.length, boss: !!(RG.arena && RG.arena.on), nb: RG.nextBoss, ar: RG.arena && RG.arena.x0, bh: (RG.ents.find(e => e.type === "boss") || {}).hp }),
   cost: () => ({ jobs: Object.fromEntries(Object.entries(JOBS).map(([k, j]) => [k, +(j.ms || 0).toFixed(2)])), ms: +cost.toFixed(2), slow: +slow.toFixed(2), ext: performance.now() - extFrame < 250 })
 };
 // кот может загрузиться позже — дадим ему место у аквариума

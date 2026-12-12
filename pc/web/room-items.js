@@ -931,6 +931,386 @@ Object.assign(ITEMS, {
       <path d="M12 46 Q10 28 22 18" stroke="#fff" stroke-opacity=".6" stroke-width="3" fill="none" stroke-linecap="round"/>
       <ellipse cx="38" cy="84" rx="3" ry="6" fill="url(#${gl})" opacity=".6"/>`; } },
 });
+
+/* ---------- детализированные версии рыцарей, солдат, десантника и странника (Денис 06:54: «как грибок») ----------
+   Объём градиентами (свет слева сверху), металл с бликами, складки ткани, заклёпки, ремни, подсумки.
+   Геометрия, анимационные группы (ri-cape, ri-glow, ri-blade, ri-say) и точки (eyes, рукоять меча) — прежние. */
+const shd = (c, k) => { const n = parseInt(c.slice(1, 7), 16), f = x => Math.max(0, Math.min(255, Math.round(k > 0 ? x + (255 - x) * k : x * (1 + k)))); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(x => f(x).toString(16).padStart(2, '0')).join(''); };
+const volG = (id, c, d) => `<linearGradient id="${id}" x1="0" y1="0" x2="${d === 'v' ? 0 : 1}" y2="${d === 'v' || d === 'd' ? 1 : 0}"><stop offset="0" stop-color="${shd(c, .32)}"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="${shd(c, -.5)}"/></linearGradient>`;
+const metal = (id, c) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="${shd(c, -.35)}"/><stop offset=".16" stop-color="${shd(c, .6)}"/><stop offset=".3" stop-color="${shd(c, .1)}"/><stop offset=".58" stop-color="${shd(c, -.3)}"/><stop offset=".76" stop-color="${shd(c, .3)}"/><stop offset="1" stop-color="${shd(c, -.55)}"/></linearGradient>`;
+const ballG = (id, c) => `<radialGradient id="${id}" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="${shd(c, .65)}"/><stop offset=".22" stop-color="${shd(c, .18)}"/><stop offset=".68" stop-color="${c}"/><stop offset="1" stop-color="${shd(c, -.6)}"/></radialGradient>`;
+const rivet = pts => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="#e9e6df" stroke="${OL}" stroke-width=".6"/>`).join('');
+const fold = (d, o, w) => `<path d="${d}" fill="none" stroke="#000" stroke-opacity="${o || .3}" stroke-width="${w || 1.6}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const shn = (d, o, w) => `<path d="${d}" fill="none" stroke="#fff" stroke-opacity="${o || .55}" stroke-width="${w || 1.5}" stroke-linecap="round" stroke-linejoin="round"/>`;
+// рука/нога «капсулой»: контур, цвет, блик сверху-слева и тень снизу-справа
+function limb(pts, w, c) {
+  const d = 'M' + pts.map(p => p.join(' ')).join(' L');
+  const [x1, y1] = pts[0], [x2, y2] = pts[pts.length - 1], L = Math.hypot(x2 - x1, y2 - y1) || 1;
+  let nx = -(y2 - y1) / L, ny = (x2 - x1) / L; if (ny > 0 || (Math.abs(ny) < .2 && nx > 0)) { nx = -nx; ny = -ny; }
+  const off = (k) => 'M' + pts.map(([x, y]) => (x + nx * k).toFixed(1) + ' ' + (y + ny * k).toFixed(1)).join(' L');
+  return `<path d="${d}" fill="none" stroke="${OL}" stroke-width="${w + 3}" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${off(w * .26)}" fill="none" stroke="${shd(c, .4)}" stroke-opacity=".7" stroke-width="${w * .22}" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${off(-w * .28)}" fill="none" stroke="${shd(c, -.5)}" stroke-opacity=".6" stroke-width="${w * .26}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+const glove = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r || 4.2}" fill="${c || '#24252a'}" ${S2}/><path d="M${x - 2.5} ${y - 1.5} Q${x} ${y - 3} ${x + 2.5} ${y - 1.5}" stroke="#fff" stroke-opacity=".25" stroke-width="1" fill="none"/>`;
+// ботинок: носок в сторону dir (1 вправо, -1 влево)
+const boot = (x, y, dir, c) => { const d = dir || 1, k = c || '#2a2620';
+  return `<path d="M${x - 5 * d} ${y - 8} L${x + 4 * d} ${y - 8} Q${x + 7 * d} ${y - 3} ${x + 11 * d} ${y - 2} Q${x + 13 * d} ${y} ${x + 12 * d} ${y + 2} L${x - 6 * d} ${y + 2} Z" fill="${k}" ${S2}/>
+    <path d="M${x - 6 * d} ${y + .5} H${x + 12 * d}" stroke="#111" stroke-width="2"/><path d="M${x - 2 * d} ${y - 6} l${3 * d} 0 M${x - 2 * d} ${y - 3.5} l${3.5 * d} 0" stroke="#8a7a60" stroke-width=".9"/>`; };
+
+/* --- спецназ --- */
+function opsHelm(x, y, h, ve, nvg) {
+  const g = G();
+  return `<defs>${ballG(g, h)}</defs>
+  <path d="M${x - 15} ${y + 6} Q${x - 16} ${y - 14} ${x} ${y - 15} Q${x + 16} ${y - 14} ${x + 15} ${y + 6} L${x + 11} ${y + 7} Q${x + 10} ${y + 1} ${x + 4} ${y + 1} L${x - 4} ${y + 1} Q${x - 10} ${y + 1} ${x - 11} ${y + 7} Z" fill="url(#${g})" ${S2}/>
+  <path d="M${x - 14} ${y - 1} L${x - 6} ${y - 1} M${x + 6} ${y - 1} L${x + 14} ${y - 1}" stroke="#1d1d22" stroke-width="2.4"/>
+  <path d="M${x - 13} ${y - 1} v-.01 M${x - 10} ${y - 1} v-.01 M${x - 8} ${y - 1} v-.01" stroke="#888" stroke-width="1.2" stroke-linecap="round"/>
+  <rect x="${x - 6}" y="${y - 13}" width="12" height="6" rx="1.5" fill="${shd(h, -.25)}" stroke="${OL}" stroke-width="1"/>
+  <path d="M${x - 9} ${y - 9} Q${x} ${y - 14} ${x + 9} ${y - 9}" stroke="#fff" stroke-opacity=".3" stroke-width="1.5" fill="none"/>
+  <rect x="${x - 4}" y="${y - 2}" width="8" height="5" rx="1" fill="#1d1d22" ${S2}/>
+  ${nvg === 'down' ? `<rect x="${x - 10}" y="${y + 3}" width="9" height="12" rx="2.5" fill="#26272c" ${S2}/><rect x="${x + 1}" y="${y + 3}" width="9" height="12" rx="2.5" fill="#26272c" ${S2}/>
+    <circle class="ri-glow" cx="${x - 5.5}" cy="${y + 13.5}" r="3" fill="#7dff7a"/><circle class="ri-glow" cx="${x + 5.5}" cy="${y + 13.5}" r="3" fill="#7dff7a"/><circle cx="${x - 6.5}" cy="${y + 12.5}" r=".9" fill="#fff"/><circle cx="${x + 4.5}" cy="${y + 12.5}" r=".9" fill="#fff"/>`
+    : `<path d="M${x - 9} ${y - 2} L${x + 9} ${y - 2} L${x + 8} ${y + 2} L${x - 8} ${y + 2} Z" fill="#1d1d22" ${S2}/><circle cx="${x - 4}" cy="${y}" r="1.4" fill="#4a5160"/><circle cx="${x + 4}" cy="${y}" r="1.4" fill="#4a5160"/>`}
+  <ellipse cx="${x - 14}" cy="${y + 10}" rx="4.5" ry="6" fill="${shd(ve, -.35)}" ${S2}/><ellipse cx="${x - 14.5}" cy="${y + 9}" rx="2" ry="3" fill="#fff" fill-opacity=".18"/>
+  <path d="M${x - 12} ${y + 15} Q${x - 8} ${y + 22} ${x - 2} ${y + 23}" stroke="#1d1d22" stroke-width="1.8" fill="none"/><circle cx="${x - 2}" cy="${y + 23}" r="1.6" fill="#1d1d22"/>`;
+}
+function opsHead(x, y, nvg) { // балаклава + очки
+  return `<path d="M${x - 11} ${y + 6} Q${x - 12} ${y + 26} ${x} ${y + 29} Q${x + 12} ${y + 26} ${x + 11} ${y + 6} Z" fill="#26272c" ${S3}/>
+  ${fold(`M${x - 6} ${y + 22} Q${x} ${y + 25} ${x + 6} ${y + 22}`, .5, 1.2)}
+  ${nvg === 'down' ? '' : `<path d="M${x - 10} ${y + 10} Q${x} ${y + 7} ${x + 10} ${y + 10} L${x + 9} ${y + 16} Q${x} ${y + 18} ${x - 9} ${y + 16} Z" fill="#d6a27c" stroke="${OL}" stroke-width="1.2"/>
+  <path d="M${x - 10} ${y + 9.5} Q${x} ${y + 6.5} ${x + 10} ${y + 9.5} L${x + 9.5} ${y + 15} Q${x} ${y + 16.5} ${x - 9.5} ${y + 15} Z" fill="#3a4a5a" fill-opacity=".85" stroke="#111" stroke-width="1.4"/>
+  <path d="M${x - 7} ${y + 10.5} L${x - 3} ${y + 10}" stroke="#bfe0ff" stroke-width="1.2" stroke-linecap="round" opacity=".8"/><path d="M${x} ${y + 9} V${y + 15.5}" stroke="#111" stroke-width="1"/>`}`;
+}
+function opsCarrier(x, y, w, h, ve, p) {
+  const g = G(), m = [];
+  for (let r = 0; r < 3; r++) m.push(`M${x + 4} ${y + 9 + r * 5} H${x + w - 4}`);
+  const pw = (w - 8) / 3;
+  return `<defs>${volG(g, ve)}</defs>
+  <path d="M${x + 2} ${y - 4} L${x + 9} ${y - 4} L${x + 10} ${y + 2} L${x + w - 10} ${y + 2} L${x + w - 9} ${y - 4} L${x + w - 2} ${y - 4} L${x + w} ${y + h - 4} Q${x + w / 2} ${y + h + 2} ${x} ${y + h - 4} Z" fill="url(#${g})" ${S3}/>
+  <path d="${m.join(' ')}" stroke="${shd(ve, -.45)}" stroke-width="1.4" stroke-dasharray="3 2"/>
+  ${[0, 1, 2].map(i => { const px = x + 4 + i * pw; return `<rect x="${px + .5}" y="${y + h * .48}" width="${pw - 1.5}" height="${h * .42}" rx="2" fill="${p}" ${S2}/><rect x="${px + 1.5}" y="${y + h * .44}" width="${pw - 3.5}" height="4" rx="1.2" fill="#2a2b30"/>
+    <path d="M${px + .5} ${y + h * .48 + 5} H${px + pw - 1}" stroke="${shd(p, -.4)}" stroke-width="1.2"/><rect x="${px + pw / 2 - 2.2}" y="${y + h * .48 + 3}" width="3.4" height="3" fill="${shd(p, -.3)}"/>`; }).join('')}
+  <rect x="${x + w * .58}" y="${y + 3}" width="${w * .3}" height="7" rx="1.2" fill="${shd(ve, -.15)}" stroke="${OL}" stroke-width="1"/><path d="M${x + w * .6} ${y + 5} h${w * .26} M${x + w * .6} ${y + 7.5} h${w * .2}" stroke="#fff" stroke-opacity=".35" stroke-width=".8"/>
+  <rect x="${x - 4}" y="${y + 8}" width="7" height="14" rx="1.5" fill="#2a2b30" ${S2}/><path d="M${x - 1} ${y + 8} L${x - 3} ${y - 14}" stroke="#1d1d22" stroke-width="1.6" stroke-linecap="round"/>
+  ${shn(`M${x + 3} ${y + 1} Q${x + 2} ${y + h * .4} ${x + 3} ${y + h * .7}`, .3, 2)}`;
+}
+// винтовка: приклад (x1,y1) → дуло (x2,y2)
+function opsGun(x1, y1, x2, y2, ve) {
+  const a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, L = Math.hypot(x2 - x1, y2 - y1), g = G(), d = '#2b2c31';
+  const slots = []; for (let i = 0; i < 4; i++) slots.push(`<rect x="${L * .52 + i * L * .07}" y="-1.6" width="${L * .04}" height="2" rx=".8" fill="#111"/>`);
+  return `<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5c63"/><stop offset=".35" stop-color="${d}"/><stop offset="1" stop-color="#111214"/></linearGradient></defs>
+  <g transform="translate(${x1} ${y1}) rotate(${a.toFixed(1)})">
+  <path d="M${L * .06} 7 Q${L * .45} 22 ${L * .7} 4" fill="none" stroke="#3a3b30" stroke-width="1.6"/>
+  <path d="M-2 -5 L5 -6 L16 -3.5 L16 4.5 L5 7.5 L-2 7.5 Z" fill="${ve}" ${S2}/><path d="M2 -3 V5 M6 -3.5 V5.5" stroke="${shd(ve, -.4)}" stroke-width="1"/>
+  <path d="M${L * .27} 3 Q${L * .31} 15 ${L * .27} 18 L${L * .35} 19 Q${L * .38} 13 ${L * .36} 3 Z" fill="#202125" ${S2}/>
+  <path d="M${L * .19} 3 L${L * .16} 13 L${L * .22} 13 L${L * .25} 3 Z" fill="#202125" ${S2}/><path d="M${L * .2} 4 Q${L * .23} 9 ${L * .27} 4" fill="none" stroke="#111" stroke-width="1"/>
+  <rect x="14" y="-5" width="${L * .38}" height="9" rx="1.5" fill="url(#${g})" ${S2}/><path d="M${L * .2} -2 h${L * .08}" stroke="#666" stroke-width="1"/>
+  <rect x="${L * .5}" y="-4" width="${L * .34}" height="7" rx="1.2" fill="url(#${g})" ${S2}/>${slots.join('')}
+  <rect x="${L * .84}" y="-1.7" width="${L * .14}" height="3.4" fill="#151518" ${S2}/><rect x="${L * .96}" y="-2.6" width="${L * .07}" height="5.2" rx="1" fill="#2a2b30" ${S2}/>
+  <rect x="${L * .58}" y="3" width="${L * .06}" height="5" rx="1" fill="#2a2b30" stroke="${OL}" stroke-width="1"/>
+  <path d="M${L * .25} -5 V-7 H${L * .45} V-5" fill="#1b1c20" stroke="${OL}" stroke-width="1"/>
+  <rect x="${L * .28}" y="-14" width="${L * .16}" height="8" rx="2" fill="#1b1c20" ${S2}/><rect x="${L * .42}" y="-13" width="2.5" height="6" fill="#6fb4ff" fill-opacity=".8"/><circle cx="${L * .36}" cy="-10" r="1.2" fill="#ff3b3b"/>
+  ${shn(`M16 -3.5 H${L * .5}`, .35, 1)}${shn(`M${L * .5} -2.6 H${L * .83}`, .3, 1)}</g>`;
+}
+
+Object.assign(ITEMS, {
+  opsaim: Object.assign({}, ITEMS.opsaim, { svg(v) { const [u, ve, h, p] = vv('ops', v), cm = shd(u, -.25);
+    return `${limb([[52, 92], [45, 112], [39, 128]], 11, u)}<path d="M41 108 q-3 4 -1 8" fill="none" stroke="${cm}" stroke-width="2.5"/>${boot(39, 134, -1)}
+    ${limb([[62, 92], [75, 110], [84, 126]], 11, u)}<ellipse cx="75" cy="110" rx="6.5" ry="5" fill="#2a2b30" ${S2}/>${boot(85, 132, 1)}
+    <path d="M44 50 L76 50 L77 96 L44 96 Z" fill="${u}" ${S3}/>${opsCarrier(42, 54, 36, 34, ve, p)}
+    <rect x="42" y="88" width="36" height="7" rx="2" fill="#1d1d22" ${S2}/><rect x="56" y="88.5" width="8" height="6" rx="1" fill="#6a6a6a" stroke="${OL}" stroke-width="1"/><rect x="70" y="86" width="7" height="11" rx="1.5" fill="${p}" stroke="${OL}" stroke-width="1"/>
+    ${limb([[47, 56], [52, 72], [64, 66]], 9, u)}
+    ${opsGun(55, 59, 127, 56, ve)}
+    ${limb([[73, 54], [84, 68], [95, 61]], 9, u)}${glove(96, 60)}${glove(64, 65)}
+    ${opsHead(59, 21)}${opsHelm(59, 21, h, ve, 'up')}`; } }),
+
+  opsready: Object.assign({}, ITEMS.opsready, { svg(v) { const [u, ve, h, p] = vv('ops', v);
+    return `${limb([[44, 94], [42, 113], [42, 128]], 11, u)}<ellipse cx="42" cy="113" rx="6.5" ry="5" fill="#2a2b30" ${S2}/>${boot(41, 134, -1)}
+    ${limb([[60, 94], [63, 113], [64, 128]], 11, u)}<ellipse cx="63" cy="113" rx="6.5" ry="5" fill="#2a2b30" ${S2}/>${boot(65, 134, 1)}
+    <rect x="66" y="98" width="9" height="13" rx="2" fill="${p}" ${S2}/><path d="M66 102 h9" stroke="${shd(p, -.4)}" stroke-width="1"/>
+    <path d="M34 48 L70 48 L72 97 L32 97 Z" fill="${u}" ${S3}/>${opsCarrier(31, 53, 42, 37, ve, p)}
+    <rect x="31" y="90" width="42" height="7" rx="2" fill="#1d1d22" ${S2}/><rect x="48" y="90.5" width="8" height="6" rx="1" fill="#6a6a6a" stroke="${OL}" stroke-width="1"/>
+    ${limb([[35, 53], [24, 72], [37, 81]], 9, u)}
+    ${opsGun(20, 96, 88, 46, ve)}
+    ${limb([[69, 53], [79, 68], [66, 68]], 9, u)}${glove(38, 81)}${glove(65, 68)}
+    ${opsHead(52, 20, 'down')}${opsHelm(52, 20, h, ve, 'down')}`; } }),
+
+  // на одном колене: левая нога впереди согнута, правое колено на земле, носок упирается
+  opsknee: Object.assign({}, ITEMS.opsknee, { svg(v) { const [u, ve, h, p] = vv('ops', v);
+    return `${limb([[48, 76], [36, 101], [16, 103]], 11, u)}<ellipse cx="36" cy="101" rx="6.5" ry="5.5" fill="#2a2b30" ${S2}/>
+    <path d="M6 96 L16 98 L18 108 L4 108 Q2 102 6 96 Z" fill="#2a2620" ${S2}/><path d="M4 107 H18" stroke="#111" stroke-width="2"/>
+    ${limb([[56, 76], [75, 74], [78, 100]], 11, u)}<ellipse cx="76" cy="75" rx="6.5" ry="5.5" fill="#2a2b30" ${S2}/>${boot(79, 108, 1)}
+    <rect x="58" y="78" width="9" height="12" rx="2" fill="${p}" ${S2}/>
+    <path d="M40 34 L66 34 L66 80 L40 80 Z" fill="${u}" ${S3}/>${opsCarrier(37, 38, 32, 33, ve, p)}
+    <rect x="37" y="72" width="32" height="7" rx="2" fill="#1d1d22" ${S2}/>
+    ${limb([[42, 40], [47, 56], [58, 50]], 9, u)}
+    ${opsGun(50, 43, 123, 41, ve)}
+    ${limb([[64, 39], [76, 52], [88, 46]], 9, u)}${glove(88, 46)}${glove(58, 50)}
+    ${opsHead(53, 7)}${opsHelm(53, 7, h, ve, 'up')}`; } }),
+
+  /* --- тёмные рыцари --- */
+  dkgreat: Object.assign({}, ITEMS.dkgreat, { svg(v) { const [a, c, t] = vv('dkgreat', v), m = G(), mg = G(), cg = G(), bl = G(), hb = G();
+    return `<defs>${metal(m, a)}${ballG(mg, a)}${volG(cg, c, 'd')}<linearGradient id="${bl}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7c8089"/><stop offset=".45" stop-color="#f4f5f7"/><stop offset=".55" stop-color="#b9bdc4"/><stop offset="1" stop-color="#5d6068"/></linearGradient>${ballG(hb, a)}</defs>
+    <g class="ri-cape"><path d="M40 46 L82 46 L92 126 L86 118 L82 130 L74 120 L68 134 L60 121 L52 132 L46 119 L38 128 L36 114 L30 124 Z" fill="url(#${cg})" ${S3}/>
+      ${fold('M50 60 L46 118 M62 58 L64 124 M74 60 L80 118', .35)}<path d="M58 96 l3 5 l-4 2 Z M74 106 l3 4 l-3 2 Z" fill="#000" fill-opacity=".45"/></g>
+    ${limb([[52, 96], [42, 116], [32, 132]], 12, shd(a, -.2))}<ellipse cx="42" cy="115" rx="7" ry="6" fill="url(#${mg})" ${S2}/>${rivet([[42, 115]])}
+    ${limb([[68, 96], [82, 114], [96, 128]], 12, shd(a, -.2))}<ellipse cx="82" cy="114" rx="7" ry="6" fill="url(#${mg})" ${S2}/>${rivet([[82, 114]])}
+    <path d="M24 132 L38 130 L42 138 L22 138 Z M90 126 L102 122 L108 130 L94 136 Z" fill="url(#${m})" ${S2}/>
+    <path d="M46 88 L78 88 L82 104 L64 100 L42 104 Z" fill="${shd(a, -.35)}" ${S2}/>${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${46 + i * 6} 92 q3 3 6 0" fill="none" stroke="${shd(a, .3)}" stroke-width="1"/><path d="M${44 + i * 6.5} 97 q3 3 6.5 0" fill="none" stroke="${shd(a, .25)}" stroke-width="1"/>`).join('')}
+    <path d="M44 50 L80 50 L77 90 L47 90 Z" fill="url(#${m})" ${S3}/>
+    <path d="M62 52 V88" stroke="${shd(a, -.45)}" stroke-width="1.4"/>${shn('M48 56 Q50 72 50 86', .5, 2)}
+    <path d="M47 64 Q62 70 77 64 M48 76 Q62 82 76 76" fill="none" stroke="${OL}" stroke-width="1.5"/>${rivet([[50, 66], [74, 66], [51, 78], [73, 78]])}
+    <path d="M52 58 l4 8 M70 70 l-3 6" stroke="#000" stroke-opacity=".45" stroke-width="1"/>
+    <rect x="44" y="84" width="36" height="7" rx="2" fill="#3a2a1e" ${S2}/><rect x="58" y="83" width="9" height="9" rx="1.5" fill="${t}" ${S2}/><rect x="60.5" y="85.5" width="4" height="4" fill="#3a2a1e"/>
+    <path d="M36 44 Q30 52 34 64 L50 58 L48 46 Z" fill="url(#${mg})" ${S3}/><path d="M35 52 L48 50 M36 58 L49 55" stroke="${OL}" stroke-width="1.2"/>
+    <path d="M88 44 Q94 52 90 64 L74 58 L76 46 Z" fill="url(#${mg})" ${S3}/><path d="M89 52 L76 50 M88 58 L75 55" stroke="${OL}" stroke-width="1.2"/>${rivet([[40, 47], [84, 47]])}
+    ${limb([[80, 56], [90, 44], [92, 34]], 9, shd(a, -.15))}${limb([[46, 58], [64, 44], [82, 34]], 9, shd(a, -.15))}
+    <g transform="translate(88 30) rotate(-38)"><rect x="-3.5" y="-2" width="7" height="17" rx="2" fill="#3a2a1e" ${S2}/><path d="M-3.5 2 l7 2 M-3.5 6 l7 2 M-3.5 10 l7 2" stroke="#1d140d" stroke-width="1"/><circle cx="0" cy="17.5" r="3.8" fill="${t}" ${S2}/>
+      <path d="M-16 -7 Q0 -3 16 -7 L15 -2 Q0 1 -15 -2 Z" fill="${t}" ${S2}/><path d="M-6 -6 L-5.5 -92 L0 -101 L5.5 -92 L6 -6 Z" fill="url(#${bl})" ${S3}/><path d="M0 -12 V-90" stroke="#6d7078" stroke-width="1.6"/>
+      <path d="M-5 -40 l2 2 l-2 2 M5 -62 l-2 2 l2 2" stroke="${OL}" stroke-width="1" fill="none"/></g>
+    ${glove(92, 34, 5, shd(a, -.3))}${glove(80, 36, 5, shd(a, -.3))}
+    <path d="M50 22 Q62 4 74 22 L76 46 Q62 52 48 46 Z" fill="url(#${hb})" ${S3}/>
+    <path d="M62 8 V46" stroke="${shd(a, -.45)}" stroke-width="1.6"/><path d="M51 31 H73 L72 35 H52 Z" fill="#0b0b0e" stroke="${OL}" stroke-width="1"/>
+    ${[0, 1, 2].map(i => `<circle cx="${57 + i * 5}" cy="41" r=".9" fill="#0b0b0e"/>`).join('')}${shn('M54 20 Q58 12 64 10', .7, 2)}
+    <path d="M74 14 Q84 2 80 -4 Q78 6 70 12 Z" fill="${shd(a, -.3)}" ${S2}/>`; } }),
+
+  dkshield: Object.assign({}, ITEMS.dkshield, { svg(v) { const [a, c, t] = vv('dkshield', v), m = G(), mg = G(), cg = G(), bl = G(), sg = G(), hb = G();
+    return `<defs>${metal(m, a)}${ballG(mg, a)}${volG(cg, c, 'd')}<linearGradient id="${bl}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7c8089"/><stop offset=".45" stop-color="#f4f5f7"/><stop offset=".55" stop-color="#b9bdc4"/><stop offset="1" stop-color="#5d6068"/></linearGradient>${volG(sg, c, 'd')}${ballG(hb, a)}</defs>
+    <g class="ri-cape"><path d="M50 46 L84 46 L96 116 L88 110 L82 124 L74 113 L66 126 L60 114 L52 122 L48 108 Z" fill="url(#${cg})" ${S3}/>${fold('M60 56 L58 116 M72 56 L76 118 M84 60 L90 112', .35)}</g>
+    ${limb([[58, 94], [44, 110], [48, 128]], 12, shd(a, -.2))}<ellipse cx="45" cy="110" rx="7" ry="6" fill="url(#${mg})" ${S2}/>${rivet([[45, 110]])}
+    ${limb([[76, 94], [96, 106], [98, 126]], 12, shd(a, -.2))}<ellipse cx="95" cy="106" rx="7" ry="6" fill="url(#${mg})" ${S2}/>${rivet([[95, 106]])}
+    <path d="M40 126 L54 126 L58 134 L38 134 Z M90 124 L104 124 L110 132 L90 132 Z" fill="url(#${m})" ${S2}/>
+    <path d="M54 50 L84 50 L82 96 L56 96 Z" fill="url(#${m})" ${S3}/>${shn('M58 56 Q60 74 60 90', .5, 2)}
+    <path d="M56 66 Q69 72 83 66 M56 80 Q69 86 82 80" fill="none" stroke="${OL}" stroke-width="1.5"/>${rivet([[59, 68], [80, 68], [59, 82], [79, 82]])}
+    <rect x="54" y="88" width="30" height="7" rx="2" fill="#3a2a1e" ${S2}/><rect x="65" y="87" width="8" height="9" rx="1.5" fill="${t}" ${S2}/>
+    <path d="M80 44 Q90 48 90 60 L78 60 Z" fill="url(#${mg})" ${S3}/>
+    ${limb([[84, 58], [100, 70], [108, 66]], 9, shd(a, -.15))}
+    <g transform="translate(104 68) rotate(8)"><rect x="-3" y="-2" width="7" height="15" rx="2" fill="#3a2a1e" ${S2}/><path d="M-3 2 l7 2 M-3 6 l7 2" stroke="#1d140d" stroke-width="1"/><circle cx="0.5" cy="15" r="3.2" fill="${t}" ${S2}/>
+      <path d="M-12 -7 Q.5 -3 13 -7 L12 -2 Q.5 1 -11 -2 Z" fill="${t}" ${S2}/><path d="M-4 -6 L-3.5 -58 L0.5 -65 L4.5 -58 L5 -6 Z" fill="url(#${bl})" ${S3}/><path d="M0.5 -10 V-56" stroke="#6d7078" stroke-width="1.3"/></g>
+    ${glove(106, 67, 4.6, shd(a, -.3))}
+    <path d="M8 44 L50 44 L50 82 Q48 110 29 124 Q10 110 8 82 Z" fill="url(#${m})" ${S3}/>
+    <path d="M13 49 L45 49 L45 82 Q44 104 29 116 Q14 104 13 82 Z" fill="url(#${sg})" ${S2}/>
+    <path d="M13 66 L29 82 L45 66 L45 74 L29 90 L13 74 Z" fill="${t}" stroke="${OL}" stroke-width="1.4"/>
+    <circle cx="29" cy="60" r="6" fill="url(#${mg})" ${S2}/><circle cx="29" cy="60" r="2" fill="${shd(a, .5)}"/>
+    ${rivet([[11, 47], [47, 47], [10, 70], [48, 70], [16, 100], [42, 100], [29, 120]])}
+    <path d="M20 54 l4 6 M38 96 l-5 5 M34 56 l3 -3" stroke="#000" stroke-opacity=".5" stroke-width="1.2"/>${shn('M12 52 Q12 84 20 102', .45, 2.5)}
+    <path d="M56 20 Q68 4 80 20 L82 46 Q68 52 54 46 Z" fill="url(#${hb})" ${S3}/><path d="M68 6 V46" stroke="${shd(a, -.45)}" stroke-width="1.6"/>
+    <path d="M57 29 H80 L79 33 H58 Z" fill="#0b0b0e" stroke="${OL}" stroke-width="1"/><path d="M62 37 h12 M62 41 h12" stroke="#0b0b0e" stroke-width="1.4"/>
+    <path d="M68 6 Q66 -4 74 -6 Q70 0 72 6 Z" fill="${c}" ${S2}/>${shn('M60 20 Q64 10 70 9', .7, 2)}`; } }),
+
+  dkwand: Object.assign({}, ITEMS.dkwand, { svg(v) { const [r, e, m] = vv('dkwand', v), s = G(), rg = G(), hg = G(), wd = G(), ey = G();
+    return `<defs><linearGradient id="${s}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shd(m, .75)}"/><stop offset=".35" stop-color="${shd(m, .2)}"/><stop offset=".7" stop-color="${m}"/><stop offset="1" stop-color="${shd(m, -.55)}"/></linearGradient>
+      ${volG(rg, shd(r, .06), 'd')}${ballG(hg, shd(r, .1))}${volG(wd, '#5a3f2a')}
+      <radialGradient id="${ey}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${e}" stop-opacity=".85"/><stop offset="1" stop-color="${e}" stop-opacity="0"/></radialGradient></defs>
+    <path d="M92 142 L84 18" stroke="${OL}" stroke-width="7.5" stroke-linecap="round"/><path d="M92 142 L84 18" stroke="url(#${wd})" stroke-width="5" stroke-linecap="round"/>
+    <path d="M90.5 128 L89.5 112 M88 98 L87 86" stroke="#2a1a10" stroke-width="5.6"/><path d="M89.2 126 l1 -2 M88.8 120 l1 -2 M88.4 114 l1 -2" stroke="#7a5a3a" stroke-width="1"/>
+    <path d="M84 18 Q50 0 16 22 Q32 18 44 20 Q62 22 72 32 L84 28 Z" fill="url(#${s})" ${S3}/>
+    <path d="M18 21 Q50 4 82 19" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.3"/><path d="M40 13 l2 3 l-3 1 M58 12 l1 3 l-3 0" stroke="${OL}" stroke-width=".9" fill="none"/>
+    <rect x="79" y="16" width="11" height="14" rx="2" fill="#2a2b30" ${S2}/><path d="M80 20 h9 M80 25 h9" stroke="#6a6c72" stroke-width="1"/><circle cx="84.5" cy="23" r="1.4" fill="${e}"/>
+    <path d="M40 40 Q58 30 76 40 L92 132 Q86 138 80 132 L76 138 L70 131 L62 138 L56 130 L48 138 L42 130 L34 137 L28 130 L22 132 Z" fill="url(#${rg})" ${S3}/>
+    ${fold('M46 60 L40 128 M56 62 L54 132 M68 60 L72 130 M78 64 L86 126', .4, 1.8)}${shn('M44 50 Q38 90 30 126', .14, 2.5)}
+    <path d="M42 86 Q60 92 80 86" fill="none" stroke="#5a4630" stroke-width="3"/><path d="M42 86 Q60 92 80 86" fill="none" stroke="#8a7050" stroke-width="1" stroke-dasharray="2 2"/>
+    <path d="M52 90 L50 102 M66 90 L68 104" stroke="#5a4630" stroke-width="1.6"/><circle cx="50" cy="104" r="3" fill="#d8ccb0" ${S2}/><circle cx="68" cy="106" r="2.6" fill="${e}" fill-opacity=".8" ${S2}/>
+    <circle cx="49" cy="103.5" r=".7" fill="#222"/><circle cx="51" cy="103.5" r=".7" fill="#222"/>
+    <path d="M72 50 L88 58 L91 69 L84 73 L70 64 Z" fill="url(#${rg})" ${S3}/>${fold('M76 56 L84 66', .4)}
+    <path d="M84 67 q3 -2 6 0 l1 4 l-3 3 l-4 -1 Z" fill="#cdbfa6" ${S2}/><path d="M86 69 h4 M86 71 h4" stroke="#8a7a62" stroke-width=".8"/>
+    <path d="M44 52 L58 74 L80 86 L84 80 L64 66 L52 48 Z" fill="url(#${rg})" ${S3}/>${fold('M54 64 L66 74', .4)}
+    <path d="M82 80 q3 -2 6 0 l1 4 l-3 3 l-4 -1 Z" fill="#cdbfa6" ${S2}/><path d="M84 82 h4 M84 84 h4" stroke="#8a7a62" stroke-width=".8"/>
+    <path d="M36 42 Q44 4 64 8 Q82 12 82 44 Q76 50 70 48 Q60 54 50 48 Q42 50 36 42 Z" fill="url(#${hg})" ${S3}/>
+    ${fold('M44 20 Q40 32 42 42 M74 18 Q80 30 78 42', .35, 1.8)}
+    <path d="M46 36 Q58 20 72 36 Q66 46 59 46 Q52 46 46 36 Z" fill="#050507"/>
+    <ellipse cx="59" cy="35" rx="16" ry="10" fill="url(#${ey})" opacity=".5"/>
+    <g class="ri-glow"><path d="M51 33 L57 35 L51 36.5 Z M67 33 L61 35 L67 36.5 Z" fill="${e}"/><circle cx="54" cy="34.6" r="3.2" fill="${e}" opacity=".35"/><circle cx="64" cy="34.6" r="3.2" fill="${e}" opacity=".35"/></g>
+    ${shn('M44 30 Q48 16 58 12', .35, 2)}`; } }),
+
+  /* --- рыцарь со световым мечом: плащ, туника, пояс с подсумками, сапоги; лицо прежнее (у тёмного — злое) --- */
+  knight: Object.assign({}, ITEMS.knight, { svg(v) { const [robe, blade, tunic] = vv('knight', v), g = G(), h = G(), rg = G(), tg = G(), hg = G(), dark = robe === '#1d1b22';
+    return `<defs>${grad(g, '#fff', blade)}<radialGradient id="${h}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${blade}" stop-opacity=".9"/><stop offset=".4" stop-color="${blade}" stop-opacity=".35"/><stop offset="1" stop-color="${blade}" stop-opacity="0"/></radialGradient>
+      ${volG(rg, dark ? '#2e2b36' : robe, 'd')}${volG(tg, tunic)}${ballG(hg, dark ? '#2e2b36' : robe)}</defs>
+    <g class="ri-blade"><ellipse class="ri-halo" cx="72" cy="40" rx="30" ry="44" fill="url(#${h})"/>
+      <rect x="62" y="2" width="20" height="75" rx="10" fill="${blade}" opacity=".28"/><rect x="65" y="4.5" width="14" height="72.5" rx="7" fill="${blade}" opacity=".5"/>
+      <rect x="67.5" y="7" width="9" height="70" rx="4.5" fill="${blade}" opacity=".75"/><rect x="69.6" y="9" width="4.8" height="68" rx="2.4" fill="#fff"/></g><!--/blade-->
+    <path d="M24 40 Q16 84 14 128 L74 128 Q72 84 64 40 Z" fill="url(#${rg})" ${S3}/>${fold('M22 70 L18 124 M66 72 L70 124', .35, 1.8)}
+    <path d="M33 56 L55 56 L59 124 L29 124 Z" fill="url(#${tg})" ${S3}/>
+    <path d="M36 56 L44 72 L52 56" fill="none" stroke="${shd(tunic, -.45)}" stroke-width="2"/><path d="M38 56 L44 68 L50 56" fill="${shd(tunic, .35)}" opacity=".6"/>
+    ${fold('M38 92 L36 122 M46 92 L46 122 M52 92 L54 122', .25, 1.4)}
+    <rect x="31" y="82" width="27" height="7" rx="2" fill="#3a2716" ${S2}/><rect x="41.5" y="81.5" width="6" height="8" rx="1.2" fill="#b9a27a" stroke="${OL}" stroke-width="1"/>
+    <rect x="32" y="88" width="6" height="7" rx="1.5" fill="#4a3220" stroke="${OL}" stroke-width="1"/><rect x="50" y="88" width="6" height="7" rx="1.5" fill="#4a3220" stroke="${OL}" stroke-width="1"/>
+    <path d="M28 124 L40 124 L40 130 L26 130 Z M48 124 L60 124 L62 130 L48 130 Z" fill="#2a1d14" ${S2}/>${shn('M29 125 h8 M50 125 h8', .3, 1)}
+    <rect x="67" y="72" width="10" height="20" rx="2" fill="#9a9aa6" ${S2}/><path d="M67 76 H77 M67 80 H77 M67 84 H77 M67 88 H77" stroke="${OL}" stroke-width="1.4"/><rect x="66" y="70" width="12" height="4" rx="1" fill="#c9c9d2" ${S2}/><circle cx="72" cy="94" r="2" fill="#555" ${S2}/>
+    <path d="M58 56 Q70 66 76 82 L66 88 Q60 74 54 66 Z" fill="url(#${rg})" ${S3}/>${fold('M60 64 L68 80', .4)}<circle cx="72" cy="86" r="5" fill="#e8b996" ${S2}/>
+    <path d="M30 56 Q20 70 14 86 L24 92 Q28 78 36 68 Z" fill="url(#${rg})" ${S3}/>${fold('M28 66 L20 84', .4)}<circle cx="19" cy="90" r="5" fill="#e8b996" ${S2}/>
+    <path d="M26 30 Q44 4 62 30 L64 56 Q44 64 24 56 Z" fill="url(#${hg})" ${S3}/>${fold('M30 34 Q28 46 30 54 M58 34 Q60 46 58 54', .35, 1.6)}
+    <path d="M32 33 Q44 22 56 33 L56 52 Q44 58 32 52 Z" fill="#000" fill-opacity=".45"/>
+    ${dark ? `<path d="M34 34 Q44 26 54 34 L54 50 Q44 56 34 50 Z" fill="#b9b2a8" ${S2}/>
+      <path d="M34 34 Q44 26 54 34 L54 41 Q44 36 34 41 Z" fill="#000" opacity=".45"/>
+      <path d="M34 34 Q44 22 54 34 Q44 30 34 34 Z" fill="#2e2b36" ${S2}/>
+      <path d="M36 38.5 L42.5 41.5 M52 38.5 L45.5 41.5" stroke="${OL}" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="40" cy="43.5" r="2.6" fill="#ffd23a" opacity=".45"/><circle cx="48" cy="43.5" r="2.6" fill="#ffd23a" opacity=".45"/>
+      <path d="M38 43.2 L42 42.4 L41.4 44.6 Z M50 43.2 L46 42.4 L46.6 44.6 Z" fill="#ffcc1a" stroke="#c2410c" stroke-width=".6"/>
+      <path d="M43 44 L42 47.5 L44 47.5" fill="none" stroke="#7d756b" stroke-width="1"/>
+      <path d="M39.5 51 Q44 48 48.5 51" fill="none" stroke="${OL}" stroke-width="2"/><path d="M38 48 L36.5 46 M50 48 L51.5 46" stroke="#7d756b" stroke-width="1"/>`
+    : `<path d="M34 34 Q44 26 54 34 L54 50 Q44 56 34 50 Z" fill="#e8b996" ${S2}/><path d="M50 36 Q54 44 50 52" stroke="#c48d6a" stroke-width="2" fill="none" opacity=".6"/>
+      <path d="M34 34 Q44 22 54 34 Q44 30 34 34 Z" fill="${shd(robe, -.2)}" ${S2}/>
+      <path d="M37.5 39 Q40 37.5 42.5 39 M45.5 39 Q48 37.5 50.5 39" stroke="#6b4a2e" stroke-width="1.2" fill="none"/>
+      <circle cx="40" cy="42" r="2" fill="${OL}"/><circle cx="48" cy="42" r="2" fill="${OL}"/><circle cx="40.6" cy="41.4" r=".6" fill="#fff"/><circle cx="48.6" cy="41.4" r=".6" fill="#fff"/>
+      <path d="M44 43 L43 46.5 L45 46.5" fill="none" stroke="#c48d6a" stroke-width="1"/><path d="M40 49 Q44 51 48 49" fill="none" stroke="${OL}" stroke-width="2"/>`}
+    ${shn('M32 26 Q40 14 48 14', .35, 2.5)}`; } }),
+
+  /* --- космодесантник: массивная силовая броня, наплечники-купола, рифлёные сочленения, орёл-эмблема без знаков --- */
+  marine: Object.assign({}, ITEMS.marine, { svg(v) { const [a, t] = vv('marine', v), d = '#1d1d22', ag = G(), pg = G(), hg = G(), tg = G(), gg = G();
+    return `<defs>${volG(ag, a, 'd')}${ballG(pg, a)}${ballG(hg, a)}${volG(tg, t, 'd')}<linearGradient id="${gg}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55575e"/><stop offset=".4" stop-color="#26272c"/><stop offset="1" stop-color="#0d0d10"/></linearGradient></defs>
+    ${limb([[44, 94], [40, 112], [38, 124]], 14, a)}${limb([[66, 94], [70, 112], [72, 124]], 14, a)}
+    <ellipse cx="40" cy="110" rx="8" ry="7" fill="url(#${pg})" ${S2}/><ellipse cx="70" cy="110" rx="8" ry="7" fill="url(#${pg})" ${S2}/>
+    <path d="M28 122 L50 122 L52 130 L26 130 Z M58 122 L80 122 L84 130 L58 130 Z" fill="url(#${ag})" ${S2}/><path d="M28 125 H50 M60 125 H82" stroke="${t}" stroke-width="2"/>
+    <path d="M30 50 L80 50 L84 92 L26 92 Z" fill="url(#${ag})" ${S3}/>
+    <path d="M38 54 L72 54 L68 80 L42 80 Z" fill="url(#${tg})" ${S2}/>
+    <path d="M55 58 L55 78 M44 64 Q50 60 55 66 Q60 60 66 64 M46 70 Q50 68 55 72 Q60 68 64 70" fill="none" stroke="${OL}" stroke-width="1.8"/><circle cx="55" cy="61" r="2.4" fill="${shd(t, -.3)}" stroke="${OL}" stroke-width="1"/>
+    ${shn('M40 56 L45 78', .5, 1.6)}
+    <rect x="28" y="84" width="54" height="10" rx="3" fill="${d}" ${S2}/><circle cx="55" cy="89" r="5.5" fill="url(#${tg})" ${S2}/><circle cx="55" cy="89" r="2" fill="${shd(t, -.4)}"/>
+    ${[34, 42, 68, 76].map(x => `<rect x="${x - 2.5}" y="86" width="5" height="6" rx="1" fill="#3a3b42" stroke="${OL}" stroke-width=".8"/>`).join('')}
+    <path d="M32 92 L40 104 L48 94 M62 94 L70 104 L78 92" fill="url(#${ag})" ${S2}/>
+    <path d="M6 46 Q8 24 30 26 L40 34 L38 62 Q20 68 8 60 Z" fill="url(#${pg})" ${S3}/>
+    <path d="M104 46 Q102 24 80 26 L70 34 L72 62 Q90 68 102 60 Z" fill="url(#${pg})" ${S3}/>
+    <path d="M9 48 Q22 41 37 45 M101 48 Q88 41 73 45" stroke="${t}" stroke-width="3.2" fill="none"/>
+    <path d="M10 56 Q22 52 36 56 M100 56 Q88 52 74 56" stroke="#000" stroke-opacity=".3" stroke-width="1.4" fill="none"/>
+    ${rivet([[14, 40], [22, 34], [96, 40], [88, 34]])}${shn('M12 38 Q18 30 28 30', .7, 2.2)}${shn('M98 38 Q94 32 88 31', .4, 2)}
+    ${limb([[18, 62], [22, 80], [30, 90]], 12, a)}<path d="M16 66 h10 M18 70 h10 M19 74 h10" stroke="#111" stroke-opacity=".5" stroke-width="1"/>${glove(31, 90, 6, shd(a, -.35))}
+    <g class="ri-gun"><path d="M70 70 L104 70 Q108 70 108 74 L108 82 Q108 86 104 86 L72 86 Z" fill="url(#${gg})" ${S3}/><rect x="98" y="65" width="12" height="7" rx="1.5" fill="#26272c" ${S2}/><rect x="108" y="73" width="4" height="7" fill="#111" ${S2}/>
+      <rect x="78" y="84" width="9" height="13" rx="1.5" fill="#26272c" ${S2}/><path d="M74 74 h26 M74 78 h20" stroke="#6a6c72" stroke-width="1"/><rect x="88" y="66" width="7" height="4" rx="1" fill="${t}" stroke="${OL}" stroke-width="1"/>
+      ${shn('M73 72 H104', .35, 1.2)}</g>
+    ${limb([[86, 62], [84, 74], [78, 78]], 12, a)}${glove(79, 78, 6, shd(a, -.35))}
+    <path d="M40 30 Q55 6 70 30 L71 46 Q55 55 39 46 Z" fill="url(#${hg})" ${S3}/>
+    <path d="M55 19 V28" stroke="${shd(a, -.4)}" stroke-width="2.4"/>${shn('M46 27 Q50 21 54 20', .7, 2)}
+    <path d="M43 31 L53 35.5 L43 38.5 Z M67 31 L57 35.5 L67 38.5 Z" fill="#ff3b3b" stroke="${OL}" stroke-width="1"/><path d="M44.5 32.5 L48 34" stroke="#fff" stroke-width=".9" opacity=".8"/>
+    <g class="ri-say"><circle cx="48" cy="35" r="9" fill="#ff2a2a" opacity=".35"/><circle cx="62" cy="35" r="9" fill="#ff2a2a" opacity=".35"/><path d="M44 32 L53 36 L44 38 Z M66 32 L57 36 L66 38 Z" fill="#fff2d0"/></g>
+    <path d="M48 40 L62 40 L60 50 L50 50 Z" fill="${d}" ${S2}/><path d="M52 42 V48 M55 42 V49 M58 42 V48" stroke="#8a8c92" stroke-width="1.2"/>
+    <circle cx="43" cy="45" r="2" fill="#3a3b42" stroke="${OL}" stroke-width=".8"/><circle cx="67" cy="45" r="2" fill="#3a3b42" stroke="${OL}" stroke-width=".8"/>`; } })
+});
+
+/* ---------- детализированные шлемы и бюсты (Денис 07:07): рейнджер, силовая броня, ледяной король, орк ----------
+   Точки свечения (glow3, eyes), классы ri-glow / ri-jaw / ri-eyeglow и размеры прежние. */
+const hose = (x1, y1, cx, cy, x2, y2, w, c) => { let s = ''; const n = 9;
+  for (let i = 0; i <= n; i++) { const t = i / n, x = (1 - t) * (1 - t) * x1 + 2 * t * (1 - t) * cx + t * t * x2, y = (1 - t) * (1 - t) * y1 + 2 * t * (1 - t) * cy + t * t * y2;
+    s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${w / 2}" ry="${w / 2.6}" fill="${i % 2 ? c : shd(c, .25)}" stroke="${OL}" stroke-width="1.2"/>`; }
+  return s; };
+const stitch = (d, c) => `<path d="${d}" fill="none" stroke="${c || '#c9b48a'}" stroke-width="1" stroke-dasharray="2 2" opacity=".8"/>`;
+
+Object.assign(ITEMS, {
+  ranger: Object.assign({}, ITEMS.ranger, { svg(v) { const [lens, rim] = vv('ranger', v), hg = G(), cg = G(), mg = G(), e = G(), rg = G(), fg = G();
+    return `<defs>${ballG(hg, '#3b3833')}${volG(cg, '#5a4632', 'd')}${volG(mg, '#2e2a25', 'd')}${metal(rg, '#8a8478')}
+      <radialGradient id="${e}" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="${lens}"/><stop offset=".85" stop-color="${shd(lens, -.75)}"/><stop offset="1" stop-color="#120404"/></radialGradient>
+      <radialGradient id="${fg}" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#9a9488"/><stop offset=".6" stop-color="#5b554b"/><stop offset="1" stop-color="#2a2723"/></radialGradient></defs>
+    <path d="M6 116 L16 86 Q52 72 88 86 L98 116 Z" fill="url(#${cg})" ${S3}/>
+    <path d="M16 86 Q30 96 34 116 M88 86 Q74 96 70 116" fill="none" stroke="#2e241a" stroke-width="2.5"/>${stitch('M20 90 Q32 98 36 114 M84 90 Q72 98 68 114')}
+    ${fold('M44 92 L42 114 M60 92 L62 114', .35)}<path d="M26 104 h10 v5 h-10 Z M68 104 h10 v5 h-10 Z" fill="#2a2018" stroke="${OL}" stroke-width="1"/><rect x="29" y="103" width="4" height="7" rx="1" fill="#a89a7a" stroke="${OL}" stroke-width=".8"/><rect x="71" y="103" width="4" height="7" rx="1" fill="#a89a7a" stroke="${OL}" stroke-width=".8"/>
+    <path d="M22 80 Q52 96 82 80 L86 92 Q52 106 18 92 Z" fill="${shd('#5a4632', -.2)}" ${S2}/>${stitch('M24 86 Q52 100 80 86')}
+    <path d="M16 58 Q14 8 52 7 Q90 8 88 58 L88 76 Q52 90 16 76 Z" fill="url(#${hg})" ${S3}/>
+    ${[20, 30, 40].map(y => `<path d="M${22 - y / 12} ${y} Q52 ${y - 13} ${82 + y / 12} ${y}" stroke="#0a0a09" stroke-opacity=".6" stroke-width="2.2" fill="none"/><path d="M${22 - y / 12} ${y - 2} Q52 ${y - 15} ${82 + y / 12} ${y - 2}" stroke="#fff" stroke-opacity=".12" stroke-width="1.2" fill="none"/>`).join('')}
+    <path d="M58 18 l6 8 l-2 4 M70 34 l5 3 M28 30 l4 -2" stroke="#8a8478" stroke-width="1.1" fill="none" opacity=".8"/>
+    <path d="M16 62 Q52 54 88 62" stroke="#0a0a09" stroke-width="2" fill="none" opacity=".6"/>
+    <path d="M24 44 Q52 34 80 44 L78 80 Q52 98 26 80 Z" fill="url(#${mg})" ${S2}/>${stitch('M28 48 Q52 40 76 48 M30 78 Q52 92 74 78', '#7a6a52')}
+    ${fold('M34 72 Q40 80 46 82 M70 72 Q64 80 58 82', .4)}
+    <circle cx="39" cy="56" r="13" fill="url(#${rg})" ${S2}/><circle cx="65" cy="56" r="13" fill="url(#${rg})" ${S2}/>
+    ${rivet([[39, 44.5], [50.5, 56], [39, 67.5], [27.5, 56], [65, 44.5], [76.5, 56], [65, 67.5], [53.5, 56]])}
+    <g class="ri-glow"><circle cx="39" cy="56" r="18" fill="${lens}" opacity=".2"/><circle cx="65" cy="56" r="18" fill="${lens}" opacity=".2"/><circle cx="39" cy="56" r="9" fill="url(#${e})"/><circle cx="65" cy="56" r="9" fill="url(#${e})"/></g>
+    <circle cx="35.5" cy="52" r="2.4" fill="#fff" opacity=".85"/><circle cx="61.5" cy="52" r="2.4" fill="#fff" opacity=".85"/><path d="M33 60 Q36 63 40 63" stroke="#fff" stroke-opacity=".35" stroke-width="1" fill="none"/>
+    ${hose(30, 80, 18, 90, 24, 102, 7, '#3a3631')}${hose(74, 80, 86, 90, 80, 102, 7, '#3a3631')}
+    <path d="M44 70 L60 70 L60 88 L44 88 Z" fill="url(#${mg})" ${S2}/><path d="M46 74 H58 M46 78 H58 M46 82 H58" stroke="#0e0d0b" stroke-width="1.6"/>
+    <circle cx="52" cy="95" r="10" fill="url(#${fg})" ${S2}/><circle cx="52" cy="95" r="6.5" fill="#24221f" stroke="${OL}" stroke-width="1"/>
+    ${[0, 1, 2, 3, 4, 5].map(i => `<path d="M52 95 L${(52 + Math.cos(i * Math.PI / 3) * 6).toFixed(1)} ${(95 + Math.sin(i * Math.PI / 3) * 6).toFixed(1)}" stroke="#5b554b" stroke-width="1"/>`).join('')}<circle cx="52" cy="95" r="1.8" fill="#5b554b"/>
+    ${shn('M26 30 Q34 15 50 12', .4, 2.5)}${shn('M45 88 q-1 4 2 6', .3, 1)}`; } }),
+
+  power: Object.assign({}, ITEMS.power, { svg(v) { const [a, b, lamp] = vv('power', v), hg = G(), pg = G(), dg = G(), mg = G();
+    return `<defs>${ballG(hg, a)}${volG(pg, a, 'd')}${volG(dg, '#2e3128', 'd')}${metal(mg, '#8c8f84')}</defs>
+    <path d="M20 86 Q6 92 10 108 L106 108 Q110 92 96 86 Z" fill="url(#${dg})" ${S3}/>
+    <path d="M24 92 h68" stroke="#14150f" stroke-width="2"/>${rivet([[18, 98], [30, 96], [86, 96], [98, 98]])}
+    ${hose(26, 70, 10, 84, 24, 100, 8, '#3c3d38')}${hose(90, 70, 106, 84, 92, 100, 8, '#3c3d38')}
+    <path d="M20 44 Q22 10 58 9 Q94 10 96 44 L100 84 Q58 102 16 84 Z" fill="url(#${hg})" ${S3}/>
+    <path d="M20 44 Q22 10 58 9 L58 40 Q36 40 20 44 Z" fill="#fff" fill-opacity=".06"/>
+    <path d="M24 40 Q58 30 92 40 M18 70 Q58 82 98 70" stroke="${OL}" stroke-width="1.6" fill="none"/>
+    <path d="M48 10 L68 10 L66 42 L50 42 Z" fill="url(#${pg})" stroke="${OL}" stroke-width="2"/><path d="M52 13 L54 40" stroke="#fff" stroke-opacity=".3" stroke-width="2"/><path d="M58 14 V40" stroke="${OL}" stroke-width="1" opacity=".6"/>
+    <path d="M22 54 Q14 60 18 74 L26 72 Q24 62 28 56 Z M94 54 Q102 60 98 74 L90 72 Q92 62 88 56 Z" fill="url(#${pg})" ${S2}/>
+    <path d="M30 18 l8 -2 l-2 4 Z M78 46 l3 4 M40 30 q4 2 8 0 M84 30 l4 6" stroke="#d9d6c6" stroke-opacity=".6" stroke-width="1.3" fill="none"/>
+    ${[[34, 26], [80, 22], [26, 36], [90, 40], [30, 64], [86, 64]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="${2 + i % 2}" ry="${1.4 + i % 2}" fill="${shd(a, .45)}" opacity=".7"/>`).join('')}
+    <rect x="26" y="43" width="64" height="21" rx="8" fill="url(#${mg})" ${S2}/><rect x="29" y="45.5" width="58" height="16" rx="6.5" fill="#0f1012" stroke="${OL}" stroke-width="1"/>
+    <g class="ri-glow"><circle cx="43" cy="53" r="6.8" fill="${lamp}"/><circle cx="73" cy="53" r="6.8" fill="${lamp}"/><circle cx="43" cy="53" r="11" fill="${lamp}" opacity=".3"/><circle cx="73" cy="53" r="11" fill="${lamp}" opacity=".3"/><ellipse cx="58" cy="53" rx="40" ry="16" fill="${lamp}" opacity=".12"/></g>
+    <circle cx="40.5" cy="50.5" r="2" fill="#fff" opacity=".85"/><circle cx="70.5" cy="50.5" r="2" fill="#fff" opacity=".85"/><path d="M32 48 h52" stroke="#fff" stroke-opacity=".12" stroke-width="1.2"/>
+    <path d="M42 66 L74 66 L69 92 L47 92 Z" fill="url(#${dg})" ${S2}/>${[51, 56, 61, 66].map(x => `<path d="M${x} 70 V88" stroke="#0a0b08" stroke-width="2.6"/><path d="M${x + 1.3} 70 V88" stroke="#fff" stroke-opacity=".15" stroke-width=".8"/>`).join('')}
+    <circle cx="36" cy="80" r="5" fill="url(#${mg})" ${S2}/><circle cx="80" cy="80" r="5" fill="url(#${mg})" ${S2}/><circle cx="36" cy="80" r="1.6" fill="#222"/><circle cx="80" cy="80" r="1.6" fill="#222"/>
+    <rect x="75" y="18" width="18" height="13" rx="2.5" fill="url(#${mg})" ${S2}/><circle cx="84" cy="24.5" r="4.6" fill="#2a2c28" stroke="${OL}" stroke-width="1"/><circle cx="84" cy="24.5" r="3.4" fill="#fffbe0" class="ri-glow"/>
+    ${rivet([[24, 40], [92, 40], [22, 72], [94, 72], [36, 22], [80, 36], [50, 12], [66, 12], [51, 39], [65, 39]])}
+    <path d="M24 82 L34 86 L30 90 Z M82 86 L92 82 L88 90 Z" fill="${lamp}" fill-opacity=".55" stroke="${OL}" stroke-width="1"/>
+    ${shn('M28 34 Q34 17 48 13', .5, 2.5)}`; } }),
+
+  iceking: Object.assign({}, ITEMS.iceking, { svg() { const st = G(), cr = G(), ic = G(), sk = G(), cl = G(), gm = G();
+    return `<defs>${metal(st, '#5d7089')}<linearGradient id="${cr}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4fbff"/><stop offset=".35" stop-color="#a9d6f5"/><stop offset=".7" stop-color="#5e9cc8"/><stop offset="1" stop-color="#2b5378"/></linearGradient>
+      <linearGradient id="${ic}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#bfe6ff"/><stop offset="1" stop-color="#5aa0d6"/></linearGradient>
+      <radialGradient id="${sk}" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#eef6fb"/><stop offset=".6" stop-color="#c9dbe8"/><stop offset="1" stop-color="#8aa2b8"/></radialGradient>
+      ${volG(cl, '#2c3a52', 'd')}<radialGradient id="${gm}" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#7fe0ff"/><stop offset="1" stop-color="#1a5a8a"/></radialGradient></defs>
+    <rect x="31" y="122" width="38" height="20" rx="2" fill="url(#${cl})" ${S3}/><path d="M33 128 H67" stroke="#7fa6c8" stroke-width="1" opacity=".6"/>
+    <path d="M4 122 Q6 98 30 92 L50 100 L70 92 Q94 98 96 122 Z" fill="url(#${cl})" ${S3}/>
+    ${fold('M20 104 Q26 112 24 122 M78 104 Q72 112 76 122', .4)}
+    <path d="M2 108 Q4 92 22 88 L32 98 Q18 104 14 116 Z" fill="url(#${st})" ${S2}/><path d="M98 108 Q96 92 78 88 L68 98 Q82 104 86 116 Z" fill="url(#${st})" ${S2}/>
+    <path d="M6 100 L10 82 L16 96 L20 80 L26 94 M94 100 L90 82 L84 96 L80 80 L74 94" fill="url(#${ic})" stroke="${OL}" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M8 104 Q16 98 26 98 M92 104 Q84 98 74 98" stroke="#a9c4dc" stroke-width="1" fill="none"/>${rivet([[12, 106], [20, 100], [88, 106], [80, 100]])}
+    <path d="M28 72 Q50 116 72 72 L68 98 Q50 120 32 98 Z" fill="#eef6fb" ${S2}/>
+    ${[38, 44, 50, 56, 62].map((x, i) => `<path d="M${x} ${84 + (i % 2) * 2} Q${x + (i - 2) * .6} ${98 + (i % 2) * 3} ${x + (i - 2)} ${108 - Math.abs(i - 2) * 3}" stroke="#a9bfcf" stroke-width="1.3" fill="none"/>`).join('')}
+    <path d="M30 44 Q30 24 50 24 Q70 24 70 44 L68 70 Q50 82 32 70 Z" fill="url(#${sk})" ${S3}/>
+    <path d="M36 56 Q38 66 44 70 M64 56 Q62 66 56 70" stroke="#7b93aa" stroke-width="1.3" fill="none" opacity=".7"/><path d="M50 50 L48 60 Q50 62 53 60" stroke="#7b93aa" stroke-width="1.4" fill="none"/>
+    <path d="M42 66 Q50 63 58 66" stroke="#4d6378" stroke-width="2" fill="none"/>
+    <path d="M34 46 Q41 43 47 48 M66 46 Q59 43 53 48" stroke="#2c3a52" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path d="M36 50 Q41 47 46 50 Q41 53 36 50 Z M54 50 Q59 47 64 50 Q59 53 54 50 Z" fill="#0d1a2a"/>
+    <g class="ri-glow"><circle cx="41" cy="50" r="3.2" fill="#9ff0ff"/><circle cx="59" cy="50" r="3.2" fill="#9ff0ff"/><circle cx="41" cy="50" r="8" fill="#7fe0ff" opacity=".3"/><circle cx="59" cy="50" r="8" fill="#7fe0ff" opacity=".3"/></g>
+    <path d="M24 40 Q26 22 50 20 Q74 22 76 40 L76 50 L70 48 L68 38 Q50 32 32 38 L30 48 L24 50 Z" fill="url(#${st})" ${S3}/>
+    <path d="M24 36 L18 20 L30 28 L34 8 L42 24 L50 0 L58 24 L66 8 L70 28 L82 20 L76 36 Q50 30 24 36 Z" fill="url(#${cr})" ${S3}/>
+    <path d="M34 8 L38 26 M50 0 L50 24 M66 8 L62 26 M18 20 L28 32 M82 20 L72 32" stroke="#fff" stroke-opacity=".75" stroke-width="1.3"/>
+    <path d="M26 38 Q50 30 74 38 L74 44 Q50 36 26 44 Z" fill="#22304a" ${S2}/>
+    ${[30, 38, 46, 54, 62, 70].map(x => `<path d="M${x} ${40 - Math.abs(x - 50) * .05} l2 -2 l2 2 l-2 2 Z" fill="#7fa6c8" opacity=".8"/>`).join('')}
+    <path d="M44 38 L50 31 L56 38 L50 45 Z" fill="url(#${gm})" ${S2}/><circle cx="50" cy="38" r="2.6" fill="#ffffff" class="ri-glow"/>
+    <path d="M26 46 Q24 56 28 64 M74 46 Q76 56 72 64" stroke="#3d5070" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M26 46 Q24 56 28 64 M74 46 Q76 56 72 64" stroke="#a9c4dc" stroke-width="1" fill="none"/>
+    ${shn('M30 30 Q36 22 46 20', .6, 2)}${shn('M10 116 Q14 104 26 98', .3, 2)}`; } }),
+
+  orc: Object.assign({}, ITEMS.orc, { svg(v) { const [sk, dk] = vv('orc', v), g = G(), lg = G(), tg = G();
+    return `<defs>${ballG(g, sk)}${volG(lg, '#5a4630', 'd')}<linearGradient id="${tg}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#c9bc98"/><stop offset=".6" stop-color="#efe6cf"/><stop offset="1" stop-color="#fffaf0"/></linearGradient></defs>
+    <path d="M22 118 Q24 96 52 92 Q80 96 82 118 Z" fill="url(#${lg})" ${S3}/>${stitch('M28 106 Q52 98 76 106', '#a8895a')}
+    <path d="M30 98 L26 88 L36 94 Z M74 98 L78 88 L68 94 Z M52 92 L52 82 L58 92 Z" fill="#8a8c92" stroke="${OL}" stroke-width="1.4"/>
+    <rect x="44" y="104" width="16" height="9" rx="2" fill="#2a2018" stroke="${OL}" stroke-width="1"/><circle cx="52" cy="108.5" r="2.6" fill="#c9a03c" stroke="${OL}" stroke-width=".8"/>
+    <path d="M46 4 Q54 -2 60 6 L57 24 L45 24 Z" fill="#1d1d1d" ${S2}/><path d="M47 8 Q53 6 58 9" stroke="#444" stroke-width="1.2" fill="none"/><path d="M46 13 H58" stroke="#c9a03c" stroke-width="3.2"/><path d="M46 13 H58" stroke="#fff3b0" stroke-width=".8" opacity=".7"/>
+    <path d="M57 20 Q66 22 70 34 Q68 40 64 42" stroke="#1d1d1d" stroke-width="3" fill="none"/><circle cx="64" cy="43" r="2.2" fill="#c9a03c" stroke="${OL}" stroke-width=".8"/>
+    <path d="M8 38 L28 46 L26 60 Q14 52 8 38 Z" fill="url(#${g})" ${S3}/><path d="M96 38 L76 46 L78 60 Q90 52 96 38 Z" fill="url(#${g})" ${S3}/>
+    <path d="M14 42 L24 50 M90 42 L80 50" stroke="${dk}" stroke-width="1.4"/><circle cx="13" cy="45" r="3" fill="none" stroke="#c9a03c" stroke-width="2"/><circle cx="18" cy="49" r="2.4" fill="none" stroke="#c9a03c" stroke-width="1.6"/>
+    <path d="M28 38 Q30 16 52 16 Q74 16 76 38 L78 70 Q70 94 52 96 Q34 94 26 70 Z" fill="url(#${g})" ${S3}/>
+    ${fold('M36 30 Q44 26 50 30 M54 30 Q60 26 68 30 M40 64 Q36 70 38 76 M64 64 Q68 70 66 76', .35, 1.5)}
+    <path d="M60 26 l7 12 M63 28 l-4 5 M66 32 l-4 4" stroke="${dk}" stroke-width="2"/><path d="M30 56 l6 6" stroke="#e0c3a8" stroke-width="1.2" opacity=".6"/>
+    <path d="M30 44 L48 49 L46 53 Z M74 44 L56 49 L58 53 Z" fill="${shd(dk, -.25)}" ${S2}/>
+    <path d="M34 52 Q40 49 46 53 Q40 58 34 52 Z M58 53 Q64 49 70 52 Q64 58 58 53 Z" fill="#1a1208"/>
+    <circle cx="40" cy="53.5" r="3" fill="#ffd23f" class="ri-eyeglow"/><circle cx="64" cy="53.5" r="3" fill="#ffd23f" class="ri-eyeglow"/><circle cx="39" cy="52.5" r=".9" fill="#fff"/><circle cx="63" cy="52.5" r=".9" fill="#fff"/>
+    <path d="M46 58 Q48 66 44 68 Q52 72 60 68 Q56 66 58 58" fill="${shd(sk, -.15)}" stroke="${OL}" stroke-width="1.4"/><circle cx="48" cy="66" r="1.4" fill="${OL}"/><circle cx="56" cy="66" r="1.4" fill="${OL}"/>
+    <g class="ri-jaw"><path d="M32 74 Q52 92 72 74 L70 86 Q52 98 34 86 Z" fill="${shd(sk, -.3)}" ${S2}/><path d="M38 82 Q52 90 66 82" stroke="${OL}" stroke-width="1.2" fill="none" opacity=".5"/>
+      <path d="M38 80 Q34 70 36 60 Q42 70 44 78 Z M66 80 Q70 70 68 60 Q62 70 60 78 Z" fill="url(#${tg})" ${S2}/><path d="M37 74 l2 -1 M67 74 l-2 -1" stroke="#a89a78" stroke-width="1"/></g>
+    ${shn('M34 28 Q40 20 50 19', .5, 2.5)}`; } })
+
+});
+// мраморный гоплит: гравировка на шлеме, кромки нащёчников, держатель гребня, сколы мрамора
+{ const old = ITEMS.hoplite.svg, sh = '#8f8675';
+  ITEMS.hoplite = Object.assign({}, ITEMS.hoplite, { svg(v) { return old(v) + `
+    <path d="M30 44 Q49 38 68 44" stroke="${sh}" stroke-width="1.2" fill="none"/>${[34, 40, 46, 52, 58, 64].map(x => `<path d="M${x} ${43 - Math.abs(x - 49) * .02} q1.5 -2.5 3 0" stroke="${sh}" stroke-width=".9" fill="none"/>`).join('')}
+    <path d="M32 30 Q30 36 32 44 M66 30 Q68 36 66 44" stroke="#fff" stroke-opacity=".6" stroke-width="1.2" fill="none"/>
+    <path d="M44 20 Q49 17 54 20 L53 24 Q49 22 45 24 Z" fill="#d9d2c3" stroke="${sh}" stroke-width="1"/>
+    <path d="M39 30 q-2 3 0 6 M59 30 q2 3 0 6" stroke="${sh}" stroke-width="1" fill="none"/>
+    <path d="M20 122 l3 -2 l1 3 Z M80 112 l2 -3 l2 2 Z M60 136 l3 -1 l0 3 Z" fill="#b8af9c" stroke="${sh}" stroke-width=".6"/>
+    <path d="M36 70 Q34 76 37 80" stroke="#fff" stroke-opacity=".5" stroke-width="1.2" fill="none"/>`; } }); }
+// композитор: мягкие амбушюры, провод, пряди и тени на мраморе — внутри качающейся головы
+{ const old = ITEMS.composer.svg;
+  ITEMS.composer = Object.assign({}, ITEMS.composer, { svg(v) { const r = old(v), c = vv('composer', v)[2], extra = `
+    <rect x="18.5" y="46" width="6" height="16" rx="3" fill="${shd(c, .3)}" opacity=".7"/><rect x="67.5" y="46" width="6" height="16" rx="3" fill="${shd(c, -.3)}" opacity=".7"/>
+    <path d="M22 50 Q20 16 46 14" stroke="#fff" stroke-opacity=".25" stroke-width="1.5" fill="none"/>
+    <path d="M27 58 Q30 76 40 82" stroke="${OL}" stroke-width="1.6" fill="none"/>
+    <path d="M28 20 q3 -4 6 0 q3 -4 6 0 M54 16 q3 -4 6 0 q3 -4 6 0" stroke="${shd(vv('composer', v)[1], -.3)}" stroke-width="1.2" fill="none"/>
+    <path d="M30 56 Q34 66 40 70 M62 56 Q58 66 52 70" stroke="#000" stroke-opacity=".14" stroke-width="2" fill="none"/>`;
+    const i = r.lastIndexOf('</g>'); return i < 0 ? r : r.slice(0, i) + extra + r.slice(i); } }); }
 const ITEM_KEYS = Object.keys(ITEMS);
 /* ================= движок: поверхности, физика, разбивание, звук, перетаскивание ================= */
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1997,15 +2377,19 @@ function bongGo(b) {
     hz.innerHTML = h;
     view.appendChild(hz); setTimeout(() => hz.classList.add('out'), BONG_MS - 2500); setTimeout(() => hz.remove(), BONG_MS);
   }
-  // в окне появляется расслабленный растаман, машет и курит
-  const W = C && C.WIN; if (fx && W && !(C.state && C.state.window === false)) {
+  // растаман выглядывает в окне только при самом первом бонге (Денис), дальше никогда
+  const W = C && C.WIN, st = C && C.state || {}, win = C && C.root && C.root.querySelector('.rm-win');
+  let seen = false; try { seen = localStorage.getItem('riRasta') === '1'; } catch (e) {}
+  if (win && W && !seen && !st.riRasta && st.window !== false) {
+    try { localStorage.setItem('riRasta', '1'); } catch (e) {}
+    try { st.riRasta = 1; (C.save || (window.Room && Room.save) || (() => {}))(); } catch (e) {}
     const r = document.createElement('div'); r.className = 'ri-rasta';
-    const H = W.h * .66, Ws = H * 2 / 3, Wc = Ws * .7; // виден только край: правее x=60 исходного рисунка
-    r.style.cssText = `left:${W.x + W.w - 8 - Wc}px;top:${W.y + W.h * .96 - H}px;width:${Wc}px;height:${H}px`;
-    r.innerHTML = RASTA; r.firstChild.style.width = Ws + 'px'; fx.appendChild(r); setTimeout(() => r.remove(), BONG_MS);
+    const H = W.h * .6, Ws = H * 2 / 3; // внутри окна, за нижней рамой: видны шапка, глаза и пальцы на раме
+    r.style.cssText = `left:${W.w * .5}px;top:${W.h - 4 - H}px;width:${Ws}px;height:${H}px`;
+    r.innerHTML = RASTA; win.insertBefore(r, win.querySelector('.win-glass') || null); setTimeout(() => r.remove(), BONG_MS);
   }
 }
-// растаман осторожно выглядывает из-за правого края окна: реалистичная светотень, вязаный берет, дреды, косяк в зубах
+// растаман осторожно выглядывает из-за нижнего края окна: реалистичная светотень, вязаный берет, дреды, косяк в зубах
 const RASTA = (() => {
   const dread = (x, y, l, b, w) => `<path d="M${x} ${y} q${b} ${l * .5} ${b * .4} ${l}" stroke="#2a1c12" stroke-width="${w}" fill="none" stroke-linecap="round"/><path d="M${x} ${y} q${b} ${l * .5} ${b * .4} ${l}" stroke="#4a3322" stroke-width="${w * .55}" fill="none" stroke-linecap="round" stroke-dasharray="2.5 2.2" opacity=".8"/>`;
   let dr = ''; [[62, 92, 70, -8, 9], [70, 100, 84, -4, 8], [56, 110, 64, -12, 8], [150, 96, 78, 10, 9], [158, 106, 70, 14, 8], [144, 112, 86, 6, 8], [76, 104, 96, 2, 7], [64, 122, 58, -6, 7]].forEach(a => dr += dread(...a));
@@ -2018,7 +2402,7 @@ const RASTA = (() => {
   <linearGradient id="rhd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a5a3c"/><stop offset="1" stop-color="#28321f"/></linearGradient></defs>
   <path d="M30 300 Q38 236 104 226 Q170 230 186 300 Z" fill="url(#rhd)"/><path d="M78 232 Q104 262 132 232" stroke="#1a2014" stroke-width="3" fill="none" opacity=".7"/>
   <path d="M60 300 Q66 262 84 246 M150 300 Q146 266 132 250" stroke="#1a2014" stroke-width="2.5" fill="none" opacity=".5"/>
-  <path d="M90 214 Q92 236 108 240 Q124 236 126 214 Z" fill="#4e2f1c"/>
+  <path d="M80 176 Q78 214 84 236 Q108 250 132 236 Q138 214 136 176 Z" fill="url(#rsk)"/><path d="M84 214 Q108 232 132 214" stroke="#2b170d" stroke-width="5" fill="none" opacity=".35"/>
   ${dr}
   <path d="M66 118 Q62 70 108 64 Q156 66 154 120 Q156 170 132 196 Q118 210 106 210 Q90 210 78 196 Q62 172 66 118 Z" fill="url(#rsk)"/>
   <path d="M66 130 Q64 150 72 168" stroke="#2b170d" stroke-width="4" fill="none" opacity=".5"/>
@@ -2042,7 +2426,7 @@ const RASTA = (() => {
   <path d="M58 104 Q52 60 104 40 Q160 34 168 92 Q170 106 156 108 Q108 92 62 110 Z" fill="url(#rsh)"/>
   ${rib}<path d="M56 102 Q108 88 164 100 L164 110 Q108 96 58 112 Z" fill="#1d1a14" opacity=".55"/>
   <path d="M74 60 Q96 48 120 50" stroke="#fff" stroke-opacity=".18" stroke-width="5" fill="none" stroke-linecap="round"/>
-  <g class="rr-arm"><path d="M56 192 L64 192 L64 250 L56 250 Z" fill="#000" opacity=".25"/><path d="M58 196 Q70 193 74 200 Q75 206 68 207 L58 206" fill="url(#rsk)" stroke="#2b170d" stroke-width="1.2"/><path d="M70 197 Q73 199 73 202" stroke="#d9b08f" stroke-width="1.4" fill="none" opacity=".7"/><path d="M58 209 Q73 206 77 213 Q78 219 71 220 L58 219" fill="url(#rsk)" stroke="#2b170d" stroke-width="1.2"/><path d="M73 210 Q76 212 76 215" stroke="#d9b08f" stroke-width="1.4" fill="none" opacity=".7"/><path d="M58 222 Q72 219 76 226 Q77 232 70 233 L58 232" fill="url(#rsk)" stroke="#2b170d" stroke-width="1.2"/><path d="M72 223 Q75 225 75 228" stroke="#d9b08f" stroke-width="1.4" fill="none" opacity=".7"/><path d="M58 235 Q68 232 72 239 Q73 245 66 246 L58 245" fill="url(#rsk)" stroke="#2b170d" stroke-width="1.2"/><path d="M68 236 Q71 238 71 241" stroke="#d9b08f" stroke-width="1.4" fill="none" opacity=".7"/></g>
+  <g class="rr-arm"><path d="M40 160 L40 150 Q43 144 46 150 L46 160 Z" fill="url(#rsk)" stroke="#2b170d" stroke-width="1"/><path d="M41.5 149 Q43 147 44.5 149" stroke="#d9b08f" stroke-width="1.2" fill="none" opacity=".7"/><path d="M47 160 L47 150 Q50 144 53 150 L53 160 Z" fill="url(#rsk)" stroke="#2b170d" stroke-width="1"/><path d="M48.5 149 Q50 147 51.5 149" stroke="#d9b08f" stroke-width="1.2" fill="none" opacity=".7"/><path d="M54 160 L54 150 Q57 144 60 150 L60 160 Z" fill="url(#rsk)" stroke="#2b170d" stroke-width="1"/><path d="M55.5 149 Q57 147 58.5 149" stroke="#d9b08f" stroke-width="1.2" fill="none" opacity=".7"/><path d="M61 160 L61 150 Q64 144 67 150 L67 160 Z" fill="url(#rsk)" stroke="#2b170d" stroke-width="1"/><path d="M62.5 149 Q64 147 65.5 149" stroke="#d9b08f" stroke-width="1.2" fill="none" opacity=".7"/><path d="M134 160 L134 150 Q137 144 140 150 L140 160 Z" fill="url(#rsk)" stroke="#2b170d" stroke-width="1"/><path d="M135.5 149 Q137 147 138.5 149" stroke="#d9b08f" stroke-width="1.2" fill="none" opacity=".7"/><path d="M141 160 L141 150 Q144 144 147 150 L147 160 Z" fill="url(#rsk)" stroke="#2b170d" stroke-width="1"/><path d="M142.5 149 Q144 147 145.5 149" stroke="#d9b08f" stroke-width="1.2" fill="none" opacity=".7"/><path d="M148 160 L148 150 Q151 144 154 150 L154 160 Z" fill="url(#rsk)" stroke="#2b170d" stroke-width="1"/><path d="M149.5 149 Q151 147 152.5 149" stroke="#d9b08f" stroke-width="1.2" fill="none" opacity=".7"/><path d="M155 160 L155 150 Q158 144 161 150 L161 160 Z" fill="url(#rsk)" stroke="#2b170d" stroke-width="1"/><path d="M156.5 149 Q158 147 159.5 149" stroke="#d9b08f" stroke-width="1.2" fill="none" opacity=".7"/></g>
 </svg></div>`;
 })();
 

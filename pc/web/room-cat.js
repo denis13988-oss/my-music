@@ -318,9 +318,9 @@ function poseTargets(dt) {
       Object.assign(T, { e1: 22, e2: -22, ta: -2.9, tw: .35, tf: 8, pu: .55, eo: .55, hr: 4 }); C.rate = 14; break;
     case 'phones': {
       const kk = C.phT ? k : 1 - k; // надевает: пол → голова; снимает: голова → пол
-      const down = ease(clamp(kk / .35, 0, 1)), up = ease(clamp((kk - .35) / .45, 0, 1)), back = k > .85 ? (1 - k) / .15 : 1;
-      T.lf = lerp(-48 * down, -150, up) * back; T.lt = lerp(1.08, .95, up);
-      T.hy = 5 * down * (1 - up) - 1; T.hr = 10 * down * (1 - up) - 6 * up; T.hx = 3 * down * (1 - up); C.rate = 14; break;
+      const up = ease(clamp(kk / .45, 0, 1)), back = k > .85 ? (1 - k) / .15 : 1;
+      T.lf = -150 * up * back; T.lt = lerp(1, .95, up);
+      T.hy = -1 * up; T.hr = -6 * up; C.rate = 14; break;
     }
     case 'bong': { // достал мини-бонг → затяжка → задержал → выдохнул → спрятал
       const a = C.at, reach = ease(clamp(a / .6, 0, 1)) * (1 - ease(clamp((a - 5.2) / .6, 0, 1)));
@@ -418,13 +418,14 @@ function draw() {
   if (mo) { sa(q.moe, 'ry', fx(1.2 + 5 * P.mo)); sa(q.moe, 'rx', fx(3 + 1.6 * P.mo)); sa(q.tongue, 'cy', fx(1 + 3 * P.mo + P.tg * 2.5)); sd(q.tongue, P.tg > .3 || P.mo > .35 ? '' : 'none'); }
   // наушники: ph=1 на голове, ph=0 висят на шее
   const ph = clamp(C.ph, 0, 1), onHead = ph > .995;
-  sd(q.ph, onHead ? '' : 'none'); sd(q.phl, onHead ? 'none' : '');
+  const phShow = !onHead && ph > .02;
+  sd(q.ph, onHead ? '' : 'none'); sd(q.phl, phShow ? '' : 'none');
   sd(q.phled, C.phT && onHead ? '' : 'none');
-  if (!onHead) {
-    // на полу: уменьшены, стоят дужкой вверх перед лапами; на голове — там, где голова
-    const e = ease(ph), hx0 = P.hx, hy0 = P.hy + by * .8;
-    const tx = lerp(-32, hx0, e), ty = lerp(64.5, hy0, e) - Math.sin(Math.PI * ph) * 16, s = lerp(.6, 1, e), r = lerp(-6, P.hr, e);
-    sa(q.phl, 'transform', `translate(${fx(tx)} ${fx(ty)}) rotate(${fx(r)} 112 45) translate(112 45) scale(${fx(s)}) translate(-112 -45)`);
+  if (phShow) {
+    // в тишине наушников нет; кот достаёт их «из воздуха» над головой и надевает, снимая — они тают в лапе
+    const v = phPop(ph), hx0 = P.hx, hy0 = P.hy + by * .8;
+    sa(q.phl, 'transform', `translate(${fx(hx0)} ${fx(hy0 - v.lift)}) rotate(${fx(P.hr)} 112 45) translate(112 45) scale(${fx(v.s)}) translate(-112 -45)`);
+    sa(q.phl, 'opacity', fx(v.o));
   }
   sd(q.zz, C.act === 'sleep' && !lowfx() ? '' : 'none');
   const bg = bongView();
@@ -542,7 +543,7 @@ function decide(now) {
   const ext = extSpots();
   if (C.wantToy && C.toy) { C.wantToy = 0; return chaseToy(); }
   if (playing) {
-    if (C.spot !== 'player' && r < .3 && now > (C.offPl || 0) && kind !== 'vinyl') return goTo('player', kind === 'vinyl' ? 'listen' : 'listen');
+    if (C.spot !== 'player' && r < .3 && now > (C.offPl || 0) && kind !== 'cd') return goTo('player', kind === 'vinyl' ? 'listen' : 'listen');
     if (C.spot === 'player' && r < .45) return goTo('home', 'listen');
     if (r < .52) return setAct('groom', 5);
     if (r < .58) return setAct('stretch', 3.2);
@@ -598,8 +599,8 @@ function step(dt, now) {
   if (C.act === 'phones') { const k = clamp(C.at / .9, 0, 1), m = ease(clamp((C.phT ? k - .3 : .7 - k) / .45, 0, 1)); C.ph = C.phT ? m : m; }
   else if (C.act !== 'wake') C.ph = C.phT;
 
-  // на крутящуюся пластинку не садится; если пластинка запустилась под ним — спрыгивает
-  if (C.spot === 'player' && !C.jump && C.act !== 'bong' && (H.kind ? H.kind() : '') === 'vinyl') {
+  // на крутящийся CD не садится; если диск запустился под ним — спрыгивает (на виниле катается вместе с пластинкой)
+  if (C.spot === 'player' && !C.jump && C.act !== 'bong' && (H.kind ? H.kind() : '') === 'cd') {
     let spin = playing; try { const rd = H.ride && H.ride(); if (rd && rd.spinning) spin = true; } catch (e) {}
     if (spin) { C.offPl = now + 30000; C.after = null; goTo('home', { act: playing ? 'listen' : 'sit', hold: rnd(6000, 9000) }) || goTo('shelf', 'sit'); }
   }
@@ -881,10 +882,12 @@ function draw3d() {
   const mo = P.mo > .04; n.mo.visible = mo; if (mo) n.mo.scale.set((3 + 1.6 * P.mo) / 4.2, (1.2 + 5 * P.mo) / 4, 1);
   // наушники: на голове или лежат на полу
   const ph = clamp(C.ph, 0, 1), onHead = ph > .995;
-  if (n.ph) n.ph.visible = onHead; n.phl.visible = !onHead;
-  if (!onHead) {
-    const e = ease(ph), tx = lerp(-32, P.hx, e), ty = lerp(64.5, P.hy + by * .8, e) - Math.sin(Math.PI * ph) * 16, s = lerp(.6, 1, e);
-    n.phl.position.set(112 + tx, 45 + ty, 0); n.phl.rotation.z = lerp(-6, P.hr, e) * RAD; n.phl.scale.set(s, s, 1);
+  const phShow = !onHead && ph > .02;
+  if (n.ph) n.ph.visible = onHead; n.phl.visible = phShow;
+  if (phShow) {
+    const v = phPop(ph);
+    n.phl.position.set(112 + P.hx, 45 + P.hy + by * .8 - v.lift, 0); n.phl.rotation.z = P.hr * RAD; n.phl.scale.set(v.s, v.s, 1);
+    const m = n.phl.children[0] && n.phl.children[0].material; if (m) { m.transparent = true; m.opacity = v.o; }
   }
   if (n.bong) { const bg = bongView(); n.bong.visible = bg.vis; if (bg.vis) { n.bong.position.y = bg.dy; n.bong.children[0].material.opacity = bg.al; } }
   if (n.smk) { const sm = smokeView(); for (let i = 0; i < n.smk.length; i++) { const me = n.smk[i], p = sm[i]; me.visible = !!p; if (p) { me.position.set(p.x, p.y, 5 + i * .01); me.scale.set(p.r, p.r, 1); me.material.opacity = p.o; } } }
@@ -910,6 +913,10 @@ function bongView() {
   const inh = a > .9 && a < 2.7, ph = C.t * 9;
   return { vis: al > .01, al, dy: (1 - ease(al)) * 16, ember: inh ? .75 + .25 * Math.sin(C.t * 17) : .35,
     bub: [0, 1, 2].map(i => inh ? 120 - ((ph + i * 1.7) % 5) * 1.6 : 118 + i * .5) };
+}
+function phPop(ph) { // 0 → нет, 1 → на голове: появляются над головой с лёгким «пуф», опускаются на уши
+  const e = ease(ph), a = clamp(ph / .35, 0, 1);
+  return { s: .3 + .7 * a + Math.sin(Math.PI * a) * .12, o: a, lift: (1 - e) * 22 };
 }
 function mouthAt() { // мордочка в координатах svg
   const P = C.P, r = P.hr * Math.PI / 180, ox = 6, oy = -4;

@@ -220,10 +220,10 @@ html.lowfx .ri-fire, html.lowfx .ri-ember { animation:none; }
 .ri-haze i:nth-child(1) { left:-10%; top:30%; } .ri-haze i:nth-child(2) { left:40%; top:50%; animation-delay:-3s; } .ri-haze i:nth-child(3) { left:10%; top:-10%; animation-delay:-5s; } .ri-haze i:nth-child(4) { left:55%; top:0; animation-delay:-7s; }
 @keyframes riHazeIn { from { opacity:0; } to { opacity:1; } }
 @keyframes riDrift { from { transform:translateX(-8%) scale(1); } to { transform:translateX(10%) scale(1.25); } }
-.ri-rasta { position:absolute; overflow:hidden; transform:translateZ(1px); } /* сразу перед улицей, за рамой окна */
-.ri-rasta .rr { position:absolute; top:0; bottom:0; left:0; transform:translateX(70%); transform-origin:100% 100%; animation:riRasta 30s ease-in-out forwards; }
-.ri-rasta .rr svg { transform:scaleX(-1); display:block; }
-@keyframes riRasta { 0% { transform:translateX(70%); } 6% { transform:translateX(30%) rotate(-2deg); } 12%, 30% { transform:translateX(2%) rotate(-4deg); } 33% { transform:translateX(26%) rotate(-1deg); } 38%, 70% { transform:translateX(0) rotate(-5deg); } 74%, 90% { transform:translateX(4%) rotate(-3deg); } 100% { transform:translateX(70%); } }
+.ri-rasta { position:absolute; overflow:hidden; pointer-events:none; } /* внутри .rm-win между улицей и стеклом */
+.ri-rasta .rr { position:absolute; inset:0; transform:translateY(100%); animation:riRasta 30s ease-in-out forwards; }
+.ri-rasta .rr svg { display:block; width:100%; height:100%; }
+@keyframes riRasta { 0% { transform:translateY(100%); } 7% { transform:translateY(62%); } 12%, 32% { transform:translateY(48%) rotate(-2deg); } 35% { transform:translateY(80%); } 41%, 70% { transform:translateY(47%) rotate(2deg); } 74%, 90% { transform:translateY(50%); } 100% { transform:translateY(100%); } }
 .ri-rasta .rr-arm { animation:riGrip 3.2s ease-in-out infinite; }
 @keyframes riGrip { 0%, 100% { transform:translateX(0); } 50% { transform:translateX(1.5px); } }
 .ri-rasta .rr-smoke { animation:riPuff 4s ease-out infinite; transform-box:fill-box; transform-origin:50% 100%; }
