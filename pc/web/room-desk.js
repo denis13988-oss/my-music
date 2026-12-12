@@ -79,6 +79,18 @@ const GAMES = { fps: 'Шутер', plat: 'Платформер', mmo: 'MMO-сц�
 // прогулочные игры — отдельный модуль /room-walk.js (window.RoomWalk[mode] = { draw, play, setPlay })
 const WALKS = ['beach', 'forest', 'station'], walkX = m => window.RoomWalk && window.RoomWalk[m];
 if (!window.RoomWalk && !document.querySelector('script[data-room-walk]')) { const sc = document.createElement('script'); sc.src = '/room-walk.js'; sc.dataset.roomWalk = '1'; sc.onerror = () => sc.remove(); document.head.appendChild(sc); }
+// «Лачуга у моря» — 3D-модуль /room-sea.js (three.js); пока не загрузился, работает старая плоская версия
+if (!window.RoomSea && !document.querySelector('script[data-room-sea]')) { const sc = document.createElement('script'); sc.src = '/room-sea.js'; sc.dataset.roomSea = '1'; sc.onerror = () => sc.remove(); document.head.appendChild(sc); }
+// внешние игры монитора — отдельные модули других тредов. Одна строка на игру:
+//   key: { src: '/room-x.js', glob: 'RoomX', name: 'Название', icon: '🎮', help: 'Управление' }
+// Модуль отдаёт window[glob] = { draw(ctx2d, W, H, dt, big, env) → true/false, play, setPlay(on), ready }.
+// Если игра «умерла» (window[glob + 'Dead'] или событие 'room-game-dead' {k}), она пропадает из меню до перезапуска.
+const EXTG = {
+  cube: { src: '/room-cube.js', glob: 'RoomCube', name: 'Кубоостров', icon: '🧱', help: 'WASD — ходить, мышь — смотреть, ЛКМ — копать, ПКМ — ставить, E — крафт' },
+};
+const extX = m => EXTG[m] && window[EXTG[m].glob];
+for (const k in EXTG) { const g = EXTG[k]; if (window[g.glob + 'Dead']) continue; GAMES[k] = g.name; if (!window[g.glob] && !document.querySelector(`script[data-room-ext="${k}"]`)) { const sc = document.createElement('script'); sc.src = g.src; sc.dataset.roomExt = k; sc.onerror = () => sc.remove(); document.head.appendChild(sc); } }
+if (window.RoomSeaDead) delete GAMES.sea;
 const BOARDS = { grim: 'Гримдарк-фантастика', metro: 'Метро после конца света', lich: 'Ледяной король-лич', fun: 'Просто прикольные фигурки' };
 const TOPS = { pc: 'Компьютер', console: 'Игровая консоль', board: 'Настольная игра' };
 const CONS = { green: 'Зелёная', blue: 'Синяя' };
@@ -1048,7 +1060,7 @@ function coverFor(t) {
 function drawVis(c, x, W, H, dt, big) {
   const mode = visMode() === 'tunnel' && lowfx() ? 'bars' : visMode();
   let s = W / 436; // масштаб относительно маленького экрана
-  if (GAMES[mode]) { drawGame(mode, x, W, H, dt, big, mode === 'mmo' || mode === 'fps' || mode === 'plat' || mode === 'quest' || mode === 'nest' || mode === 'sea' ? 26 * (big ? Math.min(s, 2.4) : s) : 0); drawHud(x, W, H, dt, big, s, mode); return; }
+  if (GAMES[mode]) { drawGame(mode, x, W, H, dt, big, mode === 'mmo' || mode === 'fps' || mode === 'plat' || mode === 'quest' || mode === 'nest' || mode === 'sea' || !!EXTG[mode] ? 26 * (big ? Math.min(s, 2.4) : s) : 0); drawHud(x, W, H, dt, big, s, mode); return; }
   const hue = A.hue, P = A.playing;
   if (!P && A.level < .02) { drawIdle(x, W, H, dt, s); return; }
   if (mode === 'tunnel') {
@@ -1919,13 +1931,13 @@ function rgBoss(x, e, sx, sy, k, T) { // шагающий мех: корпус, 
 // игры на мониторе: общий ввод. GK — зажатые клавиши, GKP — нажатые в этом кадре (чистятся после шага игры)
 const GK = new Set(), GKP = new Set();
 const GAMEKEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyX', 'KeyJ', 'KeyK', 'KeyZ', 'Space', 'ControlLeft', 'ControlRight', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'KeyL', 'KeyC', 'KeyF', 'ShiftLeft', 'KeyR']);
-function playOn() { const m = visMode(); return m === 'fps' ? FP.play : m === 'plat' ? RG.play : m === 'mmo' ? MMO.play : m === 'fight' ? FG.play : m === 'slash' ? SL.play : m === 'tds' ? TD.play : m === 'quest' ? QU.play : WALKS.includes(m) ? !!(walkX(m) && walkX(m).play) : m === 'nest' ? NS.play : m === 'sea' ? SEA.play : false; }
-function gameStopAll() { if (FP.play) fpReset(false); if (RG.play) { RG.best = Math.max(RG.best, RG.score); rgReset(false); } if (MMO.play) mmoReset(false); if (FG.play) fgReset(false); if (SL.play) slReset(false); if (TD.play) tdReset(false); if (QU.play) quReset(false); for (const k of WALKS) { const X = walkX(k); if (X && X.play) X.setPlay(false); } NS.play = false; if (SEA.play) seaReset(false); GK.clear(); GKP.clear(); if (document.pointerLockElement) document.exitPointerLock(); if (full) full.classList.remove('play'); }
+function playOn() { const m = visMode(); return m === 'fps' ? FP.play : m === 'plat' ? RG.play : m === 'mmo' ? MMO.play : m === 'fight' ? FG.play : m === 'slash' ? SL.play : m === 'tds' ? TD.play : m === 'quest' ? QU.play : WALKS.includes(m) ? !!(walkX(m) && walkX(m).play) : m === 'nest' ? NS.play : m === 'sea' ? (window.RoomSea && RoomSea.ready ? RoomSea.play : SEA.play) : EXTG[m] ? !!(extX(m) && extX(m).play) : false; }
+function gameStopAll() { if (FP.play) fpReset(false); if (RG.play) { RG.best = Math.max(RG.best, RG.score); rgReset(false); } if (MMO.play) mmoReset(false); if (FG.play) fgReset(false); if (SL.play) slReset(false); if (TD.play) tdReset(false); if (QU.play) quReset(false); for (const k of WALKS) { const X = walkX(k); if (X && X.play) X.setPlay(false); } NS.play = false; if (SEA.play) seaReset(false); if (window.RoomSea && RoomSea.play) RoomSea.setPlay(false); for (const k in EXTG) { const X = extX(k); if (X && X.play) X.setPlay(false); } GK.clear(); GKP.clear(); if (document.pointerLockElement) document.exitPointerLock(); if (full) full.classList.remove('play'); }
 function gamePlay(on) {
   const m = visMode(); if (!GAMES[m]) return;
   if (!on) return gameStopAll();
   GK.clear(); GKP.clear();
-  if (m === 'fps') { if (!FP.play) fpReset(true); } else if (m === 'plat') { if (!RG.play) rgReset(true); } else if (m === 'fight') { if (!FG.play) fgReset(true); } else if (m === 'slash') { if (!SL.play) slReset(true); } else if (m === 'tds') { if (!TD.play) tdReset(true); } else if (m === 'quest') { if (!QU.play) quReset(true); } else if (WALKS.includes(m)) { const X = walkX(m); if (X) X.setPlay(true); } else if (m === 'nest') { NS.play = true; } else if (m === 'sea') { seaReset(true); } else if (!MMO.play) mmoReset(true);
+  if (m === 'fps') { if (!FP.play) fpReset(true); } else if (m === 'plat') { if (!RG.play) rgReset(true); } else if (m === 'fight') { if (!FG.play) fgReset(true); } else if (m === 'slash') { if (!SL.play) slReset(true); } else if (m === 'tds') { if (!TD.play) tdReset(true); } else if (m === 'quest') { if (!QU.play) quReset(true); } else if (WALKS.includes(m)) { const X = walkX(m); if (X) X.setPlay(true); } else if (m === 'nest') { NS.play = true; } else if (m === 'sea') { seaReset(true); if (window.RoomSea) RoomSea.setPlay(true); } else if (EXTG[m]) { const X = extX(m); if (X) X.setPlay(true); } else if (!MMO.play) mmoReset(true);
   snd('click'); if (full) full.classList.add('play');
 }
 // пасхалка: после бонга управление в играх перепутано (влево↔вправо, вверх↔вниз)
@@ -4305,7 +4317,8 @@ function seaCourt(x, W, H, s) {
 }
 
 function drawGame(mode, x, W, H, dt, big, hud) {
-  if (mode === 'sea') { H -= hud || 0; seaFrame(x, W, H, Math.min(dt, .1), big); return; }
+  if (EXTG[mode]) { H -= hud || 0; const X = extX(mode); if (X && X.draw(x, W, H, Math.min(dt, .1), big, { A, RB, GK, GKP, lo: lowfx(), tr: trR, snd, rbHit })) return; x.fillStyle = '#14101c'; x.fillRect(0, 0, W, H); x.fillStyle = '#ff6fb0'; x.textAlign = 'center'; setFont(x, `bold ${Math.max(8, W / 26) | 0}px system-ui,sans-serif`); x.fillText(trR('Загрузка…'), W / 2, H / 2); x.textAlign = 'left'; return; }
+  if (mode === 'sea') { H -= hud || 0; const X = window.RoomSea; if (X && X.draw(x, W, H, Math.min(dt, .1), big, { A, RB, GK, GKP, lo: lowfx(), tr: trR, snd, rbHit })) return; seaFrame(x, W, H, Math.min(dt, .1), big); return; }
   if (mode === 'nest') { H -= hud || 0; nsFrame(x, W, H, Math.min(dt, .1)); GKP.clear(); return; }
   if (WALKS.includes(mode)) { const X = walkX(mode); H -= hud || 0; if (X) X.draw(x, W, H, Math.min(dt, .1), big, { A, RB, GK, GKP, lo: lowfx(), console: cfg.top === 'console' ? cfg.con : '' }); else { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); } GKP.clear(); return; }
   H -= hud || 0; // MMO-сценке нужна нижняя панель умений — не прячем её под строку плеера
@@ -4485,8 +4498,14 @@ const GHELP = {
   forest: 'WASD или стрелки — гулять',
   nest: 'Пробел — пауза, ←/→ — треки, ↑/↓ — громкость',
   station: 'W/S — идти, A/D — поворот, Пробел, J или ЛКМ — огонь',
-  sea: 'WASD — ходить, J или ЛКМ — чинить, K или ПКМ — выстрелить (не надо)'
+  sea: 'WASD — ходить, J — чинить, K — стрелять, E — угнать машину (не надо)'
 };
+for (const k in EXTG) { GICON[k] = EXTG[k].icon || '🎮'; GHELP[k] = EXTG[k].help || ''; }
+// игра «умерла» (в «Лачуге у моря» героя застрелили) — убрать её из меню до перезапуска приложения, файлы не трогаем
+function gameGone(k) { if (!GAMES[k]) return; if (visMode() === k) { gameStopAll(); cfg.vis = 'auto'; VZ.flash = 1; } delete GAMES[k]; try { refreshPan(); } catch (e) {} if (full) setTimeout(() => { try { gameMenu(); } catch (e) {} }, 0); }
+window.addEventListener('room-sea-dead', () => setTimeout(() => gameGone('sea'), 4200));
+window.addEventListener('room-game-dead', e => gameGone(e.detail && e.detail.k));
+
 const gmOpen = () => !!(full && full.querySelector('.dk-gm'));
 function gameMenu() {
   if (!hasScr()) return;

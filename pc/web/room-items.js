@@ -1496,7 +1496,7 @@ function blocks(s, z, dp) {
       if (Array.isArray(s.albums)) { for (const a of s.albums) if (a && isFinite(a[0]) && isFinite(a[1])) out.push([a[0], a[1]]); } // свободная расстановка альбомов (room.js 13:12)
       else if (s.used > 22) out.push([s.x - 20, s.x + s.used + 4]);
     }
-    if (s.id === 'shelf0') out.push([s.x + s.w - CAT_ZONE, s.x + s.w + 20]);
+    // место кота справа больше не держим (Денис 16:10): кот сам ищет свободное место на полке (room-cat.js shelfFree)
     const H = C && C.HERO; // рамка супер-альбома: перед ней ничего не ставим
     if (H && isFinite(H.x) && s.y > H.y - 20 && s.y < H.y + (H.s || H.h || 0) + 60) out.push([H.x - 20, H.x + (H.s || H.w || 0) + 20]);
   }

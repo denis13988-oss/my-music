@@ -118,6 +118,7 @@ func roomHandler(w http.ResponseWriter, r *http.Request) bool {
 		w.Header().Set("Cache-Control", "max-age=31536000, immutable")
 		http.ServeContent(w, r, "", time.Time{}, f)
 	case roomPaintHandler(w, r): // рисунок на стене (room_paint.go)
+	case roomCubeHandler(w, r): // мир игры «Кубоостров» (room_cube.go)
 	default:
 		return false
 	}
