@@ -489,7 +489,7 @@ function goTo(spot, after, opt) {
   const dist = Math.hypot(to[0] - C.x, to[1] - C.y);
   if (dist < 8) { C.spot = spot; startAfter(after); return true; }
   const hop = opt && opt.hop;
-  C.jump = { from: [C.x, C.y, C.z], to, t: 0, c: lowfx() ? 0 : .22, d: lowfx() ? .01 : clamp(.45 + dist / 900, .5, 1.05) * (hop ? .7 : 1), h: hop ? 26 : clamp(60 + dist * .18, 70, 190), spot, after };
+  C.jump = { fromPl: C.spot === 'player', from: [C.x, C.y, C.z], to, t: 0, c: lowfx() ? 0 : .22, d: lowfx() ? .01 : clamp(.45 + dist / 900, .5, 1.05) * (hop ? .7 : 1), h: hop ? 26 : clamp(60 + dist * .18, 70, 190), spot, after };
   C.face = to[0] >= C.x ? 1 : -1;
   setAct('jump');
   return true;
@@ -680,9 +680,12 @@ function step(dt, now) {
 
   // части кота перерисовываем 30 раз в секунду (на слабом компьютере 15), это незаметно глазу
   C.frameAcc += dt;
-  if (C.frameAcc < (lowfx() ? 1 / 15 : 1 / 30) - .002) { if (G3.ready) place3d(); else place(); return; }
+  // в WebGL проигрыватель остаётся HTML-слоем поверх холста, поэтому на нём (и в прыжке на него/с него) кот рисуется в HTML
+  const gl = G3.ready && !onPl();
+  if (G3.ready) setDomCat(!gl);
+  if (C.frameAcc < (lowfx() ? 1 / 15 : 1 / 30) - .002) { if (gl) place3d(); else place(); return; }
   C.frameAcc = 0;
-  if (G3.ready) { draw3d(); place3d(); return; }
+  if (gl) { draw3d(); place3d(); return; }
   draw(); place();
 }
 function lookStep(dt) {
@@ -816,7 +819,15 @@ function build3d() {
     draw3d(); place3d();
   });
 }
+function onPl() { return C.spot === 'player' && !C.jump || !!(C.jump && (C.jump.spot === 'player' || C.jump.fromPl)); }
+function setDomCat(dom) {
+  if (G3.domCat === dom) return; G3.domCat = dom;
+  if (C.el) C.el.classList.toggle('rc-3d', !dom);
+  if (G3.W) G3.W.visible = !dom && !(C.host && (C.host.state() || {}).cat === 'none');
+  if (dom && C.q) { C.q.eyesShown = ''; C.q.pawUp = undefined; C.frameAcc = 1; }
+}
 function hideDom(on) {
+  G3.domCat = on ? false : undefined;
   if (C.el) C.el.classList.toggle('rc-3d', !!on);
   if (C.toy && C.toy.el) C.toy.el.classList.toggle('rc-3d', !!on);
 }
@@ -1040,7 +1051,7 @@ function render() {
   const s = H.state() || {};
   const key = COATS[s.cat] ? s.cat : 'ginger';
   if (key === 'none') { C.el.hidden = true; if (C.toy) { C.toy.el.remove(); C.toy = null; } if (G3.W) G3.W.visible = false; if (G3.toy) G3.toy.visible = false; return; }
-  if (G3.W) G3.W.visible = true;
+  if (G3.W) { G3.W.visible = true; G3.domCat = undefined; }
   C.el.hidden = false;
   C.coat = key; C.col = s.catCol || '';
   C.el.innerHTML = `<div class="rc-in">${catSvg(key, s.catCol, C.pre, { ph: s.catPh })}</div><div class="rc-fx"></div>`;

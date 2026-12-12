@@ -117,6 +117,7 @@ func roomHandler(w http.ResponseWriter, r *http.Request) bool {
 		w.Header().Set("Content-Type", roomExtType(filepath.Ext(name)))
 		w.Header().Set("Cache-Control", "max-age=31536000, immutable")
 		http.ServeContent(w, r, "", time.Time{}, f)
+	case roomPaintHandler(w, r): // рисунок на стене (room_paint.go)
 	default:
 		return false
 	}

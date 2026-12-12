@@ -404,7 +404,7 @@ function removeEverywhere(k) { state.shelves = state.shelves.map(a => a.filter(x
 /* ================= сцена ================= */
 // Мир 1600×900. Стена — плоскость z=0, поэтому её точки на экране совпадают с координатами (удобно таскать наклейки).
 const CAB = { x: 370, y: 640, w: 860, h: 330, d: 440 };
-const SHELVES = [{ x: 600, y: 185, w: 780 }, { x: 600, y: 382, w: 780 }];
+const SHELVES = [{ x: 600, y: 185, w: 960 }, { x: 600, y: 382, w: 960 }];   // Денис: длиннее вправо, над компьютером (было 780)
 const SHELF_D = 150;
 const HERO = { x: 362, y: 150, s: 225 };
 const WIN = { x: -110, y: 50, w: 470, h: 470 };
@@ -440,7 +440,7 @@ function build() {
   if (!root) { root = document.createElement('div'); root.id = 'room'; document.body.appendChild(root); }
   root.hidden = true;
   root.innerHTML = `<div class="rm-view"><div class="rm-stage"><div class="rm-world"></div><div class="rm-fx"><canvas class="fx-c" width="500" height="325"></canvas></div></div></div>
-    <div class="rm-bar"></div><button class="rm-bar-tab" title="Esc">▾</button><div class="rm-pan" hidden></div><div class="rm-drag" hidden></div><div class="rm-tip" hidden></div>`;
+    <div class="rm-bar"></div><button class="rm-bar-tab" title="Esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg><span>Esc</span></button><div class="rm-pan" hidden></div><div class="rm-drag" hidden></div><div class="rm-tip" hidden></div>`;
   view = root.querySelector('.rm-view'); stage = root.querySelector('.rm-stage'); world = root.querySelector('.rm-world'); fx = root.querySelector('.rm-fx');
   built = true;
   bindScene();
@@ -489,7 +489,7 @@ function renderAll() {
       ${[40, s.w - 64].map(x => `<div class="brk" style="transform:translate3d(${x}px,16px,0)">${box(24, 40, 70, { all: 'background:var(--m-side)', front: 'background:var(--m-front)', noback: true })}</div>`).join('')}
       <div class="items g3"></div></div>`).join('');
   h += `<div class="fairy" style="transform:translate3d(${SHELVES[0].x}px,${SHELVES[0].y + 14}px,${SHELF_D + 2}px)">${fairyHtml(SHELVES[0].w)}</div>`;
-  h += `<div class="g3 rm-clock" style="transform:translate3d(1560px,96px,0)">${puck(46, 12, '#f6f1e6', 'linear-gradient(90deg,#3a2a22,#6a4a3a,#3a2a22)', 'clk', 24, '<div class="clk-face"><i class="h"></i><i class="m"></i><i class="s"></i><b></b></div>')}</div>`;
+  h += `<div class="g3 rm-clock" style="transform:translate3d(1572px,66px,0)">${puck(46, 12, '#f6f1e6', 'linear-gradient(90deg,#3a2a22,#6a4a3a,#3a2a22)', 'clk', 24, '<div class="clk-face"><i class="h"></i><i class="m"></i><i class="s"></i><b></b></div>')}</div>`;
   h += `<div class="dust" style="transform:translate3d(${CAB.x + 690}px,${CAB.y - 330}px,140px)">${'<i></i>'.repeat(lowfx() ? 0 : 12)}</div>`;
   h += `<div class="rm-stk g3"></div>`;
   h += `<div class="rm-cab g3" style="transform:translate3d(${CAB.x}px,${CAB.y}px,0)">${box(CAB.w, CAB.h, CAB.d, {
@@ -637,11 +637,31 @@ function renderShelves() {
       (L.length ? '' : `<div class="sh-empty">${E(trR('Перетащи сюда альбомы из «Мои альбомы»'))}</div>`);
   });
 }
+// рамки супер-альбома (Денис: золото было слишком вычурным; рамку выбирать, в т. ч. свою)
+const FRAMES = {
+  gold: { n: 'Золото', a: '#d6b56a', b: '#a8843f', pl: '#e7d29a', tx: '#3a2a0c' },
+  black: { n: 'Чёрная', a: '#2b2b30', b: '#141417', pl: '#26262b', tx: '#e8e6ef' },
+  wood: { n: 'Дерево', a: '#8a5a36', b: '#5a3820', pl: '#b98a5e', tx: '#2a1808' },
+  white: { n: 'Белая', a: '#f4f1ea', b: '#d9d4c8', pl: '#f4f1ea', tx: '#3a3630' },
+  silver: { n: 'Серебро', a: '#d9dde3', b: '#9aa1ab', pl: '#d6dae0', tx: '#2a2e36' },
+  none: { n: 'Без рамки', a: '', b: '', pl: '#26262b', tx: '#e8e6ef' },
+  custom: { n: 'Свой цвет' }
+};
+function heroFrame() {
+  const k = FRAMES[state.heroFrame] ? state.heroFrame : 'gold';
+  if (k !== 'custom') return Object.assign({ k }, FRAMES[k]);
+  const c = /^#[0-9a-f]{6}$/i.test(state.heroCol || '') ? state.heroCol : '#7a4fd0';
+  return { k, a: tint(c, .12), b: shade(c, .7), pl: tint(c, .35), tx: '#111' };
+}
 function renderHero() {
   const r = state.hero ? rec(state.hero) : null, S = HERO.s;
   if (!r) { elHero.innerHTML = `<div class="hero-empty" data-hero="1"><b>★</b><span>${E(trR('Супер-альбом'))}</span><i>${E(trR('перетащи сюда любимый'))}</i></div>`; return; }
-  elHero.innerHTML = `<div class="hero-glow"></div>${box(S, S, 22, { all: 'background:linear-gradient(135deg,#f7d774,#b8862b 55%,#f3d27a)', html: { front: `<div class="hero-pp">${face3(r, S - 40, S - 40)}</div>` } }, 'hero-fr lv' + (r.tier || 0), 'position:absolute;left:0;top:0')}
-    <div class="hero-plate" data-hero="1" style="transform:translate3d(30px,${S + 12}px,8px)"><b>${E(r.name)}</b><span>${E(r.sub || '')}</span></div>
+  const F = heroFrame(), none = F.k === 'none';
+  const fr = none ? 'background:#1d1b22' : `background:linear-gradient(160deg,${F.a},${F.b})`;
+  elHero.innerHTML = `<div class="hero-glow"></div>
+    <div class="hero-lamp" style="transform:translate3d(${S / 2 - 62}px,-30px,0)"><i class="hl-arm"></i><i class="hl-arm r"></i><b class="hl-bar"></b><i class="hl-lit"></i></div>
+    ${box(S, S, none ? 10 : 22, { all: fr, html: { front: `<div class="hero-pp${none ? ' bare' : ''}">${face3(r, S - 40, S - 40)}</div>` } }, 'hero-fr fr-' + F.k + ' lv' + (r.tier || 0), 'position:absolute;left:0;top:0')}
+    <div class="hero-plate" data-hero="1" style="transform:translate3d(30px,${S + 12}px,8px);background:${F.pl};color:${F.tx}"><b>${E(r.name)}</b><span>${E(r.sub || '')}</span></div>
     <div class="hero-hit" data-hero="1" data-k="${E(r.k)}"></div>`;
 }
 
@@ -1162,6 +1182,9 @@ function lightStep(dt) {
   const ledon = playing ? 1 : .35, lampOn = state.lamp !== false;
   fxDraw(dark, low ? 0 : p * .35, ledon * (.12 + p * .3) + CON.a * .3, lampOn ? dark * 1.3 + p * .08 : 0, WX.flash * (state.window ? 1 : .5) * .55);
   for (const e of FXE.shl) op(e, ledon * (.5 + p * .5));
+  // картинная лампа над супер-альбомом светит в такт (только opacity — без пересчёта стилей)
+  if (!FXE.hg || !FXE.hg.isConnected) FXE.hg = elHero && elHero.querySelector('.hero-glow');
+  if (FXE.hg) op(FXE.hg, (.55 + dark * .35) * (playing ? .75 + p * .5 : .8));
   const sc = 'scale(' + (1 + p * .12).toFixed(3) + ')';
   if (playing || FXE.spOn) {
     // диффузор выталкивается вперёд на бас, колпачок — сильнее
@@ -1820,22 +1843,25 @@ function bindScene() {
   // вставка пластинки или меню (preventDefault / stopPropagation), панель не трогаем.
   window.addEventListener('keydown', e => {
     if (!visible || e.key !== 'Escape' || e.defaultPrevented || e.repeat || document.querySelector('.dk-full')) return;
-    if (pan) { openPan(''); barShow(true, 2500); return; }
-    barShow(!BARV.on, 4000);
+    if (pan) { openPan(''); barShow(true, BAR_IDLE); return; }
+    barShow(!BARV.on, BAR_IDLE);
   });
   // мышь у верхнего края сцены — панель выезжает
-  root.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.clientY - VTOP < 70) barShow(true, 2500); }, { passive: true });
+  root.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.clientY - VTOP < 70) barShow(true, BAR_IDLE); }, { passive: true });
   const bar = root.querySelector('.rm-bar');
   bar.addEventListener('pointerenter', () => { BARV.hover = true; barShow(true); });
-  bar.addEventListener('pointerleave', () => { BARV.hover = false; barShow(true, 2000); });
-  root.querySelector('.rm-bar-tab').addEventListener('click', () => barShow(true, 4000));
+  bar.addEventListener('pointerleave', () => { BARV.hover = false; barShow(true, BAR_IDLE); });
+  root.querySelector('.rm-bar-tab').addEventListener('click', () => barShow(true, BAR_IDLE));
 }
 /* ---- верхняя панель прячется, когда ей не пользуются (Денис): Escape, мышь к верхнему краю или язычок её открывают ---- */
-const BARV = { on: true, t: 0, hover: false };
+const BARV = { on: true, t: 0, hover: false }, BAR_IDLE = 20000;   // Денис: висит ~20 с без дела, потом уезжает
 function barShow(on, ms) {
   if (!root) return;
   clearTimeout(BARV.t);
-  if (BARV.on !== on) { BARV.on = on; root.classList.toggle('bar-off', !on); }
+  if (BARV.on !== on) {
+    BARV.on = on; root.classList.toggle('bar-off', !on);
+    if (on && !lowfx()) { root.classList.add('bar-in'); clearTimeout(BARV.ti); BARV.ti = setTimeout(() => root.classList.remove('bar-in'), 900); }
+  }
   if (on && ms) BARV.t = setTimeout(barAuto, ms);
 }
 function barAuto() {
@@ -1915,7 +1941,9 @@ function dropTarget(x, y) {
     const it = el.closest('.rm-it, .hero-hit');
     if (it) { const f = (it.querySelector('.cv') || it).getBoundingClientRect(); return { t: 'cover', k: it.dataset.k, cw: f.width, fx: clamp((x - f.left) / f.width, .08, .92), fy: clamp((y - f.top) / f.height, .08, .92) }; }
     const sf = stSurfAt(el, x, y); if (sf) return Object.assign({ t: 'surf' }, sf);
-    if (el.closest('.rm-view')) { const [wx, wy] = toWorld(x, y); return { t: 'wall', x: wx, y: wy }; }
+    // на стену — только там, где стена реально видна: за столом, сабвуфером, предметами наклейка повисала «в воздухе»
+    // поверх них (в WebGL их DOM прозрачный) и потом её нельзя было взять — клики забирал стол
+    if (el.closest('.rm-view') && wallFreeAt(el, x, y)) { const [wx, wy] = toWorld(x, y); return { t: 'wall', x: wx, y: wy }; }
     return null;
   }
   if (el.closest('.rm-pl') ) return { t: 'player' };
@@ -1935,6 +1963,42 @@ function dropTarget(x, y) {
   if (el.closest('.rm-pan')) return { t: 'pan' };
   return null;
 }
+const WALL_OK = '.rm-wall, .rm-stk, .rm-st, canvas.rm-gl, .rm-fx';
+function wallFreeAt(el, x, y) {
+  if (!el) return false;
+  if (!(el.matches('.rm-view, .rm-stage, .rm-world') || el.closest(WALL_OK))) return false;
+  if (R3D.state === 'on' && window.Room3D && Room3D.ready) { try { if (Room3D.hitAt && Room3D.hitAt(x, y)) return false; if (Room3D.wallVisible && !Room3D.wallVisible(x, y)) return false; } catch (e) {} }
+  return true;
+}
+// наклейки, оказавшиеся за предметами (старые версии позволяли), переносим на свободную стену — иначе их не достать
+function rescueStickers() {
+  if (!visible || !elStk) return;
+  const vr = view.getBoundingClientRect(), tx = fitX + camX * 230 * fitK;
+  // стена в плоскости z=0: перспектива её не масштабирует, мир → экран линейно
+  const scr = (x, y) => [vr.left + tx + x * fitK, vr.top + fitY + y * fitK];
+  const gl = () => R3D.state === 'on' && window.Room3D && Room3D.ready && Room3D.wallVisible;
+  const freeAt = (cx, cy, own) => {
+    const top = document.elementFromPoint(cx, cy); if (!top) return false;
+    if (gl() && (!Room3D.wallVisible(cx, cy) || (Room3D.hitAt && Room3D.hitAt(cx, cy)))) return false;
+    return (own && own.contains(top)) || wallFreeAt(top, cx, cy);
+  };
+  const areaFree = (x, y, w, h, own) => [[0, 0], [-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4]].every(([a, b]) => { const [cx, cy] = scr(x + a * w, y + b * h); return freeAt(cx, cy, own); });
+  let moved = 0;
+  for (const s of state.stickers) {
+    const d = elStk.querySelector(`.rm-st[data-u="${s.u}"]`); if (!d) continue;
+    if (areaFree(s.x, s.y, s.w * .6, s.h * .6, d)) continue;
+    let spot = null;
+    for (let y = 40; y < 600 && !spot; y += 30) for (let x = 560; x < 1700 && !spot; x += 40) {
+      if (state.stickers.some(o => o !== s && Math.abs(o.x - x) < (o.w + s.w) / 2 && Math.abs(o.y - y) < (o.h + s.h) / 2)) continue;
+      if (areaFree(x, y, s.w, s.h, null)) spot = [x, y];
+    }
+    if (!spot) continue;
+    s.x = spot[0]; s.y = spot[1]; moved++;
+    d.style.left = s.x + 'px'; d.style.top = s.y + 'px';
+  }
+  if (moved) { save(); renderStickers(); toastR(trR('Наклейки, спрятанные за предметами, перенёс на свободную стену')); }
+}
+window.addEventListener('room3d-ready', () => setTimeout(rescueStickers, 600));
 function markDrop(t) {
   root.querySelectorAll('.drop').forEach(x => x.classList.remove('drop'));
   if (window.Room3D && Room3D.dropHover) Room3D.dropHover(t && t.d3 ? t.d3.id : null);
@@ -2053,13 +2117,32 @@ function onWheel(e) {
 
 /* ================= верхняя панель и боковые панели ================= */
 let pan = '';
+// значки панели: свои линейные SVG вместо эмодзи (одинаково выглядят на любом ПК)
+const BAR_IC = {
+  lib: '<rect x="3" y="4" width="12" height="16" rx="2"/><circle cx="15" cy="12" r="6"/><circle cx="15" cy="12" r="1.6"/>',
+  player: '<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><circle cx="10" cy="12.5" r="4.2"/><circle cx="10" cy="12.5" r=".9"/><path d="M18 8.5v5.5l-2.6 2.2"/>',
+  style: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.7-1 1.2-1.9-.6-1.1.2-2.4 1.4-2.4H17a4 4 0 0 0 4-4C21 7.3 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10" cy="7" r="1.1"/><circle cx="14.7" cy="7.2" r="1.1"/>',
+  stick: '<path d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 6L12 16.6l-5.3 3 1.1-6-4.4-4.1 6-.8z"/>',
+  fs: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  fsx: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+  '🖥': '<rect x="3" y="4" width="18" height="12" rx="1.8"/><path d="M8.5 20h7M12 16v4"/>',
+  '🧸': '<circle cx="12" cy="6.2" r="3"/><path d="M7.5 21v-4.6a4.5 4.5 0 0 1 9 0V21M8.6 12.6 5.8 10.4M15.4 12.6l2.8-2.2"/>'
+};
+const barSvg = k => `<svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${BAR_IC[k]}</svg>`;
 function renderBar() {
   const bar = root.querySelector('.rm-bar');
-  bar.innerHTML = [['lib', '💿', 'Мои альбомы'], ['player', '📻', 'Проигрыватель'], ['style', '🎨', 'Стиль'], ['stick', '⭐', 'Наклейки']]
-    .map(([k, ic, t]) => `<button data-p="${k}" class="${pan === k ? 'on' : ''}"><span>${ic}</span>${E(t)}</button>`).join('')
-    + `<button data-fs="1" class="rm-fs" title="${E(trR(isFs() ? 'Выйти из полноэкранного режима (Esc)' : 'Во весь экран'))}"><span>${isFs() ? '🗗' : '⛶'}</span></button>`;
+  bar.innerHTML = [['lib', 'Мои альбомы'], ['player', 'Проигрыватель'], ['style', 'Стиль'], ['stick', 'Наклейки']]
+    .map(([k, t]) => `<button data-p="${k}" class="${pan === k ? 'on' : ''}">${barSvg(k)}<b>${E(t)}</b></button>`).join('')
+    + `<i class="rm-bar-sep"></i><button data-fs="1" class="rm-fs" title="${E(trR(isFs() ? 'Выйти из полноэкранного режима (Esc)' : 'Во весь экран'))}">${barSvg(isFs() ? 'fsx' : 'fs')}</button>`;
   bar.onclick = e => { if (e.target.closest('[data-fs]')) { toggleFs(); return; } const b = e.target.closest('[data-p]'); if (b) openPan(pan === b.dataset.p ? '' : b.dataset.p); };
   emit('room-bar', { bar, pan, openPan });
+  // кнопки модулей (стол, предметы) приводим к тому же виду: значок SVG + подпись; полный экран — в конец за разделителем
+  for (const b of bar.querySelectorAll('button:not([data-p]):not(.rm-fs)')) {
+    const sp = b.querySelector(':scope > span'), ic = sp && sp.textContent.trim();
+    if (sp && BAR_IC[ic]) { sp.outerHTML = barSvg(ic); }
+    for (const n of [...b.childNodes]) if (n.nodeType === 3 && n.textContent.trim()) { const t = document.createElement('b'); t.textContent = n.textContent; n.replaceWith(t); }
+  }
+  bar.append(bar.querySelector('.rm-bar-sep'), bar.querySelector('.rm-fs'));
 }
 // полноэкранный режим уголка: сам #room на весь экран (Esc — выход)
 const isFs = () => !!root && document.fullscreenElement === root;
@@ -2116,6 +2199,10 @@ function refreshPan() {
     p.innerHTML = head('Стиль') + `<h4>${E('Стена')}</h4>${opt('wall', WALLS, 'walls')}
       <h4>${E('Полки')}</h4>${opt('mat', MATS, 'mats')}
       <h4>${E('Как стоят альбомы')}</h4>${opt('arr', ARRS)}
+      <h4>${E(trR('Рамка супер-альбома'))}</h4><div class="pk-list frames">${Object.entries(FRAMES).map(([k, f]) => { const F = k === 'custom' ? heroFrame.call(null) : f, cur = (FRAMES[state.heroFrame] ? state.heroFrame : 'gold') === k;
+        const sw = k === 'custom' ? `background:conic-gradient(#f55,#fd5,#5f8,#5cf,#a5f,#f55)` : k === 'none' ? 'background:#1d1b22;outline:1px dashed rgba(255,255,255,.4)' : `background:linear-gradient(160deg,${f.a},${f.b})`;
+        return `<button data-frame="${k}" class="${cur ? 'on' : ''}"><i class="fsw" style="${sw}"></i>${E(trR(f.n))}</button>`; }).join('')}</div>
+      ${state.heroFrame === 'custom' ? `<label class="hero-colw">${E(trR('Цвет рамки'))} <input type="color" class="hero-col" value="${/^#[0-9a-f]{6}$/i.test(state.heroCol || '') ? state.heroCol : '#7a4fd0'}"></label>` : ''}
       <h4>${E('Свет')}</h4>${opt('light', LIGHTS)}
       ${extCat() && RoomCat.panel ? RoomCat.panel(state) : `<h4>${E('Кот')}</h4>${opt('cat', CATS)}`}
       <h4>${E('Лампа')}</h4><div class="pk-list"><button data-lamp="1" class="${state.lamp !== false ? 'on' : ''}">${E('💡 Лампа на тумбе')}</button><button data-lamp="0" class="${state.lamp === false ? 'on' : ''}">${E('Без лампы')}</button></div>
@@ -2127,6 +2214,7 @@ function refreshPan() {
       <p class="pan-tip">${E(trR('Металл трясёт полки, джаз приглушает свет и пускает дымок, электроника зажигает неоновые лучи.'))}</p>
       <button class="pan-wide warn" data-clear="1">${E('Снять все альбомы с полок')}</button>`;
     if (extCat() && RoomCat.bindPanel) RoomCat.bindPanel(p, () => save());
+    const hc = p.querySelector('.hero-col'); if (hc) hc.oninput = () => { state.heroCol = hc.value; renderHero(); clearTimeout(hc._t); hc._t = setTimeout(save, 400); };
     p.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.classList.contains('pan-x')) return openPan('');
@@ -2137,6 +2225,7 @@ function refreshPan() {
       if (b.dataset.win) { state.window = b.dataset.win === '1'; save(); renderAll(); refreshPan(); return; }
       if (b.dataset.gfx) { r3dSet(b.dataset.gfx === '3d'); setTimeout(refreshPan, 600); return; }
       if (b.dataset.q) { localStorage.setItem('room3dQ', b.dataset.q); if (window.Room3D && Room3D.ready) Room3D.setQuality(b.dataset.q); refreshPan(); return; }
+      if (b.dataset.frame) { state.heroFrame = b.dataset.frame; save(); renderHero(); refreshPan(); sfx('click'); return; }
       if (b.dataset.night) { state.night = b.dataset.night === '1'; save(); nightAudio(); refreshPan(); return; }
       if (b.dataset.lamp) { state.lamp = b.dataset.lamp === '1'; save(); renderAll(); refreshPan(); return; }
       if (!b.dataset.set) return;
@@ -2718,7 +2807,7 @@ function r3dCore() {
     state: () => state, visible: () => visible, lowfx,
     cam: () => ({ fitK, fitX, fitY, camX, par, W: VW, H: VH }),
     wallTex, woodTex: woodGrain, winCanvas: () => (state.window ? elWin : null), wxDrawn: () => WX.drawn,
-    shakeOf, night: nightOn,
+    shakeOf, night: nightOn, heroFrame,
     light: () => { const fx = { day: 0, evening: .38, night: .66 }[state.light]; return { dark: Math.min(.92, (fx === undefined ? MO.dark : fx) + extraDark()), pulse: lowfx() ? (isPlaying() ? .4 : 0) : pulse, led: MO.led, lampOn: state.lamp !== false }; },
     shelfDrop: i => !!(elShelves[i] && elShelves[i].classList.contains('drop')),
     shelfLayout, rec, covUrl, fmtOf, hueOf, keyHash, elShelves: () => elShelves, elHero: () => elHero,
@@ -2966,7 +3055,7 @@ async function show(on) {
   }
   if (!built) { build(); wxSetup(); texInit(); loadMods(); }
   r3dInit();
-  root.hidden = false; fit(); barShow(true, 3500);
+  root.hidden = false; fit(); barShow(true, BAR_IDLE); setTimeout(rescueStickers, 1800);
   if (!loaded) {
     stage.style.visibility = 'hidden';
     await loadState();
@@ -2982,7 +3071,7 @@ async function show(on) {
   if (!raf) raf = requestAnimationFrame(frame);
 }
 // дополнительные модули (предметы, стол, кот): грузятся по желанию, нет файла — тихо пропускаем
-const MODS = ['items', 'desk', 'cat', 'street'];
+const MODS = ['items', 'desk', 'cat', 'street', 'paint'];
 function loadMods() {
   for (const m of MODS) {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = base() + '/room-' + m + '.css'; l.onerror = () => l.remove();

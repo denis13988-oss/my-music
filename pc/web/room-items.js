@@ -502,25 +502,56 @@ const ITEMS = {
         <path d="M${-w} 0 Q${-w - 2} ${-h * .6} 0 ${-h}" stroke="#e8d36a" stroke-width="2.5" fill="none"/></g>`;
       return k ? leaf(24, 90, -16, 8) + leaf(58, 84, 18, 8) : leaf(40, 128, 0, 10) + leaf(26, 104, -12, 9) + leaf(56, 110, 10, 9) + leaf(14, 80, -24, 7) + leaf(68, 86, 24, 7); } },
 
-  terra: { cat: 'plant', name: 'Террариум', w: 108, h: 108, kind: 'obj', brk: 'glass', mass: 1.1, anim: 'bug', bug: { x0: 30, x1: 76, y: 70 }, cols: ['#cfefff', '#ffffff', '#5e9e4c', '#7a5233'],
-    // стеклянный купол: дренаж из гальки, земля, мох, камни, папоротник, суккулент, грибок и жучок, который ползает по мху
-    svg() { const g = G(), mo = G();
-      return `<defs><radialGradient id="${g}" cx=".3" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#cfefff" stop-opacity=".1"/><stop offset="1" stop-color="#9fd3ff" stop-opacity=".35"/></radialGradient>
-        <radialGradient id="${mo}" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#8fcf5a"/><stop offset="1" stop-color="#3f7d34"/></radialGradient></defs>
-        <path d="M12 76 Q10 100 54 104 Q98 100 96 76 Z" fill="#8a8f96"/>
-        ${[[22, 94], [30, 99], [40, 101], [52, 102], [64, 101], [76, 98], [86, 92], [18, 86], [90, 84], [46, 97], [70, 95], [34, 93], [58, 96]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${2.2 + (i % 3) * .8}" fill="${['#b9bec4', '#d6d9dd', '#9aa0a8'][i % 3]}" stroke="#5c6168" stroke-width=".6"/>`).join('')}
-        <path d="M12 80 Q30 76 54 78 Q78 76 96 80 L95 88 Q54 92 13 88 Z" fill="#5b3a22"/>
-        <path d="M13 78 Q18 66 28 70 Q34 62 44 68 Q52 62 60 68 Q70 62 78 70 Q88 66 95 78 Q54 84 13 78 Z" fill="url(#${mo})" stroke="#2e5c26" stroke-width="1.2"/>
-        ${[[22, 72], [34, 68], [48, 70], [62, 68], [74, 71], [86, 74], [28, 76], [56, 75], [80, 77]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="#b6e388"/>`).join('')}
-        <path d="M66 76 Q66 64 76 62 Q88 64 86 76 Z" fill="#8c9199" ${S2}/><path d="M70 66 Q76 63 82 66" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none"/>
-        <path d="M20 78 Q22 70 30 70 Q36 72 34 78 Z" fill="#a3a8af" ${S2}/>
-        <g stroke="#3d7a3a" stroke-width="1.6" fill="none" stroke-linecap="round">${[[-38, 34], [-14, 40], [10, 38], [32, 30]].map(([a, l]) => { const r = a * Math.PI / 180, x2 = 46 + Math.sin(r) * l, y2 = 70 - Math.cos(r) * l; let h = `<path d="M46 70 Q${(46 + x2) / 2 + a / 8} ${(70 + y2) / 2} ${x2.toFixed(1)} ${y2.toFixed(1)}"/>`; for (let k = 1; k < 7; k++) { const t = k / 7, px = 46 + (x2 - 46) * t, py = 70 + (y2 - 70) * t; h += `<path d="M${px.toFixed(1)} ${py.toFixed(1)} l-5 -2 M${px.toFixed(1)} ${py.toFixed(1)} l5 -2" stroke="#5fae4e" stroke-width="1.8"/>`; } return h; }).join('')}</g>
-        <g transform="translate(62 70)">${[0, 60, 120, 180, 240, 300].map(a => `<ellipse cx="0" cy="-4" rx="2.6" ry="5" transform="rotate(${a})" fill="#9fd0b0" stroke="#4d8a66" stroke-width=".8"/>`).join('')}<circle r="2" fill="#cfe9d8"/></g>
-        <path d="M30 72 V66" stroke="#efe6d2" stroke-width="1.6"/><path d="M26 66 Q30 60 34 66 Z" fill="#e0483e" stroke="#7a1f1a" stroke-width=".8"/><circle cx="29" cy="64" r=".8" fill="#fff"/><circle cx="31.5" cy="65" r=".6" fill="#fff"/>
-        <g class="ri-beetle" transform="translate(30 70)"><g class="ri-bug"><ellipse cx="0" cy="0" rx="3.6" ry="2.4" fill="#1c3a2a" stroke="#0b1510" stroke-width=".7"/><path d="M0 -2.4 V2.4" stroke="#3ccf8e" stroke-width=".6"/><circle cx="3.6" cy="0" r="1.3" fill="#0b1510"/><path d="M-2 2 l-1.5 2 M0 2.4 v2 M2 2 l1.5 2 M-2 -2 l-1.5 -2 M0 -2.4 v-2 M2 -2 l1.5 -2" stroke="#0b1510" stroke-width=".6"/></g></g><!--/bug-->
-        <circle cx="54" cy="58" r="48" fill="url(#${g})" ${S3}/>
-        <path d="M24 30 Q34 16 50 14" fill="none" stroke="#fff" stroke-width="5" stroke-opacity=".7" stroke-linecap="round"/>
-        <ellipse cx="54" cy="12" rx="18" ry="5" fill="#cfefff" fill-opacity=".4" ${S2}/>`; } },
+  terra: { cat: 'plant', name: 'Террариум', w: 108, h: 108, kind: 'obj', brk: 'glass', mass: 1.1, layers: 0, det: { k: .45 }, anim: 'bug', bug: { x0: 30, x1: 76, y: 70 }, cols: ['#cfefff', '#ffffff', '#5e9e4c', '#7a5233'],
+    // стеклянный шар-флорариум: галька, уголь, песок, земля, мох с кочками, камни с мхом, коряга, папоротник,
+    // трава, суккулент, цветочки, грибок и жучок, который ползает по мху. Стекло тонкое и светлое (без тёмной толщины)
+    svg() { const cl = G(), mo = G(), so = G(), st = G(), st2 = G(), gl = G(), su = G(), fe = G(), dw = G();
+      const R = n => { let s = 0; return () => (s = (s * 9301 + 49297 + n) % 233280) / 233280; }, r = R(7);
+      const peb = [];
+      for (let i = 0; i < 26; i++) { const x = 14 + r() * 80, y = 92 + r() * 13, rr = 2 + r() * 2.6; peb.push(`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${rr.toFixed(1)}" ry="${(rr * .8).toFixed(1)}" fill="${['#c9c2b6', '#e6e1d8', '#9c9488', '#b5ada0', '#d8cfc0'][i % 5]}" stroke="#6d665c" stroke-width=".5"/><ellipse cx="${(x - rr * .3).toFixed(1)}" cy="${(y - rr * .35).toFixed(1)}" rx="${(rr * .35).toFixed(1)}" ry="${(rr * .2).toFixed(1)}" fill="#fff" fill-opacity=".7"/>`); }
+      const grass = [];
+      for (let i = 0; i < 34; i++) { const x = 16 + r() * 76; if (x > 62 && x < 82) continue; const base = 73 - 3 * Math.sin((x - 14) / 80 * Math.PI) + 1, hgt = 4 + r() * 6, lean = (r() - .5) * 10; grass.push(`<path d="M${x.toFixed(1)} ${base.toFixed(1)} Q${(x + lean * .4).toFixed(1)} ${(base - hgt * .6).toFixed(1)} ${(x + lean).toFixed(1)} ${(base - hgt).toFixed(1)}" stroke="${['#4f9e3a', '#6dbb46', '#88cf55', '#3c8a35'][i % 4]}" stroke-width="${(1 + r() * .7).toFixed(1)}" fill="none" stroke-linecap="round"/>`); }
+      const fern = [[-40, 34], [-16, 44], [6, 42], [26, 34], [-28, 28], [16, 30]].map(([a, l]) => { const rad = a * Math.PI / 180, x0 = 44, y0 = 72, x2 = x0 + Math.sin(rad) * l, y2 = y0 - Math.cos(rad) * l; let h = `<path d="M${x0} ${y0} Q${((x0 + x2) / 2 + a / 7).toFixed(1)} ${((y0 + y2) / 2).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#2f6e2c" stroke-width="1.6" fill="none" stroke-linecap="round"/>`; for (let k = 1; k < 8; k++) { const t = k / 8, px = x0 + (x2 - x0) * t + (a / 7) * Math.sin(t * Math.PI) * .5, py = y0 + (y2 - y0) * t, ll = 7.5 * (1 - t * .65); const fc = k % 2 ? '#6cbf4c' : '#4f9e3c'; for (const sd of [-1, 1]) { const ang = a + sd * 62, rr = ang * Math.PI / 180, ex = px + Math.sin(rr) * ll * .55, ey = py - Math.cos(rr) * ll * .55; h += `<ellipse cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" rx="${(ll * .24).toFixed(1)}" ry="${(ll * .58).toFixed(1)}" transform="rotate(${ang.toFixed(0)} ${ex.toFixed(1)} ${ey.toFixed(1)})" fill="${fc}" stroke="#2f6e2c" stroke-width=".3"/>`; }; } return h; }).join('');
+      const tuft = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${[-6, -3, 0, 3, 6].map((d, i) => `<circle cx="${d}" cy="${-Math.abs(d) * .3 - (i % 2)}" r="3.2" fill="${['#5aa83c', '#73c24a', '#4b9634', '#80cc54', '#5aa83c'][i]}"/>`).join('')}<circle cx="-2" cy="-3" r="1" fill="#c6ec8f"/><circle cx="3" cy="-2.6" r=".8" fill="#c6ec8f"/></g>`;
+      const flower = (x, y, c) => `<path d="M${x} ${y + 9} Q${x - 1} ${y + 4} ${x} ${y}" stroke="#3f8a35" stroke-width=".9" fill="none"/><g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-1.8" rx="1.3" ry="2" transform="rotate(${a})" fill="${c}"/>`).join('')}<circle r="1" fill="#ffd34a"/></g>`;
+      return `<defs><clipPath id="${cl}"><circle cx="54" cy="60" r="43.5"/></clipPath>
+        <radialGradient id="${mo}" cx=".5" cy=".2" r=".9"><stop offset="0" stop-color="#9ad65e"/><stop offset=".6" stop-color="#5a9e3c"/><stop offset="1" stop-color="#356b2a"/></radialGradient>
+        ${grad(so, '#6b4428', '#3e2614', 1)}
+        <radialGradient id="${st}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#d3d6da"/><stop offset=".7" stop-color="#8e949b"/><stop offset="1" stop-color="#5f656c"/></radialGradient>
+        <radialGradient id="${st2}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#e2cfa9"/><stop offset=".7" stop-color="#b0916a"/><stop offset="1" stop-color="#7d6243"/></radialGradient>
+        <radialGradient id="${su}" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#e5f5d9"/><stop offset=".6" stop-color="#9fd0a8"/><stop offset="1" stop-color="#5c9a78"/></radialGradient>
+        ${grad(fe, '#7cc855', '#3e8a33', 1)}${grad(dw, '#a07850', '#5e4128', 1)}
+        <radialGradient id="${gl}" cx=".32" cy=".28" r=".85"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset=".55" stop-color="#dff3ff" stop-opacity=".05"/><stop offset=".9" stop-color="#bfe6ff" stop-opacity=".16"/><stop offset="1" stop-color="#a6dbff" stop-opacity=".38"/></radialGradient></defs>
+        <ellipse cx="54" cy="105" rx="34" ry="3" fill="#000" fill-opacity=".18"/>
+        <path d="M37 19 Q54 24 71 19" stroke="#cfeaff" stroke-opacity=".55" stroke-width="1.4" fill="none"/>
+        <g clip-path="url(#${cl})">
+          <rect x="8" y="84" width="92" height="26" fill="#a39b8f"/>${peb.join('')}
+          <path d="M8 86 Q30 83 54 85 Q78 83 100 86 V89 Q54 91 8 89 Z" fill="#2a2522"/>
+          ${[18, 26, 35, 47, 58, 69, 80, 90].map((x, i) => `<circle cx="${x}" cy="${87 + (i % 2)}" r="1" fill="#55504a"/>`).join('')}
+          <path d="M8 80 Q30 77 54 79 Q78 76 100 80 L100 86 Q78 83 54 85 Q30 83 8 86 Z" fill="#e3cf9e"/>
+          <path d="M8 74 Q30 70 54 72 Q78 69 100 74 L100 81 Q78 77 54 79 Q30 77 8 81 Z" fill="url(#${so})"/>
+          ${[[16, 77], [24, 79], [33, 76], [44, 78], [60, 77], [71, 75], [84, 78], [92, 76], [52, 76]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".8" fill="#2a180b"/>`).join('')}
+          <path d="M8 74 Q14 66 22 70 Q28 63 37 68 Q45 62 53 68 Q61 63 69 68 Q78 63 86 69 Q94 66 100 73 L100 76 Q78 71 54 74 Q30 72 8 76 Z" fill="url(#${mo})"/>
+          ${[[20, 69], [30, 66], [43, 66], [56, 66], [68, 66], [82, 67], [92, 70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1" fill="#c3ec8a" fill-opacity=".8"/>`).join('')}
+        </g>
+        <path d="M60 72 Q62 66 70 64 L86 60 Q90 60 88 63 L74 68 Q70 71 70 74 Z" fill="url(#${dw})" stroke="#3e2a18" stroke-width=".8"/><path d="M66 68 Q74 64 84 61" stroke="#c9a87a" stroke-width=".7" fill="none"/><circle cx="86.5" cy="61.3" r="1.3" fill="#7d5a38" stroke="#3e2a18" stroke-width=".5"/>
+        <path d="M64 75 Q63 63 75 61 Q88 61 89 74 Z" fill="url(#${st})" stroke="#4d5258" stroke-width="1"/><path d="M68 66 Q73 62 80 63" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" fill="none" stroke-linecap="round"/>${tuft(80, 64, .55)}
+        <path d="M17 76 Q17 68 25 67 Q33 68 33 76 Z" fill="url(#${st2})" stroke="#5c4630" stroke-width=".9"/><path d="M20 70 Q24 68 28 69" stroke="#fff" stroke-opacity=".6" stroke-width="1.2" fill="none"/>
+        <ellipse cx="38" cy="76" rx="4" ry="2.6" fill="url(#${st})" stroke="#4d5258" stroke-width=".7"/>
+        ${fern}
+        ${grass.join('')}
+        ${tuft(28, 70, .8)}${tuft(57, 71, .7)}${tuft(92, 73, .6)}
+        <g transform="translate(57 72)">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<ellipse cx="0" cy="-4.2" rx="2.4" ry="4.8" transform="rotate(${a})" fill="url(#${su})" stroke="#4d8a66" stroke-width=".6"/>`).join('')}${[22, 112, 202, 292].map(a => `<ellipse cx="0" cy="-2.6" rx="1.6" ry="3" transform="rotate(${a})" fill="#c9ead0" stroke="#5c9a78" stroke-width=".5"/>`).join('')}<circle r="1.4" fill="#f0fbe9"/>${[0, 90, 180, 270].map(a => `<circle cx="0" cy="-8.4" r=".7" fill="#e86a8a" transform="rotate(${a + 20})"/>`).join('')}</g>
+        ${flower(20, 61, '#ff8fb8')}${flower(36, 60, '#ffffff')}${flower(90, 63, '#c8a2ff')}${flower(48, 62, '#ffd1e6')}
+        <path d="M31 71 V64.5" stroke="#efe6d2" stroke-width="1.8"/><path d="M26.5 65 Q31 58 35.5 65 Z" fill="#e0483e" stroke="#7a1f1a" stroke-width=".7"/><circle cx="29.5" cy="62.8" r=".8" fill="#fff"/><circle cx="32.3" cy="63.6" r=".6" fill="#fff"/><path d="M34 71 V67.5" stroke="#efe6d2" stroke-width="1.2"/><path d="M31.8 68 Q34 64.5 36.2 68 Z" fill="#c97a3a" stroke="#6a3a17" stroke-width=".5"/>
+        <g class="ri-beetle" transform="translate(30 70)"><g class="ri-bug"><ellipse cx="0" cy="0" rx="3.8" ry="2.6" fill="#1d5a3c" stroke="#0b1510" stroke-width=".6"/><path d="M-3 -1 Q0 -2.6 3 -1" stroke="#7df0b8" stroke-opacity=".8" stroke-width=".7" fill="none"/><path d="M0 -2.5 V2.5" stroke="#0b1510" stroke-width=".5"/><circle cx="3.8" cy="0" r="1.4" fill="#0b1510"/><path d="M4.8 -.8 l1.6 -1.2 M4.8 .8 l1.6 1.2" stroke="#0b1510" stroke-width=".4"/><path d="M-2 2 l-1.5 2 M0 2.5 v2 M2 2 l1.5 2 M-2 -2 l-1.5 -2 M0 -2.5 v-2 M2 -2 l1.5 -2" stroke="#0b1510" stroke-width=".6"/></g></g><!--/bug-->
+        <circle cx="54" cy="60" r="45" fill="url(#${gl})"/>
+        <path d="M37.5 18.5 A45 45 0 1 0 70.5 18.5" fill="none" stroke="#e8f6ff" stroke-opacity=".85" stroke-width="2"/>
+        <path d="M37.5 18.5 A45 45 0 1 0 70.5 18.5" fill="none" stroke="#2c3e4c" stroke-opacity=".55" stroke-width=".8"/>
+        <ellipse cx="54" cy="18" rx="17" ry="4" fill="none" stroke="#eaf7ff" stroke-width="2.6" stroke-opacity=".9"/><ellipse cx="54" cy="18" rx="17" ry="4" fill="none" stroke="#2c3e4c" stroke-opacity=".5" stroke-width=".7"/>
+        <path d="M20 40 Q26 26 40 22" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".75" stroke-linecap="round"/><path d="M16 54 Q16 50 17 47" fill="none" stroke="#fff" stroke-width="2.5" stroke-opacity=".6" stroke-linecap="round"/>
+        <path d="M88 80 Q93 70 94 60" fill="none" stroke="#fff" stroke-width="2" stroke-opacity=".5" stroke-linecap="round"/>
+        <ellipse cx="54" cy="103" rx="22" ry="1.6" fill="#fff" fill-opacity=".35"/>`; } },
 
   vase: { cat: 'plant', name: 'Ваза с тюльпанами', w: 84, h: 150, kind: 'obj', brk: 'glass', mass: .9, anim: 'sway', cols: ['#bde0fe', '#ffffff', '#ff4d6d', '#4f9a62'],
     svg() { const g = G(), tul = (x, y, c, r) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 0 Q-12 -4 -11 -18 L-5 -12 L0 -22 L5 -12 L11 -18 Q12 -4 0 0 Z" fill="${c}" ${S2}/><path d="M-4 -6 Q-2 -14 0 -18" stroke="#fff" stroke-opacity=".7" stroke-width="2.4"/><path d="M-7 -4 Q-8 -10 -9 -15 M7 -4 Q8 -10 9 -15 M0 -2 V-17" stroke="#000" stroke-opacity=".18" stroke-width=".8" fill="none"/><path d="M0 0 Q-6 -8 -5 -16" stroke="#000" stroke-opacity=".15" stroke-width="2" fill="none"/></g>`;
@@ -615,29 +646,41 @@ const ITEMS = {
             <path d="M23 33 Q27 37 31 33" stroke="${OL}" stroke-width="1.6" fill="none"/></g>
         </g>`; } },
 
-  globe: { cat: 'fun', name: 'Снежный шар-сувенир', w: 88, h: 104, kind: 'obj', brk: 'glass', mass: .9, poke: 'shake', anim: 'snow', cols: ['#cfefff', '#ffffff', '#6b5b4a'],
+  globe: { cat: 'fun', name: 'Снежный шар-сувенир', w: 88, h: 104, kind: 'obj', brk: 'glass', mass: .9, poke: 'shake', cols: ['#cfefff', '#ffffff', '#6b5b4a'],
+    snow: { kind: 'snow', cx: 44, cy: 40, r: 33, n: 90 }, // снег живой: ui.js (waterStep) рисует и трясёт его отдельным слоем
     // ретро-сувенир из пустошей: весёлый человечек в синем комбинезоне с жёлтыми полосами показывает «класс»
-    svg() { const g = G(), mt = G();
-      let flakes = ''; for (let i = 0; i < 16; i++) flakes += `<circle class="ri-flake" style="--x:${(Math.random() * 40 - 20).toFixed(0)}px;--d:${(Math.random() * 3).toFixed(2)}s;--t:${(2.4 + Math.random() * 2).toFixed(2)}s" cx="${(22 + Math.random() * 44).toFixed(1)}" cy="${(14 + Math.random() * 30).toFixed(1)}" r="${(1 + Math.random() * 1.4).toFixed(1)}" fill="#fff"/>`;
-      return `<defs><radialGradient id="${g}" cx=".3" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".55" stop-color="#bfe6ff" stop-opacity=".12"/><stop offset="1" stop-color="#7fb8ff" stop-opacity=".4"/></radialGradient>${grad(mt, '#8c7a63', '#4e4234', true)}</defs>
-        <path d="M10 102 L18 72 H70 L78 102 Z" fill="url(#${mt})" ${S3}/>
-        <path d="M24 84 H64 V94 H24 Z" fill="#e8c547" ${S2}/><path d="M28 89 H60" stroke="#2f5fb3" stroke-width="2.5"/>
-        ${[[16, 98], [72, 98], [22, 76], [66, 76]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#c9b79c" stroke="${OL}" stroke-width=".6"/>`).join('')}
-        <path d="M14 96 l6 -2 M66 80 l4 3 M40 100 l5 -1" stroke="#a0522d" stroke-width="2" opacity=".7"/>
-        <circle cx="44" cy="40" r="36" fill="#cfefff" fill-opacity=".22"/>
-        <path d="M14 58 Q44 50 74 58 Q72 70 44 74 Q16 70 14 58 Z" fill="#f2efe6"/>
-        <path d="M18 58 L18 40 L24 36 L26 46 L30 44 L30 58 Z" fill="#7d7468" ${S2}/><path d="M66 58 L66 46 L72 50 L72 58 Z" fill="#7d7468" ${S2}/>
-        <path d="M37 66 L36 56 H41 L42 66 Z M46 66 L47 56 H52 L51 66 Z" fill="#2f5fb3" ${S2}/><path d="M35 66 H43 M45 66 H53" stroke="#3a2a1e" stroke-width="3"/>
-        <path d="M35 40 H53 L54 57 H34 Z" fill="#2f5fb3" ${S2}/><path d="M44 40 V57" stroke="#e8c547" stroke-width="3"/><path d="M36 41 L44 46 L52 41" fill="none" stroke="#e8c547" stroke-width="2.2"/>
-        <path d="M35 42 L30 52 L34 54 L38 46" fill="#2f5fb3" ${S2}/>
-        <path d="M53 42 L60 34 L57 31 L51 38" fill="#2f5fb3" ${S2}/><circle cx="59" cy="31" r="3.2" fill="#f1c9a5" ${S2}/><path d="M59 28 V22" stroke="${OL}" stroke-width="2.4" stroke-linecap="round"/><path d="M59 28 V22" stroke="#f1c9a5" stroke-width="1.2" stroke-linecap="round"/>
-        <circle cx="44" cy="31" r="9" fill="#f1c9a5" ${S2}/>
-        <path d="M35 29 Q36 20 45 21 Q52 21 53 27 Q48 24 44 26 Q40 23 35 29 Z" fill="#7a4a2a" ${S2}/>
-        <circle cx="41" cy="31" r="1.3" fill="${OL}"/><path d="M45.5 30.5 Q47 29.5 48.5 30.5" stroke="${OL}" stroke-width="1.2" fill="none"/>
-        <path d="M39 35 Q44 39 49 35" stroke="${OL}" stroke-width="1.4" fill="#fff"/><circle cx="38" cy="33.5" r="1.2" fill="#e8907a" opacity=".7"/><circle cx="50" cy="33.5" r="1.2" fill="#e8907a" opacity=".7"/>
-        <g class="ri-snow">${flakes}</g>
+    svg() { const g = G(), mt = G(), wd = G(), br = G(), sk = G(), su = G(), gr = G();
+      return `<defs><radialGradient id="${g}" cx=".3" cy=".28" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#e8f6ff" stop-opacity=".08"/><stop offset=".8" stop-color="#bfe6ff" stop-opacity=".12"/><stop offset="1" stop-color="#6fa8e8" stop-opacity=".55"/></radialGradient>
+        <linearGradient id="${wd}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a3e"/><stop offset=".45" stop-color="#7a4f2a"/><stop offset="1" stop-color="#4a2e16"/></linearGradient>
+        <linearGradient id="${br}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2b8"/><stop offset=".4" stop-color="#e2b84a"/><stop offset="1" stop-color="#8a6420"/></linearGradient>
+        <radialGradient id="${sk}" cx=".5" cy=".2" r=".9"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".5" stop-color="#e89a6a"/><stop offset="1" stop-color="#7a5a8a"/></radialGradient>
+        <radialGradient id="${su}" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffe2c8"/><stop offset="1" stop-color="#d9a27c"/></radialGradient>
+        ${grad(mt, '#4a7ad0', '#1f4a92', true)}<linearGradient id="${gr}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd8e2"/></linearGradient></defs>
+        <path d="M8 102 L16 74 H72 L80 102 Z" fill="url(#${wd})" ${S3}/>
+        <path d="M13 92 Q44 88 75 92 M15 84 Q44 80 73 84" stroke="#3a2210" stroke-width="1" fill="none" opacity=".5"/><path d="M20 98 q10 -3 18 0 M50 96 q8 -2 16 1" stroke="#b08050" stroke-width="1" fill="none" opacity=".6"/>
+        <path d="M16 74 H72 L73 78 H15 Z" fill="url(#${br})" ${S2}/>
+        <rect x="26" y="84" width="36" height="11" rx="2" fill="url(#${br})" ${S2}/><path d="M30 89.5 H58" stroke="#5a3e12" stroke-width="2.2"/><path d="M33 92.5 H55" stroke="#5a3e12" stroke-width="1" opacity=".6"/>
+        ${[[28.5, 86.5], [59.5, 86.5], [28.5, 92.5], [59.5, 92.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".9" fill="#5a3e12"/>`).join('')}
+        <path d="M12 100 l5 -1 M66 80 l3 2 M40 100 l5 -1" stroke="#2a1808" stroke-width="1.4" opacity=".6"/>
+        <circle cx="44" cy="40" r="35" fill="url(#${sk})" fill-opacity=".55"/>
+        <path d="M14 46 L14 36 L18 32 L20 40 L24 36 L24 50 Z M64 50 L64 40 L68 36 L72 44 L74 48 Z" fill="#6d6458" stroke="${OL}" stroke-width="1.2"/>
+        <path d="M17 38 h2 M17 42 h2 M66 42 h2" stroke="#ffd27a" stroke-width="1.4"/>
+        <path d="M22 50 L28 30 L34 50 Z" fill="#7a8a5a" stroke="${OL}" stroke-width="1"/><path d="M58 52 L63 38 L68 52 Z" fill="#7a8a5a" stroke="${OL}" stroke-width="1"/>
+        <path d="M12 58 Q44 50 76 58 Q74 72 44 75 Q14 72 12 58 Z" fill="url(#${gr})"/><path d="M14 60 Q44 53 74 60" stroke="#fff" stroke-width="1.2" fill="none"/>
+        <path d="M37 66 L36 56 H41 L42 66 Z M46 66 L47 56 H52 L51 66 Z" fill="url(#${mt})" ${S2}/><path d="M34.5 66 H43 M45 66 H53.5" stroke="#3a2a1e" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M35 40 H53 L54 57 H34 Z" fill="url(#${mt})" ${S2}/><path d="M44 40 V57" stroke="#e8c547" stroke-width="3"/><path d="M36 41 L44 46 L52 41" fill="none" stroke="#e8c547" stroke-width="2.2"/>
+        <rect x="34" y="52" width="20" height="3" fill="#3a2a1e"/><rect x="42" y="51.5" width="4" height="4" rx=".8" fill="#e8c547" stroke="${OL}" stroke-width=".6"/>
+        <path d="M35 42 L30 52 L34 54 L38 46" fill="url(#${mt})" ${S2}/><circle cx="31" cy="53" r="2.2" fill="url(#${su})" stroke="${OL}" stroke-width="1"/>
+        <path d="M53 42 L60 34 L57 31 L51 38" fill="url(#${mt})" ${S2}/><circle cx="59" cy="31" r="3.2" fill="url(#${su})" ${S2}/><path d="M59 28 V22" stroke="${OL}" stroke-width="2.4" stroke-linecap="round"/><path d="M59 28 V22" stroke="#f1c9a5" stroke-width="1.2" stroke-linecap="round"/>
+        <rect x="41" y="38" width="6" height="3" fill="#e8b996"/>
+        <circle cx="44" cy="31" r="9" fill="url(#${su})" ${S2}/>
+        <path d="M35 29 Q36 19 45 20 Q53 20 53.5 27 Q50 22 46 25 Q44 21 40 24 Q37 24 35 29 Z" fill="#7a4a2a" ${S2}/><path d="M40 22 q3 -2 6 0" stroke="#a8703f" stroke-width="1" fill="none"/>
+        <circle cx="40.5" cy="30.5" r="1.4" fill="${OL}"/><circle cx="40.9" cy="30.1" r=".45" fill="#fff"/><path d="M45.5 30.5 Q47 29.3 48.5 30.5" stroke="${OL}" stroke-width="1.3" fill="none"/>
+        <path d="M38.5 34.5 Q44 39.5 49.5 34.5 Q44 36.5 38.5 34.5 Z" stroke="${OL}" stroke-width="1.2" fill="#fff"/><circle cx="37.6" cy="33.3" r="1.4" fill="#e8907a" opacity=".6"/><circle cx="50.4" cy="33.3" r="1.4" fill="#e8907a" opacity=".6"/>
         <circle cx="44" cy="40" r="36" fill="url(#${g})" ${S3}/>
-        <path d="M21 22 Q29 10 41 8" fill="none" stroke="#fff" stroke-width="5" stroke-opacity=".75" stroke-linecap="round"/>`; } },
+        <path d="M10.5 46 Q9 30 18 20" fill="none" stroke="#fff" stroke-width="1.4" stroke-opacity=".5"/>
+        <path d="M20 22 Q28 10 40 8" fill="none" stroke="#fff" stroke-width="5" stroke-opacity=".8" stroke-linecap="round"/><circle cx="18" cy="30" r="2" fill="#fff" fill-opacity=".8"/>
+        <path d="M66 66 Q74 56 76 44" fill="none" stroke="#fff" stroke-width="2" stroke-opacity=".35" stroke-linecap="round"/>`; } },
 
   hourglass: { cat: 'fun', name: 'Песочные часы', w: 54, h: 106, kind: 'obj', brk: 'glass', mass: .7, poke: 'flip', anim: 'sand', cols: ['#e3f2ff', '#ffffff', '#e9c46a', '#8a4b2a'],
     svg() { return `<rect x="4" y="2" width="46" height="9" rx="3" fill="#8a4b2a" ${S3}/><rect x="4" y="95" width="46" height="9" rx="3" fill="#8a4b2a" ${S3}/>
@@ -964,27 +1007,66 @@ const boot = (x, y, dir, c) => { const d = dir || 1, k = c || '#2a2620';
     <path d="M${x - 6 * d} ${y + .5} H${x + 12 * d}" stroke="#111" stroke-width="2"/><path d="M${x - 2 * d} ${y - 6} l${3 * d} 0 M${x - 2 * d} ${y - 3.5} l${3.5 * d} 0" stroke="#8a7a60" stroke-width=".9"/>`; };
 
 /* --- спецназ --- */
-function opsHelm(x, y, h, ve, nvg) {
-  const g = G();
-  return `<defs>${ballG(g, h)}</defs>
-  <path d="M${x - 15} ${y + 6} Q${x - 16} ${y - 14} ${x} ${y - 15} Q${x + 16} ${y - 14} ${x + 15} ${y + 6} L${x + 11} ${y + 7} Q${x + 10} ${y + 1} ${x + 4} ${y + 1} L${x - 4} ${y + 1} Q${x - 10} ${y + 1} ${x - 11} ${y + 7} Z" fill="url(#${g})" ${S2}/>
-  <path d="M${x - 14} ${y - 1} L${x - 6} ${y - 1} M${x + 6} ${y - 1} L${x + 14} ${y - 1}" stroke="#1d1d22" stroke-width="2.4"/>
-  <path d="M${x - 13} ${y - 1} v-.01 M${x - 10} ${y - 1} v-.01 M${x - 8} ${y - 1} v-.01" stroke="#888" stroke-width="1.2" stroke-linecap="round"/>
-  <rect x="${x - 6}" y="${y - 13}" width="12" height="6" rx="1.5" fill="${shd(h, -.25)}" stroke="${OL}" stroke-width="1"/>
-  <path d="M${x - 9} ${y - 9} Q${x} ${y - 14} ${x + 9} ${y - 9}" stroke="#fff" stroke-opacity=".3" stroke-width="1.5" fill="none"/>
-  <rect x="${x - 4}" y="${y - 2}" width="8" height="5" rx="1" fill="#1d1d22" ${S2}/>
-  ${nvg === 'down' ? `<rect x="${x - 10}" y="${y + 3}" width="9" height="12" rx="2.5" fill="#26272c" ${S2}/><rect x="${x + 1}" y="${y + 3}" width="9" height="12" rx="2.5" fill="#26272c" ${S2}/>
-    <circle class="ri-glow" cx="${x - 5.5}" cy="${y + 13.5}" r="3" fill="#7dff7a"/><circle class="ri-glow" cx="${x + 5.5}" cy="${y + 13.5}" r="3" fill="#7dff7a"/><circle cx="${x - 6.5}" cy="${y + 12.5}" r=".9" fill="#fff"/><circle cx="${x + 4.5}" cy="${y + 12.5}" r=".9" fill="#fff"/>`
-    : `<path d="M${x - 9} ${y - 2} L${x + 9} ${y - 2} L${x + 8} ${y + 2} L${x - 8} ${y + 2} Z" fill="#1d1d22" ${S2}/><circle cx="${x - 4}" cy="${y}" r="1.4" fill="#4a5160"/><circle cx="${x + 4}" cy="${y}" r="1.4" fill="#4a5160"/>`}
-  <ellipse cx="${x - 14}" cy="${y + 10}" rx="4.5" ry="6" fill="${shd(ve, -.35)}" ${S2}/><ellipse cx="${x - 14.5}" cy="${y + 9}" rx="2" ry="3" fill="#fff" fill-opacity=".18"/>
-  <path d="M${x - 12} ${y + 15} Q${x - 8} ${y + 22} ${x - 2} ${y + 23}" stroke="#1d1d22" stroke-width="1.8" fill="none"/><circle cx="${x - 2}" cy="${y + 23}" r="1.6" fill="#1d1d22"/>`;
+V.dkgreat = [['#8d9097', '#4a2f2a', '#b08d57', 'bucket'], ['#5c5f66', '#2c2f3a', '#9a9aa2', 'sallet'], ['#7a6a55', '#3a3a2a', '#c9a36b', 'crown'], ['#3a3540', '#4a0d12', '#b3202c', 'dark'], ['#c4c7cc', '#24345a', '#e0c070', 'sallet']];
+V.dkshield = [['#9a9ca3', '#5a2328', '#c9a36b', 'bucket'], ['#6b6f78', '#24333f', '#b8bcc4', 'sallet'], ['#8a7b62', '#3b3324', '#d4b06a', 'crown'], ['#3a3540', '#4a0d12', '#b3202c', 'dark']];
+// 8 расцветок: [форма, разгрузка, шлем, подсумки, камуфляж, лицо]
+V.ops = [['#b8a47c', '#8f7a55', '#a8956c', '#c2ae84', 'multi', 'bala'], ['#5b6b45', '#4a5638', '#56653f', '#6c7a52', 'wood', 'paint'], ['#2a2c30', '#1b1c20', '#25272b', '#3a3d44', 'none', 'bala'],
+  ['#7d828a', '#4f545c', '#6a6f77', '#8a8f97', 'urban', 'skin2'], ['#e6eaee', '#c3cbd2', '#eef1f4', '#d0d7dd', 'snow', 'bala'], ['#c9b48a', '#a8946a', '#bca77c', '#d2bf96', 'digi', 'skin'],
+  ['#34435e', '#243047', '#2f3c55', '#45557a', 'digiB', 'bala'], ['#6f7a3c', '#3f4a22', '#5d6833', '#7d8848', 'tiger', 'skin2']];
+// камуфляж: узор поверх базового цвета (Денис 11:52: «разноцветные экипировки»)
+function camoPat(id, t, c) {
+  if (!t || t === 'none') return '';
+  const a = shd(c, -.35), b = shd(c, -.6), l = shd(c, .3), blob = (x, y, rx, ry, r, f) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${r} ${x} ${y})" fill="${f}"/>`;
+  let body = '';
+  if (t === 'multi') body = blob(4, 5, 5, 3, 20, '#6e5a3a') + blob(16, 14, 6, 3.5, -30, '#7d8a5a') + blob(10, 21, 4, 2.5, 10, '#e2d2a8') + blob(21, 4, 3, 2, 40, '#4a3a26') + blob(2, 16, 2.5, 1.6, 0, '#4a3a26');
+  else if (t === 'wood') body = blob(5, 6, 6, 3, 25, '#2f3a22') + blob(17, 15, 6, 3.5, -20, '#6b5636') + blob(9, 20, 4, 2.2, 5, '#151810') + blob(20, 4, 3.5, 2, 50, '#151810');
+  else if (t === 'urban') body = blob(5, 6, 5, 3, 15, '#3c4047') + blob(17, 15, 5, 3, -35, '#b6bac0') + blob(9, 20, 4, 2.4, 0, '#1e2024');
+  else if (t === 'snow') body = blob(5, 6, 4, 2.2, 15, '#aeb7bf') + blob(17, 15, 4.5, 2.4, -35, '#c7cfd6') + blob(12, 21, 2.5, 1.4, 0, '#7f8890');
+  else if (t === 'tiger') body = [2, 8, 14, 20].map((y, i) => `<path d="M-2 ${y} Q6 ${y - 3} 12 ${y + 1} T26 ${y}" stroke="${i % 2 ? '#1c2210' : '#4a3a1a'}" stroke-width="2.4" fill="none"/>`).join('');
+  else if (t === 'digi' || t === 'digiB') { const cs = t === 'digi' ? ['#8f7a52', '#e2d4ae', '#6b5a3a'] : ['#1b2436', '#5a6e92', '#101624']; for (let i = 0; i < 22; i++) { const x = (i * 7.3) % 24, y = (i * 5.1 + (i % 3) * 3) % 24; body += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${2 + i % 3}" height="2" fill="${cs[i % 3]}"/>`; } }
+  return `<pattern id="${id}" patternUnits="userSpaceOnUse" width="24" height="24" patternTransform="rotate(${t === 'tiger' ? -20 : 0})">${body}</pattern>`;
 }
-function opsHead(x, y, nvg) { // балаклава + очки
-  return `<path d="M${x - 11} ${y + 6} Q${x - 12} ${y + 26} ${x} ${y + 29} Q${x + 12} ${y + 26} ${x + 11} ${y + 6} Z" fill="#26272c" ${S3}/>
+// конечность в камуфляже: базовый цвет, узор, потом свет и тень
+function limbC(pts, w, c, pat) {
+  if (!pat) return limb(pts, w, c);
+  const L = limb(pts, w, c), d = 'M' + pts.map(p => p.join(' ')).join(' L'), i = L.indexOf('<path', L.indexOf('<path', 1) + 1);
+  return L.slice(0, i) + `<path d="${d}" fill="none" stroke="url(#${pat})" stroke-width="${w - .5}" stroke-linecap="round" stroke-linejoin="round"/>` + L.slice(i);
+}
+// шлем сидит на голове: край над очками (y+7), бока закрывают уши до y+11, наушники и ремешок под подбородок
+function opsHelm(x, y, h, ve, nvg, pat) {
+  const g = G(), dome = `M${x - 14.5} ${y + 11} Q${x - 17} ${y - 10} ${x} ${y - 11} Q${x + 17} ${y - 10} ${x + 14.5} ${y + 11} L${x + 10.5} ${y + 11} Q${x + 10.5} ${y + 7} ${x + 6} ${y + 7} L${x - 6} ${y + 7} Q${x - 10.5} ${y + 7} ${x - 10.5} ${y + 11} Z`;
+  return `<defs>${ballG(g, h)}</defs>
+  <path d="M${x - 12} ${y + 14} Q${x - 9} ${y + 27} ${x} ${y + 29} Q${x + 9} ${y + 27} ${x + 12} ${y + 14}" stroke="#1d1d22" stroke-width="1.6" fill="none"/>
+  <path d="${dome}" fill="url(#${g})" ${S2}/>
+  ${pat ? `<path d="${dome}" fill="url(#${pat})" fill-opacity=".9"/><path d="${dome}" fill="url(#${g})" fill-opacity=".35"/>` : ''}
+  <path d="M${x - 14} ${y + 3} L${x - 8} ${y + 3} M${x + 8} ${y + 3} L${x + 14} ${y + 3}" stroke="#1d1d22" stroke-width="2.4"/>
+  <path d="M${x - 13} ${y + 3} v-.01 M${x - 11} ${y + 3} v-.01 M${x + 11} ${y + 3} v-.01" stroke="#999" stroke-width="1.1" stroke-linecap="round"/>
+  <rect x="${x - 5.5}" y="${y - 9}" width="11" height="5" rx="1.5" fill="${shd(h, -.3)}" stroke="${OL}" stroke-width=".8"/>
+  <path d="M${x - 10} ${y - 5} Q${x - 4} ${y - 10} ${x + 4} ${y - 9.5}" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <rect x="${x - 4}" y="${y + 1}" width="8" height="5.5" rx="1" fill="#1d1d22" ${S2}/><path d="M${x - 2.5} ${y + 3.5} h5" stroke="#555" stroke-width=".8"/>
+  ${nvg === 'down' ? `<rect x="${x - 9.5}" y="${y + 6}" width="8.5" height="11" rx="2.5" fill="#26272c" ${S2}/><rect x="${x + 1}" y="${y + 6}" width="8.5" height="11" rx="2.5" fill="#26272c" ${S2}/>
+    <circle class="ri-glow" cx="${x - 5.2}" cy="${y + 15}" r="2.9" fill="#7dff7a"/><circle class="ri-glow" cx="${x + 5.2}" cy="${y + 15}" r="2.9" fill="#7dff7a"/><circle cx="${x - 6.2}" cy="${y + 14}" r=".9" fill="#fff"/><circle cx="${x + 4.2}" cy="${y + 14}" r=".9" fill="#fff"/>`
+    : `<path d="M${x - 9} ${y - 3} L${x + 9} ${y - 3} L${x + 8} ${y + 1} L${x - 8} ${y + 1} Z" fill="#1d1d22" ${S2}/><circle cx="${x - 4}" cy="${y - 1}" r="1.4" fill="#4a5160"/><circle cx="${x + 4}" cy="${y - 1}" r="1.4" fill="#4a5160"/>`}
+  <ellipse cx="${x - 13.5}" cy="${y + 13}" rx="4.2" ry="5.5" fill="${shd(ve, -.35)}" ${S2}/><ellipse cx="${x - 14}" cy="${y + 12}" rx="1.8" ry="2.8" fill="#fff" fill-opacity=".18"/>
+  <ellipse cx="${x + 13.5}" cy="${y + 13}" rx="3.6" ry="5" fill="${shd(ve, -.45)}" ${S2}/>
+  <path d="M${x - 11} ${y + 18} Q${x - 7} ${y + 24} ${x - 2} ${y + 25}" stroke="#1d1d22" stroke-width="1.6" fill="none"/><circle cx="${x - 2}" cy="${y + 25}" r="1.5" fill="#1d1d22"/>`;
+}
+// лицо: bala — балаклава и очки, skin/skin2 — открытое лицо (светлая/смуглая кожа) с тактическими очками и щетиной, paint — с гримом
+function opsHead(x, y, nvg, face) {
+  const f = face || 'bala', sk = f === 'skin2' ? '#8a5a3c' : '#d9a37e', head = `M${x - 11} ${y + 6} Q${x - 12} ${y + 26} ${x} ${y + 29} Q${x + 12} ${y + 26} ${x + 11} ${y + 6} Z`;
+  if (f === 'bala') return `<path d="${head}" fill="#26272c" ${S3}/>
   ${fold(`M${x - 6} ${y + 22} Q${x} ${y + 25} ${x + 6} ${y + 22}`, .5, 1.2)}
   ${nvg === 'down' ? '' : `<path d="M${x - 10} ${y + 10} Q${x} ${y + 7} ${x + 10} ${y + 10} L${x + 9} ${y + 16} Q${x} ${y + 18} ${x - 9} ${y + 16} Z" fill="#d6a27c" stroke="${OL}" stroke-width="1.2"/>
   <path d="M${x - 10} ${y + 9.5} Q${x} ${y + 6.5} ${x + 10} ${y + 9.5} L${x + 9.5} ${y + 15} Q${x} ${y + 16.5} ${x - 9.5} ${y + 15} Z" fill="#3a4a5a" fill-opacity=".85" stroke="#111" stroke-width="1.4"/>
   <path d="M${x - 7} ${y + 10.5} L${x - 3} ${y + 10}" stroke="#bfe0ff" stroke-width="1.2" stroke-linecap="round" opacity=".8"/><path d="M${x} ${y + 9} V${y + 15.5}" stroke="#111" stroke-width="1"/>`}`;
+  const g = G();
+  return `<defs>${ballG(g, sk)}</defs><path d="${head}" fill="url(#${g})" ${S3}/>
+  <path d="M${x - 10} ${y + 19} Q${x - 8} ${y + 28} ${x} ${y + 29} Q${x + 8} ${y + 28} ${x + 10} ${y + 19} Q${x} ${y + 23} ${x - 10} ${y + 19} Z" fill="${f === 'skin2' ? '#2a1a12' : '#5a3a26'}" fill-opacity=".55"/>
+  <path d="M${x - 3.5} ${y + 22.5} Q${x} ${y + 23.8} ${x + 3.5} ${y + 22.5}" stroke="#3a1d14" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+  <path d="M${x} ${y + 15} L${x - 1.5} ${y + 19} L${x + 1} ${y + 19.3}" stroke="${shd(sk, -.4)}" stroke-width=".9" fill="none"/>
+  ${f === 'paint' ? `<path d="M${x - 10} ${y + 17} L${x - 3} ${y + 15.5} M${x + 3} ${y + 15.5} L${x + 10} ${y + 17} M${x - 9} ${y + 20} L${x - 4} ${y + 19}" stroke="#2f3a22" stroke-width="2.2" stroke-linecap="round" opacity=".85"/><path d="M${x + 4} ${y + 19.5} L${x + 9} ${y + 20.5}" stroke="#5b4a2a" stroke-width="2" stroke-linecap="round"/>` : ''}
+  ${nvg === 'down' ? '' : `<path d="M${x - 10.5} ${y + 10} Q${x} ${y + 8.5} ${x + 10.5} ${y + 10} L${x + 9.5} ${y + 14.5} Q${x + 5} ${y + 16} ${x + .8} ${y + 13.6} L${x - .8} ${y + 13.6} Q${x - 5} ${y + 16} ${x - 9.5} ${y + 14.5} Z" fill="#20262e" stroke="#0c0c10" stroke-width="1.1"/>
+  <path d="M${x - 8} ${y + 11} L${x - 4} ${y + 10.5}" stroke="#ffb56a" stroke-opacity=".8" stroke-width="1.1" stroke-linecap="round"/><path d="M${x + 3} ${y + 11} L${x + 7} ${y + 10.6}" stroke="#9fd8ff" stroke-opacity=".6" stroke-width="1" stroke-linecap="round"/>`}`;
 }
 function opsCarrier(x, y, w, h, ve, p) {
   const g = G(), m = [];
@@ -1018,43 +1100,69 @@ function opsGun(x1, y1, x2, y2, ve) {
   ${shn(`M16 -3.5 H${L * .5}`, .35, 1)}${shn(`M${L * .5} -2.6 H${L * .83}`, .3, 1)}</g>`;
 }
 
-Object.assign(ITEMS, {
-  opsaim: Object.assign({}, ITEMS.opsaim, { svg(v) { const [u, ve, h, p] = vv('ops', v), cm = shd(u, -.25);
-    return `${limb([[52, 92], [45, 112], [39, 128]], 11, u)}<path d="M41 108 q-3 4 -1 8" fill="none" stroke="${cm}" stroke-width="2.5"/>${boot(39, 134, -1)}
-    ${limb([[62, 92], [75, 110], [84, 126]], 11, u)}<ellipse cx="75" cy="110" rx="6.5" ry="5" fill="#2a2b30" ${S2}/>${boot(85, 132, 1)}
-    <path d="M44 50 L76 50 L77 96 L44 96 Z" fill="${u}" ${S3}/>${opsCarrier(42, 54, 36, 34, ve, p)}
-    <rect x="42" y="88" width="36" height="7" rx="2" fill="#1d1d22" ${S2}/><rect x="56" y="88.5" width="8" height="6" rx="1" fill="#6a6a6a" stroke="${OL}" stroke-width="1"/><rect x="70" y="86" width="7" height="11" rx="1.5" fill="${p}" stroke="${OL}" stroke-width="1"/>
-    ${limb([[47, 56], [52, 72], [64, 66]], 9, u)}
-    ${opsGun(55, 59, 127, 56, ve)}
-    ${limb([[73, 54], [84, 68], [95, 61]], 9, u)}${glove(96, 60)}${glove(64, 65)}
-    ${opsHead(59, 21)}${opsHelm(59, 21, h, ve, 'up')}`; } }),
 
-  opsready: Object.assign({}, ITEMS.opsready, { svg(v) { const [u, ve, h, p] = vv('ops', v);
-    return `${limb([[44, 94], [42, 113], [42, 128]], 11, u)}<ellipse cx="42" cy="113" rx="6.5" ry="5" fill="#2a2b30" ${S2}/>${boot(41, 134, -1)}
-    ${limb([[60, 94], [63, 113], [64, 128]], 11, u)}<ellipse cx="63" cy="113" rx="6.5" ry="5" fill="#2a2b30" ${S2}/>${boot(65, 134, 1)}
+// стили рыцарских шлемов (Денис 11:52: «рыцари разные, с поднятым мечом — ещё тёмный вариант»).
+// координаты под рыцаря с двуручником (центр x 62); для рыцаря со щитом сдвиг dx
+function dkHelm(st, a, c, t, hb, orig, dx) {
+  if (st === 'bucket' || !st) return orig;
+  const T = (h) => `<g transform="translate(${dx || 0} 0)">${h}</g>`;
+  if (st === 'sallet') return T(`<path d="M66 8 Q86 -6 96 6 Q86 2 78 10 Q90 6 94 16 Q84 10 74 16 Z" fill="${c}" ${S2}/><path d="M70 10 Q82 2 92 6" stroke="#fff" stroke-opacity=".3" stroke-width="1.2" fill="none"/>
+    <path d="M47 32 Q47 6 62 6 Q78 6 79 28 Q86 34 82 38 L76 36 L74 46 Q62 51 50 46 L50 38 Q44 36 47 32 Z" fill="url(#${hb})" ${S3}/>
+    <path d="M49 30 Q62 26 77 29 L76 33 Q62 31 50 34 Z" fill="#0b0b0e" stroke="${OL}" stroke-width="1"/>
+    <path d="M50 38 Q62 35 75 38 L74 46 Q62 51 50 46 Z" fill="${shd(a, -.25)}" stroke="${OL}" stroke-width="1.4"/>${[0, 1, 2, 3].map(i => `<path d="M${55 + i * 4.5} 40 v4" stroke="#0b0b0e" stroke-width="1.1"/>`).join('')}
+    ${rivet([[50, 36], [75, 36], [62, 12]])}${shn('M52 22 Q54 12 62 9', .7, 2)}`);
+  if (st === 'crown') return T(orig + `<path d="M49 16 L52 6 L56 13 L59 2 L62 11 L65 2 L68 13 L72 6 L75 16 Q62 20 49 16 Z" fill="${t}" ${S2}/>
+    <path d="M51 15 Q62 18 73 15" stroke="#fff" stroke-opacity=".5" stroke-width="1" fill="none"/>${[[52, 7], [59, 3], [65, 3], [72, 7]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="#d43b4a" stroke="${OL}" stroke-width=".5"/>`).join('')}
+    <path d="M62 34 V44 M57 39 H67" stroke="${t}" stroke-width="1.6"/>`);
+  // dark: воронёный угловатый шлем, рога, светящаяся красная Т-щель
+  return T(`<path d="M50 20 Q36 14 34 -2 Q40 8 50 12 Z" fill="#cfc4ab" ${S2}/><path d="M74 20 Q88 14 90 -2 Q84 8 74 12 Z" fill="#cfc4ab" ${S2}/>
+    <path d="M38 6 Q42 11 48 13 M86 6 Q82 11 76 13" stroke="#8a7f66" stroke-width="1" fill="none"/>
+    <path d="M48 24 L52 10 L62 2 L72 10 L76 24 L77 46 Q62 52 47 46 Z" fill="url(#${hb})" ${S3}/>
+    <path d="M62 3 V48" stroke="${shd(a, .25)}" stroke-width="1.2"/><path d="M50 22 L62 16 L74 22" stroke="${OL}" stroke-width="1.4" fill="none"/>
+    <path d="M51 28 H73 L71 32 H64 V42 H60 V32 H53 Z" fill="#ff2a3a" fill-opacity=".35" stroke="none" transform="translate(62 34) scale(1.25) translate(-62 -34)"/>
+    <path d="M51 28 H73 L71 32 H64 V42 H60 V32 H53 Z" fill="#1a0507" stroke="${OL}" stroke-width="1"/>
+    <path d="M53 29.3 H71 M61.2 31 V41" stroke="#ff3344" stroke-width="1.6"/><circle cx="57" cy="30" r="1.2" fill="#ffd0d4"/><circle cx="67" cy="30" r="1.2" fill="#ffd0d4"/>
+    <path d="M52 12 L56 6 M72 12 L68 6" stroke="${t}" stroke-width="1.4"/>${shn('M52 22 Q55 12 61 6', .4, 1.6)}`);
+}
+const dkSpikes = (pts, a) => pts.map(([x, y, r]) => `<path d="M${x - 4} ${y} L${x} ${y - 11} L${x + 4} ${y} Z" transform="rotate(${r} ${x} ${y})" fill="${shd(a, .25)}" ${S2}/>`).join('');
+
+Object.assign(ITEMS, {
+  opsaim: Object.assign({}, ITEMS.opsaim, { nv: 8, svg(v) { const [u, ve, h, p, cm0, fc] = vv('ops', v), cp = cm0 && cm0 !== 'none' ? G() : '', cph = cp ? G() : '', cm = shd(u, -.25);
+    return `<defs>${camoPat(cp, cm0, u)}${camoPat(cph, cm0, h)}</defs>${limbC([[52, 92], [45, 112], [39, 128]], 11, u, cp)}<path d="M41 108 q-3 4 -1 8" fill="none" stroke="${cm}" stroke-width="2.5"/>${boot(39, 134, -1)}
+    ${limbC([[62, 92], [75, 110], [84, 126]], 11, u, cp)}<ellipse cx="75" cy="110" rx="6.5" ry="5" fill="#2a2b30" ${S2}/>${boot(85, 132, 1)}
+    <path d="M44 50 L76 50 L77 96 L44 96 Z" fill="${u}" ${S3}/>${cp ? `<path d="M44 50 L76 50 L77 96 L44 96 Z" fill="url(#${cp})"/>` : ''}${opsCarrier(42, 54, 36, 34, ve, p)}
+    <rect x="42" y="88" width="36" height="7" rx="2" fill="#1d1d22" ${S2}/><rect x="56" y="88.5" width="8" height="6" rx="1" fill="#6a6a6a" stroke="${OL}" stroke-width="1"/><rect x="70" y="86" width="7" height="11" rx="1.5" fill="${p}" stroke="${OL}" stroke-width="1"/>
+    ${limbC([[47, 56], [52, 72], [64, 66]], 9, u, cp)}
+    ${opsGun(55, 59, 127, 56, ve)}
+    ${limbC([[73, 54], [84, 68], [95, 61]], 9, u, cp)}${glove(96, 60)}${glove(64, 65)}
+    ${opsHead(59, 21, '', fc)}${opsHelm(59, 21, h, ve, 'up', cph)}`; } }),
+
+  opsready: Object.assign({}, ITEMS.opsready, { nv: 8, svg(v) { const [u, ve, h, p, cm0, fc] = vv('ops', v), cp = cm0 && cm0 !== 'none' ? G() : '', cph = cp ? G() : '';
+    return `<defs>${camoPat(cp, cm0, u)}${camoPat(cph, cm0, h)}</defs>${limbC([[44, 94], [42, 113], [42, 128]], 11, u, cp)}<ellipse cx="42" cy="113" rx="6.5" ry="5" fill="#2a2b30" ${S2}/>${boot(41, 134, -1)}
+    ${limbC([[60, 94], [63, 113], [64, 128]], 11, u, cp)}<ellipse cx="63" cy="113" rx="6.5" ry="5" fill="#2a2b30" ${S2}/>${boot(65, 134, 1)}
     <rect x="66" y="98" width="9" height="13" rx="2" fill="${p}" ${S2}/><path d="M66 102 h9" stroke="${shd(p, -.4)}" stroke-width="1"/>
-    <path d="M34 48 L70 48 L72 97 L32 97 Z" fill="${u}" ${S3}/>${opsCarrier(31, 53, 42, 37, ve, p)}
+    <path d="M34 48 L70 48 L72 97 L32 97 Z" fill="${u}" ${S3}/>${cp ? `<path d="M34 48 L70 48 L72 97 L32 97 Z" fill="url(#${cp})"/>` : ''}${opsCarrier(31, 53, 42, 37, ve, p)}
     <rect x="31" y="90" width="42" height="7" rx="2" fill="#1d1d22" ${S2}/><rect x="48" y="90.5" width="8" height="6" rx="1" fill="#6a6a6a" stroke="${OL}" stroke-width="1"/>
-    ${limb([[35, 53], [24, 72], [37, 81]], 9, u)}
+    ${limbC([[35, 53], [24, 72], [37, 81]], 9, u, cp)}
     ${opsGun(20, 96, 88, 46, ve)}
-    ${limb([[69, 53], [79, 68], [66, 68]], 9, u)}${glove(38, 81)}${glove(65, 68)}
-    ${opsHead(52, 20, 'down')}${opsHelm(52, 20, h, ve, 'down')}`; } }),
+    ${limbC([[69, 53], [79, 68], [66, 68]], 9, u, cp)}${glove(38, 81)}${glove(65, 68)}
+    ${opsHead(52, 20, 'down', fc)}${opsHelm(52, 20, h, ve, 'down', cph)}`; } }),
 
   // на одном колене: левая нога впереди согнута, правое колено на земле, носок упирается
-  opsknee: Object.assign({}, ITEMS.opsknee, { svg(v) { const [u, ve, h, p] = vv('ops', v);
-    return `${limb([[48, 76], [36, 101], [16, 103]], 11, u)}<ellipse cx="36" cy="101" rx="6.5" ry="5.5" fill="#2a2b30" ${S2}/>
+  opsknee: Object.assign({}, ITEMS.opsknee, { nv: 8, svg(v) { const [u, ve, h, p, cm0, fc] = vv('ops', v), cp = cm0 && cm0 !== 'none' ? G() : '', cph = cp ? G() : '';
+    return `<defs>${camoPat(cp, cm0, u)}${camoPat(cph, cm0, h)}</defs>${limbC([[48, 76], [36, 101], [16, 103]], 11, u, cp)}<ellipse cx="36" cy="101" rx="6.5" ry="5.5" fill="#2a2b30" ${S2}/>
     <path d="M6 96 L16 98 L18 108 L4 108 Q2 102 6 96 Z" fill="#2a2620" ${S2}/><path d="M4 107 H18" stroke="#111" stroke-width="2"/>
-    ${limb([[56, 76], [75, 74], [78, 100]], 11, u)}<ellipse cx="76" cy="75" rx="6.5" ry="5.5" fill="#2a2b30" ${S2}/>${boot(79, 108, 1)}
+    ${limbC([[56, 76], [75, 74], [78, 100]], 11, u, cp)}<ellipse cx="76" cy="75" rx="6.5" ry="5.5" fill="#2a2b30" ${S2}/>${boot(79, 108, 1)}
     <rect x="58" y="78" width="9" height="12" rx="2" fill="${p}" ${S2}/>
-    <path d="M40 34 L66 34 L66 80 L40 80 Z" fill="${u}" ${S3}/>${opsCarrier(37, 38, 32, 33, ve, p)}
+    <path d="M40 34 L66 34 L66 80 L40 80 Z" fill="${u}" ${S3}/>${cp ? `<path d="M40 34 L66 34 L66 80 L40 80 Z" fill="url(#${cp})"/>` : ''}${opsCarrier(37, 38, 32, 33, ve, p)}
     <rect x="37" y="72" width="32" height="7" rx="2" fill="#1d1d22" ${S2}/>
-    ${limb([[42, 40], [47, 56], [58, 50]], 9, u)}
+    ${limbC([[42, 40], [47, 56], [58, 50]], 9, u, cp)}
     ${opsGun(50, 43, 123, 41, ve)}
-    ${limb([[64, 39], [76, 52], [88, 46]], 9, u)}${glove(88, 46)}${glove(58, 50)}
-    ${opsHead(53, 7)}${opsHelm(53, 7, h, ve, 'up')}`; } }),
+    ${limbC([[64, 39], [76, 52], [88, 46]], 9, u, cp)}${glove(88, 46)}${glove(58, 50)}
+    ${opsHead(53, 7, '', fc)}${opsHelm(53, 7, h, ve, 'up', cph)}`; } }),
 
   /* --- тёмные рыцари --- */
-  dkgreat: Object.assign({}, ITEMS.dkgreat, { svg(v) { const [a, c, t] = vv('dkgreat', v), m = G(), mg = G(), cg = G(), bl = G(), hb = G();
+  dkgreat: Object.assign({}, ITEMS.dkgreat, { nv: 5, svg(v) { const [a, c, t, st] = vv('dkgreat', v), m = G(), mg = G(), cg = G(), bl = G(), hb = G();
     return `<defs>${metal(m, a)}${ballG(mg, a)}${volG(cg, c, 'd')}<linearGradient id="${bl}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7c8089"/><stop offset=".45" stop-color="#f4f5f7"/><stop offset=".55" stop-color="#b9bdc4"/><stop offset="1" stop-color="#5d6068"/></linearGradient>${ballG(hb, a)}</defs>
     <g class="ri-cape"><path d="M40 46 L82 46 L92 126 L86 118 L82 130 L74 120 L68 134 L60 121 L52 132 L46 119 L38 128 L36 114 L30 124 Z" fill="url(#${cg})" ${S3}/>
       ${fold('M50 60 L46 118 M62 58 L64 124 M74 60 L80 118', .35)}<path d="M58 96 l3 5 l-4 2 Z M74 106 l3 4 l-3 2 Z" fill="#000" fill-opacity=".45"/></g>
@@ -1074,12 +1182,12 @@ Object.assign(ITEMS, {
       <path d="M-16 -7 Q0 -3 16 -7 L15 -2 Q0 1 -15 -2 Z" fill="${t}" ${S2}/><path d="M-6 -6 L-5.5 -92 L0 -101 L5.5 -92 L6 -6 Z" fill="url(#${bl})" ${S3}/><path d="M0 -12 V-90" stroke="#6d7078" stroke-width="1.6"/>
       <path d="M-5 -40 l2 2 l-2 2 M5 -62 l-2 2 l2 2" stroke="${OL}" stroke-width="1" fill="none"/></g>
     ${glove(92, 34, 5, shd(a, -.3))}${glove(80, 36, 5, shd(a, -.3))}
-    <path d="M50 22 Q62 4 74 22 L76 46 Q62 52 48 46 Z" fill="url(#${hb})" ${S3}/>
+    ${st === 'dark' ? dkSpikes([[36, 47, -30], [42, 44, -12], [88, 47, 30], [82, 44, 12]], a) : ''}${dkHelm(st, a, c, t, hb, `    <path d="M50 22 Q62 4 74 22 L76 46 Q62 52 48 46 Z" fill="url(#${hb})" ${S3}/>
     <path d="M62 8 V46" stroke="${shd(a, -.45)}" stroke-width="1.6"/><path d="M51 31 H73 L72 35 H52 Z" fill="#0b0b0e" stroke="${OL}" stroke-width="1"/>
     ${[0, 1, 2].map(i => `<circle cx="${57 + i * 5}" cy="41" r=".9" fill="#0b0b0e"/>`).join('')}${shn('M54 20 Q58 12 64 10', .7, 2)}
-    <path d="M74 14 Q84 2 80 -4 Q78 6 70 12 Z" fill="${shd(a, -.3)}" ${S2}/>`; } }),
+    <path d="M74 14 Q84 2 80 -4 Q78 6 70 12 Z" fill="${shd(a, -.3)}" ${S2}/>`, 0)}`; } }),
 
-  dkshield: Object.assign({}, ITEMS.dkshield, { svg(v) { const [a, c, t] = vv('dkshield', v), m = G(), mg = G(), cg = G(), bl = G(), sg = G(), hb = G();
+  dkshield: Object.assign({}, ITEMS.dkshield, { nv: 4, svg(v) { const [a, c, t, st] = vv('dkshield', v), m = G(), mg = G(), cg = G(), bl = G(), sg = G(), hb = G();
     return `<defs>${metal(m, a)}${ballG(mg, a)}${volG(cg, c, 'd')}<linearGradient id="${bl}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7c8089"/><stop offset=".45" stop-color="#f4f5f7"/><stop offset=".55" stop-color="#b9bdc4"/><stop offset="1" stop-color="#5d6068"/></linearGradient>${volG(sg, c, 'd')}${ballG(hb, a)}</defs>
     <g class="ri-cape"><path d="M50 46 L84 46 L96 116 L88 110 L82 124 L74 113 L66 126 L60 114 L52 122 L48 108 Z" fill="url(#${cg})" ${S3}/>${fold('M60 56 L58 116 M72 56 L76 118 M84 60 L90 112', .35)}</g>
     ${limb([[58, 94], [44, 110], [48, 128]], 12, shd(a, -.2))}<ellipse cx="45" cy="110" rx="7" ry="6" fill="url(#${mg})" ${S2}/>${rivet([[45, 110]])}
@@ -1099,9 +1207,9 @@ Object.assign(ITEMS, {
     <circle cx="29" cy="60" r="6" fill="url(#${mg})" ${S2}/><circle cx="29" cy="60" r="2" fill="${shd(a, .5)}"/>
     ${rivet([[11, 47], [47, 47], [10, 70], [48, 70], [16, 100], [42, 100], [29, 120]])}
     <path d="M20 54 l4 6 M38 96 l-5 5 M34 56 l3 -3" stroke="#000" stroke-opacity=".5" stroke-width="1.2"/>${shn('M12 52 Q12 84 20 102', .45, 2.5)}
-    <path d="M56 20 Q68 4 80 20 L82 46 Q68 52 54 46 Z" fill="url(#${hb})" ${S3}/><path d="M68 6 V46" stroke="${shd(a, -.45)}" stroke-width="1.6"/>
+    ${st === 'dark' ? dkSpikes([[82, 46, 20], [88, 50, 40]], a) : ''}${dkHelm(st, a, c, t, hb, `    <path d="M56 20 Q68 4 80 20 L82 46 Q68 52 54 46 Z" fill="url(#${hb})" ${S3}/><path d="M68 6 V46" stroke="${shd(a, -.45)}" stroke-width="1.6"/>
     <path d="M57 29 H80 L79 33 H58 Z" fill="#0b0b0e" stroke="${OL}" stroke-width="1"/><path d="M62 37 h12 M62 41 h12" stroke="#0b0b0e" stroke-width="1.4"/>
-    <path d="M68 6 Q66 -4 74 -6 Q70 0 72 6 Z" fill="${c}" ${S2}/>${shn('M60 20 Q64 10 70 9', .7, 2)}`; } }),
+    <path d="M68 6 Q66 -4 74 -6 Q70 0 72 6 Z" fill="${c}" ${S2}/>${shn('M60 20 Q64 10 70 9', .7, 2)}`, 6)}`; } }),
 
   dkwand: Object.assign({}, ITEMS.dkwand, { svg(v) { const [r, e, m] = vv('dkwand', v), s = G(), rg = G(), hg = G(), wd = G(), ey = G();
     return `<defs><linearGradient id="${s}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shd(m, .75)}"/><stop offset=".35" stop-color="${shd(m, .2)}"/><stop offset=".7" stop-color="${m}"/><stop offset="1" stop-color="${shd(m, -.55)}"/></linearGradient>
@@ -1315,6 +1423,8 @@ Object.assign(ITEMS, {
     <path d="M28 20 q3 -4 6 0 q3 -4 6 0 M54 16 q3 -4 6 0 q3 -4 6 0" stroke="${shd(vv('composer', v)[1], -.3)}" stroke-width="1.2" fill="none"/>
     <path d="M30 56 Q34 66 40 70 M62 56 Q58 66 52 70" stroke="#000" stroke-opacity=".14" stroke-width="2" fill="none"/>`;
     const i = r.lastIndexOf('</g>'); return i < 0 ? r : r.slice(0, i) + extra + r.slice(i); } }); }
+// тёмный рыцарь: воронёный клинок с красной кромкой
+for (const k of ['dkgreat', 'dkshield']) { const f = ITEMS[k].svg; ITEMS[k].svg = function (v, ...r) { const m = f.call(this, v, ...r); return vv(k, v)[3] !== 'dark' ? m : m.replace('stop-color="#f4f5f7"', 'stop-color="#8a8290"').replace('stop-color="#b9bdc4"', 'stop-color="#4a4450"').replace(/stroke="#6d7078" stroke-width="(1\.[36])"/, 'stroke="#ff3344" stroke-width="$1"'); }; }
 const ITEM_KEYS = Object.keys(ITEMS);
 /* ================= движок: поверхности, физика, разбивание, звук, перетаскивание ================= */
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1930,7 +2040,7 @@ function bodyHtml(b) {
   if (def.kind === 'fig' || def.kind === 'obj' || def.kind === 'dev') {
     if (def.base) { const p = def.base(v); base = `<div class="ri-base" style="transform:translate3d(${W / 2 - p.r}px,${H}px,${-p.r}px) rotateX(90deg)">${puck(p.r, p.h, p.top, p.side, low ? 8 : 14)}</div>`; }
     // толщина по контуру рисунка (у устройств — корпус), без прямоугольных граней
-    const dev = def.kind === 'dev', n = low ? (dev ? 1 : 0) : dev ? Math.min(5, Math.round((def.d || 16) / 3.5)) : Math.min(3, def.layers || 3), step = dev ? 3.2 : 2.8, sid = n ? ensureSym(def, v) : '';
+    const dev = def.kind === 'dev', n = low ? (dev ? 1 : 0) : dev ? Math.min(5, Math.round((def.d || 16) / 3.5)) : Math.min(3, def.layers ?? 3), step = dev ? 3.2 : 2.8, sid = n ? ensureSym(def, v) : '';
     for (let i = n; i >= 1; i--) sw += `<svg class="ri-ly" width="${W}" height="${H}" style="transform:translateZ(${(-i * step).toFixed(1)}px)"><use href="#${sid}"/></svg>`;
     sw += svgOf(def, v, 0, 'ri-fr');
     if (def.base) sw = `<div class="ri-up" style="transform:translateY(${-def.base(v).h}px)">${sw}</div>`;
@@ -2278,7 +2388,7 @@ function nextVariant(b) {
 function poke(b) {
   const p = b.def.poke, el = b.el;
   if (p === 'squeak') { snd('squeak', b.def); if (el) { el.classList.remove('pk-sq'); void el.offsetWidth; el.classList.add('pk-sq'); } return; }
-  if (p === 'shake') { snd('shake', b.def); if (el) { el.classList.remove('pk-sh'); void el.offsetWidth; el.classList.add('pk-sh'); setTimeout(() => el.classList.remove('pk-sh'), 4000); } return; }
+  if (p === 'shake') { snowStir(b, 1); snd('shake', b.def); if (el) { el.classList.remove('pk-sh'); void el.offsetWidth; el.classList.add('pk-sh'); setTimeout(() => el.classList.remove('pk-sh'), 4000); } return; }
   if (p === 'saber') { b.on = !b.on; if (el) el.classList.toggle('on', b.on); snd(b.on ? 'ignite' : 'retract', b.def, FR.playing ? .35 : 1); persist(); return; }
   if (p === 'fly') { summonFly(b); return; } // клик по мухоловке — прилетает муха
   if (p === 'flip') { snd('flip', b.def); if (el) el.classList.toggle('pk-fl'); return; }
@@ -2533,30 +2643,33 @@ function shakeStep(dt) {
    торможения и поворота сосуда (перетаскивание, толчки, падение), рябь от баса, бурление и пузыри при затяжке.
    CSS: <canvas class="ri-water"> в .ri-b; WebGL: та же canvas текстурой на отдельном квадрате (r3d water3). */
 const WT = new Set();
-function waterOf(b) { const w = b.def.water; return w ? w[(b.v || 0) % w.length] : null; }
+function waterOf(b) { const w = b.def.water; return w ? w[(b.v || 0) % w.length] : (b.def.snow || null); }
 function waterInit(b) {
   const q = waterOf(b); if (!q) return null;
   const k = 2, cv = document.createElement('canvas'); cv.width = b.def.w * k; cv.height = b.def.h * k; cv.className = 'ri-water';
-  b.wt = { cv, ctx: cv.getContext('2d'), q, k, s: 0, sv: 0, amp: 0, ph: Math.random() * 6, boil: 0, lx: null, lvx: 0, la: null, lav: 0, drawn: '', clip: new Path2D(q.clip), tex: null, mesh: null };
+  const clip = q.kind === 'snow' ? (() => { const p = new Path2D(); p.arc(q.cx, q.cy, q.r, 0, Math.PI * 2); return p; })() : new Path2D(q.clip);
+  b.wt = { cv, ctx: cv.getContext('2d'), q, k, s: 0, sv: 0, amp: 0, ph: Math.random() * 6, boil: 0, lx: null, lvx: 0, la: null, lav: 0, drawn: '', clip, tex: null, mesh: null };
+  if (q.kind === 'snow') { const F = []; for (let i = 0; i < q.n; i++) { const x = q.cx - q.r * .85 + Math.random() * q.r * 1.7; F.push({ x, y: snowFloor(q, x) - Math.random() * 1.5, vx: 0, vy: 0, r: .7 + Math.random() * 1.1, rest: true, ph: Math.random() * 6 }); } b.wt.F = F; b.wt.E = 0; }
   WT.add(b); return b.wt;
 }
 function waterDom(b) { // canvas в DOM-элемент предмета (после пересоздания элемента — заново)
-  if (!b.def.water || !b.el) return;
+  if (!(b.def.water || b.def.snow) || !b.el) return;
   if (b.wt && b.wt.q !== waterOf(b)) { b.wt.cv.remove(); if (G3) G3.waterOff(b.wt); b.wt = null; }
   const w = b.wt || waterInit(b); if (!w) return;
   const host = b.el.querySelector('.ri-b'); if (host && w.cv.parentNode !== host) host.appendChild(w.cv);
   w.drawn = '';
 }
 function waterStep(dt) {
-  if (!WT.size && !B.some(b => b.def.water)) return;
-  for (const b of B) if (b.def.water && b.el && (!b.wt || b.wt.q !== waterOf(b) || (!G3 && b.wt.cv.parentNode !== b.el.querySelector('.ri-b')))) waterDom(b);
+  if (!WT.size && !B.some(b => b.def.water || b.def.snow)) return;
+  for (const b of B) if ((b.def.water || b.def.snow) && b.el && (!b.wt || b.wt.q !== waterOf(b) || (!G3 && b.wt.cv.parentNode !== b.el.querySelector('.ri-b')))) waterDom(b);
   for (const b of [...WT]) {
     const w = b.wt;
-    if (!B.includes(b) || !b.wt || b.st === 'broken' || b.st === 'floor' || !b.def.water || b.wt.q !== waterOf(b)) { WT.delete(b); if (w) { w.cv.remove(); if (G3) G3.waterOff(w); } if (b.wt === w) b.wt = null; continue; }
+    if (!B.includes(b) || !b.wt || b.st === 'broken' || b.st === 'floor' || !(b.def.water || b.def.snow) || b.wt.q !== waterOf(b)) { WT.delete(b); if (w) { w.cv.remove(); if (G3) G3.waterOff(w); } if (b.wt === w) b.wt = null; continue; }
     const x = b.rX != null ? b.rX : b.x, y = b.rY != null ? b.rY : b.y, a = b.rA != null ? b.rA : b.a;
     if (w.lx === null) { w.lx = x; w.la = a; }
     const vx = clamp((x - w.lx) / dt, -3000, 3000), av = clamp((a - w.la) / dt, -40, 40), dv = vx - w.lvx, da = av - (w.lav || 0);
     w.lx = x; w.lvx = vx; w.la = a; w.lav = av;
+    if (w.q.kind === 'snow') { snowStep(b, w, dt, a, Math.abs(dv) * .0022 + Math.abs(da) * .12); if (G3 && G3.water) G3.water(b, w, x, y, a); continue; }
     // маятник поверхности: s — наклон относительно горизонта (рад); толчок = изменение скорости сосуда
     w.sv += -dv * .0019 - da * .06;
     w.sv += (-46 * w.s - 3.2 * w.sv) * dt; w.s = clamp(w.s + w.sv * dt, -.8, .8);
@@ -2584,6 +2697,37 @@ function waterDraw(b, w, a) {
   for (let i = 0; i < n; i++) { const sp = 9 + (i * 7) % 11, life = 60 / sp, ph = ((t * .25 + i * .37) % life) / life, bx = -18 + (i * 13) % 36 + Math.sin(t + i) * 1.5, by = 40 - ph * 48;
     if (by < wave(bx) + 2) continue; c.beginPath(); c.arc(bx, by, .8 + (i % 3) * .5, 0, 7); c.fill(); }
   c.restore();
+}
+function snowFloor(q, x) { const u = (x - q.cx) / (q.r * .97); return q.cy + 18 - 4 * Math.max(0, 1 - u * u); }
+function snowStir(b, k) {
+  const w = b.wt; if (!w || !w.F) return;
+  for (const f of w.F) { f.rest = false; f.vx += (Math.random() * 2 - 1) * 70 * k; f.vy -= (25 + Math.random() * 70) * k; }
+  w.E = Math.max(w.E, k * 3);
+}
+function snowStep(b, w, dt, a, imp) {
+  const q = w.q, F = w.F; w.age = (w.age || 0) + dt; if (imp > .06 && w.age > .8 && b.st === 'rest' || imp > .06 && b.st !== 'rest') snowStir(b, Math.min(1, imp));
+  w.E = Math.max(0, w.E - dt); w.ph += dt;
+  const gx = Math.sin(a) * 19, gy = Math.cos(a) * 19, R = q.r - 1.6, sw = Math.min(1, w.E) * 26;
+  let moving = 0;
+  for (const f of F) {
+    if (f.rest) continue; moving++;
+    f.ph += dt * 2;
+    f.vx += (gx - f.vx * 1.5 + Math.sin(f.ph + f.y * .2) * sw + Math.sin(w.ph * .7) * 2) * dt;
+    f.vy += (gy - f.vy * 1.5 + Math.cos(f.ph * 1.3 + f.x * .2) * sw * .6) * dt;
+    f.x += f.vx * dt; f.y += f.vy * dt;
+    const dx = f.x - q.cx, dy = f.y - q.cy, d = Math.hypot(dx, dy); // стенка шара
+    if (d > R) { f.x = q.cx + dx / d * R; f.y = q.cy + dy / d * R; const vn = (f.vx * dx + f.vy * dy) / d; if (vn > 0) { f.vx -= vn * dx / d * 1.3; f.vy -= vn * dy / d * 1.3; } }
+    const fy = snowFloor(q, f.x); // сугроб: при небольшом наклоне снежинка ложится
+    if (f.y >= fy && Math.abs(a) < .5) { f.y = fy - Math.random() * 1.2; if (w.E < .05 && Math.hypot(f.vx, f.vy) < 18) { f.rest = true; f.vx = f.vy = 0; } else { f.vy = -Math.abs(f.vy) * .2; } }
+  }
+  const key = moving ? w.ph.toFixed(3) : 'rest' + a.toFixed(2);
+  if (key !== w.drawn) { w.drawn = key; snowDraw(b, w); if (w.tex) w.tex.needsUpdate = true; }
+}
+function snowDraw(b, w) {
+  const c = w.ctx; c.setTransform(w.k, 0, 0, w.k, 0, 0); c.clearRect(0, 0, b.def.w, b.def.h);
+  c.save(); c.clip(w.clip);
+  for (const f of w.F) { c.globalAlpha = f.rest ? .95 : .9; c.fillStyle = '#ffffff'; c.beginPath(); c.arc(f.x, f.y, f.r, 0, 7); c.fill(); if (!f.rest && f.r > 1.4) { c.globalAlpha = .25; c.beginPath(); c.arc(f.x, f.y, f.r * 2, 0, 7); c.fill(); } }
+  c.restore(); c.globalAlpha = 1;
 }
 function waterBoil(b, s) { const w = b.wt; if (w) { w.boil = s || 3; w.amp = Math.max(w.amp, 1.6); } }
 /* ---------- муха для мухоловки: раз в несколько минут или по клику ----------
@@ -2961,7 +3105,7 @@ function g3Make(R) {
       if (!low && def.cross) { const t1 = front(1), w1 = (W + 2 * t1.pad) * .6, h1 = H + 2 * t1.pad; quad(t1, L(0, 0, 0, w1, h1, 1, 0, -58 * Math.PI / 180), '#ffffff'); quad(t1, L(0, 0, 0, -w1, h1, 1, 0, 58 * Math.PI / 180), '#ffffff'); }
     } else {
       const dev = def.kind === 'dev', base = def.base ? def.base(v) : null, bh = base ? base.h : 0;
-      const n = low ? 1 : dev ? Math.min(6, Math.round((def.d || 16) / 3)) : Math.max(3, Math.min(6, (def.layers || 3) + 1)), thick = dev ? Math.min(5, Math.round((def.d || 16) / 3.5)) * 3.2 : Math.min(3, def.layers || 3) * 2.8 + 1;
+      const n = def.layers === 0 ? 0 : low ? 1 : dev ? Math.min(6, Math.round((def.d || 16) / 3)) : Math.max(3, Math.min(6, (def.layers || 3) + 1)), thick = dev ? Math.min(5, Math.round((def.d || 16) / 3.5)) * 3.2 : Math.min(3, def.layers || 3) * 2.8 + 1;
       const tilt = dev && def.stand ? 10 * Math.PI / 180 : 0;
       // наклон устройства на подставке: вокруг нижней кромки
       const tiltM = tilt ? new T.Matrix4().makeTranslation(0, -H / 2, 0).multiply(new T.Matrix4().makeRotationX(-tilt)).multiply(new T.Matrix4().makeTranslation(0, H / 2, 0)) : null;
@@ -3052,10 +3196,10 @@ function g3Make(R) {
       const q = b.def.bug; if (!q) continue;
       let i = bugIdx.get(b);
       if (!b.g3 || lowfx()) { if (i !== undefined) { release(P.q, i); bugIdx.delete(b); } continue; }
-      if (i === undefined) { i = alloc(P.q, null); if (i < 0) continue; bugIdx.set(b, i); setUV(P.q, i, TILE.white); setCol(P.q, i, '#16301f'); }
+      if (i === undefined) { i = alloc(P.q, null); if (i < 0) continue; bugIdx.set(b, i); const bm = (b.def.svg(b.v || 0).match(BUG_RE) || [''])[0].replace(/<g class="ri-beetle"[^>]*>/, '<g transform="translate(6 5)">').replace('<!--/bug-->', ''); const bt = tile('bug:' + b.def.t, 14, 10, bm || '<ellipse cx="7" cy="5" rx="4" ry="2.6" fill="#16301f"/>'); setUV(P.q, i, bt.uv); setCol(P.q, i, '#ffffff'); }
       const ph = (t3 % 16) / 16, k = ph < .45 ? ph / .45 : ph < .5 ? 1 : ph < .95 ? 1 - (ph - .5) / .45 : 0;
       const bx = b.x - b.def.w / 2 + q.x0 + (q.x1 - q.x0) * k, by = (b.rY != null ? b.rY : b.y) - b.def.h / 2 + q.y + k * 2;
-      tq.identity(); tv.set(bx, -by, b.z + 6); ts.set(8, 5, 1); MI.compose(tv, tq, ts); P.q.m.setMatrixAt(i, MI); P.q.dirtyM = true;
+      tq.identity(); tv.set(bx, -by, b.z + 6); ts.set(ph < .5 ? 16 : -16, 12, 1); MI.compose(tv, tq, ts); P.q.m.setMatrixAt(i, MI); P.q.dirtyM = true;
     }
     for (const [b, i] of bugIdx) if (!B.includes(b) || !b.g3) { release(P.q, i); bugIdx.delete(b); }
     // мухи у мухоловок: тельце + крылышки (машут, пока летит)

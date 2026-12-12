@@ -208,9 +208,9 @@
     G.clkT = texCanvas(G.clkC);
     const rim = mat(0x4a352a), face = new T.MeshBasicMaterial({ map: G.clkT });
     const cyl = new T.Mesh(new T.CylinderGeometry(46, 46, 12, 40), rim);
-    cyl.rotation.x = Math.PI / 2; at(cyl, 1560 + 46, 96 + 46, 6); cyl.castShadow = true; scene.add(cyl);
+    cyl.rotation.x = Math.PI / 2; at(cyl, 1572 + 46, 66 + 46, 6); cyl.castShadow = true; scene.add(cyl);
     // циферблат — отдельный круг лицом к нам: у торца цилиндра UV повёрнуты, «12» уезжала вправо
-    const dial = new T.Mesh(new T.CircleGeometry(46, 40), face); at(dial, 1560 + 46, 96 + 46, 12.2); scene.add(dial);
+    const dial = new T.Mesh(new T.CircleGeometry(46, 40), face); at(dial, 1572 + 46, 66 + 46, 12.2); scene.add(dial);
     G.clk = cyl; G.clkS = -1;
   }
   function drawClock() {
@@ -299,7 +299,7 @@
   const sideMat = {}, discGeo = new T.CircleGeometry(1, 40);
   function sideM(kind) { return sideMat[kind] || (sideMat[kind] = mat(SIDE[kind])); }
   function albumsSig() {
-    const st = C.state(); let s = JSON.stringify([st.shelves, st.hero, st.pose, st.fmt, st.arr, st.albumSt, st.libFmt, st.kind]);
+    const st = C.state(); let s = JSON.stringify([st.shelves, st.hero, st.pose, st.fmt, st.arr, st.albumSt, st.libFmt, st.kind, st.heroFrame, st.heroCol]);
     for (const el of C.elShelves()) for (const it of el.querySelectorAll('.rm-it')) s += it.style.transform + (it.classList.contains('lifted') ? 'L' : '');
     return s;
   }
@@ -336,13 +336,16 @@
     const st = C.state(), hk = st.hero;
     if (hk && C.rec(hk)) {
       const s = S.HERO.s, c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
-      const gold = g.createLinearGradient(0, 0, 256, 256); gold.addColorStop(0, '#f7d774'); gold.addColorStop(.55, '#b8862b'); gold.addColorStop(1, '#f3d27a');
-      g.fillStyle = gold; g.fillRect(0, 0, 256, 256); const p = 256 * 14 / s; g.fillStyle = '#f6f1e6'; g.fillRect(p, p, 256 - 2 * p, 256 - 2 * p);
-      const tex = texCanvas(c), inner = 256 * 26 / s;
+      // рамка на выбор (золото спокойнее прежнего, чёрная, дерево, белая, серебро, без рамки, свой цвет)
+      const F = C.heroFrame ? C.heroFrame() : { k: 'gold', a: '#d6b56a', b: '#a8843f' }, none = F.k === 'none';
+      const fg = g.createLinearGradient(0, 0, 256, 256); fg.addColorStop(0, none ? '#1d1b22' : F.a); fg.addColorStop(1, none ? '#1d1b22' : F.b);
+      g.fillStyle = fg; g.fillRect(0, 0, 256, 256); const p = 256 * 14 / s;
+      if (!none) { g.fillStyle = '#f6f1e6'; g.fillRect(p, p, 256 - 2 * p, 256 - 2 * p); }
+      const tex = texCanvas(c), inner = 256 * (none ? 4 : 26) / s;
       const fc = faceTex(hk, 150, 150, ''); const drawCov = () => { if (fc.image) { g.drawImage(fc.image, inner, inner, 256 - 2 * inner, 256 - 2 * inner); tex.needsUpdate = true; } };
       drawCov(); setTimeout(drawCov, 400); setTimeout(drawCov, 1500);
-      const goldM = mat(0xd9ad4a);
-      const b = new T.Mesh(boxGeo(s, s, 22), [goldM, goldM, goldM, goldM, new T.MeshLambertMaterial({ map: tex }), goldM]);
+      const goldM = mat(new T.Color(none ? '#1d1b22' : F.b).getHex());
+      const b = new T.Mesh(boxGeo(s, s, none ? 10 : 22), [goldM, goldM, goldM, goldM, new T.MeshLambertMaterial({ map: tex }), goldM]);
       b.position.set(S.HERO.x, -S.HERO.y, 0); b.castShadow = true; scene.add(b); ALB.list.push(b);
     }
   }
@@ -394,6 +397,32 @@
     // тени пересчитываем ~20 раз в секунду, а не каждый кадр: это второй проход по всем предметам (почти половина вызовов отрисовки)
     if (renderer.shadowMap.enabled) { G.shN = (G.shN || 0) + 1; renderer.shadowMap.needsUpdate = G.shN % 3 === 1 || ALB.shDirty; ALB.shDirty = false; }
     renderer.render(scene, camera);
+    liveStep();
+  }
+
+  /* ---------- «игра в игре»: живая уменьшенная копия сцены в текстуру (экран монитора и т.п.) ---------- */
+  // R3.liveTex({ w, h, every }) → { texture, stop() }. Две цели по очереди (ping-pong): сцена рисуется в одну,
+  // пока на экране монитора висит другая — получается бесконечное «зеркало в зеркале» без ошибки обратной связи.
+  const LIVE = [];
+  R3.liveTex = (o) => {
+    o = o || {};
+    const w = o.w || 320, h = o.h || 200, mk = () => { const t = new T.WebGLRenderTarget(w, h, { depthBuffer: true }); t.texture.colorSpace = T.SRGBColorSpace; return t; };
+    const L = { rt: [mk(), mk()], i: 0, every: Math.max(1, o.every || 3), n: 0, texture: null, live: true };
+    L.texture = L.rt[1].texture;
+    L.stop = () => { L.live = false; L.rt.forEach(t => t.dispose()); const k = LIVE.indexOf(L); if (k >= 0) LIVE.splice(k, 1); };
+    LIVE.push(L);
+    return L;
+  };
+  function liveStep() {
+    for (const L of LIVE) {
+      if (!L.live || ++L.n % L.every) continue;
+      const t = L.rt[L.i]; L.i ^= 1;
+      const sh = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = false;
+      renderer.setRenderTarget(t); renderer.render(scene, camera); renderer.setRenderTarget(null);
+      renderer.shadowMap.needsUpdate = sh;
+      L.texture = t.texture;
+      if (L.onUpdate) { try { L.onUpdate(t.texture); } catch (e) {} }
+    }
   }
 
   /* ---------- указатель ---------- */
@@ -409,6 +438,23 @@
     return null;
   }
   R3.hitAt = hitAt;
+  // видна ли в этой точке экрана сама стена (а не стол, предмет, проигрыватель перед ней) — для наклеек на стену
+  R3.wallVisible = (cx, cy) => {
+    const r = viewEl.getBoundingClientRect();
+    ndc.set(((cx - r.left) / camS.W) * 2 - 1, -((cy - r.top) / camS.H) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    for (const h of ray.intersectObjects(scene.children, true)) {
+      const o = h.object; if (!o.isMesh) continue;
+      let vis = true; for (let x = o; x; x = x.parent) if (!x.visible) { vis = false; break; }
+      if (!vis) continue;
+      const m = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (m && m.transparent && m.opacity < .5) continue;
+      if (o === G.wall) return true;
+      for (let x = o; x; x = x.parent) if (x === G.win) return true;   // окно — тоже часть стены
+      return h.point.z < 4;   // плоские вещи на самой стене (часы, рамки) не мешают
+    }
+    return true;
+  };
   // цели для перетаскивания альбомов (ящик стола и т.п.): событие room-album-drop то же, что у [data-room-drop]
   const drops = [];
   R3.addDrop = (id, obj, h) => { R3.removeDrop(id); drops.push({ id, obj, h: h || {} }); };

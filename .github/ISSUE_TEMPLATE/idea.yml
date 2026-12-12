@@ -1,0 +1,24 @@
+name: 💡 Идея / Idea
+description: Предложить улучшение · Suggest an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Зачем это нужно · What problem does it solve
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Как это может выглядеть · Proposed solution
+  - type: dropdown
+    id: area
+    attributes:
+      label: Часть приложения · Area
+      options:
+        - Библиотека и плеер · Library & player
+        - Телефон · Phone
+        - Музыкальный уголок · Music corner
+        - Soulseek
+        - Другое · Other

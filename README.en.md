@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/version-1.5.6-ff7a1a?style=for-the-badge" alt="Version 1.5.6"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/version-1.5.9-ff7a1a?style=for-the-badge" alt="Version 1.5.9"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 8+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge" alt="GPL-3.0"></a>
@@ -148,6 +148,10 @@ This project is not affiliated with Soulseek, Deezer, MusicBrainz or Microsoft.
 
 - [three.js](https://threejs.org/) (MIT) for the 3D mode of the music corner (on by default, the CSS version stays as an option), license: [pc/web/three.LICENSE.txt](pc/web/three.LICENSE.txt).
 - Go libraries listed in [pc/go.mod](pc/go.mod): dhowden/tag, getlantern/systray, jchv/go-webview2, huin/goupnp, skip2/go-qrcode.
+
+## 🤝 Contributing
+
+The code is open: report bugs and ideas in [issues](../../issues/new/choose) and send code as pull requests. See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately: [SECURITY.md](SECURITY.md).
 
 ## 📄 License
 
