@@ -640,13 +640,15 @@ function sceneDraw(x, SC, env, S) {
     const rz = rzOf(o.x, o.z); if (rz < .25) return; const d = Math.hypot(o.x - C.x, o.z - C.z); if (d > far) return;
     const sx = w / 2 + latOf(o.x, o.z) * C.F / rz, rad = (o.rad || 1.5) * C.F / rz;
     if (sx + rad < -50 || sx - rad > w + 50) return;
-    let k = d;
-    for (const b of bl) { if (b.o.inward || b.k >= k || sx + rad < b.x0 || sx - rad > b.x1) continue; if (!segHitsRect(C.x, C.z, o.x, o.z, b.o, .05)) k = Math.min(k, b.k - .01); }
-    items.push({ k, t: kind, o, rz, sx });
+    // спрайт рисуем после домов, перед которыми он стоит, но обязательно раньше домов, которые его закрывают
+    let k = d, occ = -1;
+    for (const b of bl) { if (b.o.inward || b.k >= d || sx + rad < b.x0 || sx - rad > b.x1) continue; if (segHitsRect(C.x, C.z, o.x, o.z, b.o, .05)) occ = Math.max(occ, b.k); else k = Math.min(k, b.k - .01); }
+    if (occ >= 0 && k <= occ) k = Math.min(d, occ + .001);
+    items.push({ k, d, t: kind, o, rz, sx });
   };
   for (const o of SC.props) addSpr(o, 1);
   const N = SC.npcs ? SC.npcs() : []; for (const o of N) addSpr(o, 2);
-  items.sort((a, b) => b.k - a.k);
+  items.sort((a, b) => (b.k - a.k) || ((b.d || 0) - (a.d || 0))); // при равном ключе — сначала дальний спрайт
   // 4) рисуем от дальних к ближним, туман слоями
   const band = SC.fog.band; let nextFog = Math.ceil(far / band) * band;
   const sw = SC.spr, night = SC.night || 0;
@@ -937,12 +939,17 @@ const SPR_GEN = () => {
 
 /* ================= карты земли ================= */
 function cobble(x, X0, Y0, W, H, r, base, ppm) {
-  const b = hx(base); x.fillStyle = rgb(shade(b, -.45)); x.fillRect(X0, Y0, W, H);
-  const cs = .42 * ppm;
-  for (let y = Y0; y < Y0 + H; y += cs * .8) for (let xx = X0 + ((y / cs | 0) % 2) * cs * .5; xx < X0 + W; xx += cs) {
-    const k = (r() - .5) * .35; x.fillStyle = rgb(shade(b, k)); x.beginPath(); x.ellipse(xx + (r() - .5) * cs * .2, y + (r() - .5) * cs * .2, cs * .44, cs * .36, r() * .5, 0, TAU); x.fill();
-    x.fillStyle = rgb(shade(b, k + .18), .55); x.beginPath(); x.ellipse(xx - cs * .1, y - cs * .1, cs * .22, cs * .14, 0, 0, TAU); x.fill();
+  // булыжник: тёмные швы, камни разного тона с бликом сверху-слева и тенью снизу-справа
+  const b = hx(base); x.fillStyle = rgb(shade(b, -.5)); x.fillRect(X0, Y0, W, H);
+  const cs = .4 * ppm;
+  x.save(); x.beginPath(); x.rect(X0, Y0, W, H); x.clip();
+  for (let y = Y0; y < Y0 + H + cs; y += cs * .78) for (let xx = X0 + ((Math.round((y - Y0) / (cs * .78))) % 2) * cs * .5; xx < X0 + W + cs; xx += cs * (.85 + r() * .3)) {
+    const k = (r() - .5) * .32, cx = xx + (r() - .5) * cs * .12, cy = y + (r() - .5) * cs * .12, rx = cs * (.4 + r() * .06), ry = cs * (.32 + r() * .05), rot = (r() - .5) * .6;
+    x.fillStyle = rgb(shade(b, k - .22)); x.beginPath(); x.ellipse(cx + cs * .05, cy + cs * .05, rx, ry, rot, 0, TAU); x.fill();
+    x.fillStyle = rgb(shade(b, k)); x.beginPath(); x.ellipse(cx, cy, rx * .92, ry * .9, rot, 0, TAU); x.fill();
+    x.fillStyle = rgb(shade(b, k + .2), .6); x.beginPath(); x.ellipse(cx - rx * .25, cy - ry * .3, rx * .45, ry * .3, rot, 0, TAU); x.fill();
   }
+  x.restore();
 }
 function grassGround(x, W, H, r, base, n) { x.fillStyle = base; x.fillRect(0, 0, W, H); noiseSpots(x, W, H, r, n, ['#4e6e30', '#6a8a3c', '#5a6a34', '#7a7a44', '#456428'], 4, 30, .5); for (let i = 0; i < n * 3; i++) { x.strokeStyle = rgb(shade(hx('#5a7a36'), (r() - .5) * .7), .7); x.lineWidth = 1; const px = r() * W, py = r() * H; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (r() - .5) * 3, py - 3 - r() * 4); x.stroke(); } }
 function mudSpots(x, W, H, r, n, wet) { for (let i = 0; i < n; i++) { const px = r() * W, py = r() * H, rr2 = 6 + r() * 26; const g = x.createRadialGradient(px, py, 0, px, py, rr2); g.addColorStop(0, wet && r() < .4 ? 'rgba(70,80,90,.85)' : 'rgba(90,70,48,.8)'); g.addColorStop(1, 'rgba(90,70,48,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(px, py, rr2, rr2 * .7, r() * 3, 0, TAU); x.fill(); } }
@@ -1049,9 +1056,9 @@ function inBld(B, x, z, m) { for (const b of B) if (x > b.x0 - m && x < b.x1 + m
 let TOWN_G = null;
 function townGround() {
   if (TOWN_G) return TOWN_G;
-  const ppm = 7, X0 = -66, Z0 = -66, W = 132 * ppm, H = 138 * ppm, c = cv(W, H), x = c.getContext('2d'), r = rng(31);
-  grassGround(x, W, H, r, '#5a7636', 2200);
-  mudSpots(x, W, H, r, 260, false);
+  const ppm = 11, X0 = -66, Z0 = -66, W = 132 * ppm, H = 138 * ppm, c = cv(W, H), x = c.getContext('2d'), r = rng(31);
+  grassGround(x, W, H, r, '#5a7636', 5000);
+  mudSpots(x, W, H, r, 420, false);
   const R = (x0, z0, x1, z1) => [(x0 - X0) * ppm, (z0 - Z0) * ppm, (x1 - x0) * ppm, (z1 - z0) * ppm];
   // утоптанная земля вдоль улиц
   x.fillStyle = 'rgba(110,92,66,.75)'; for (const s of STREETS) { const q = R(s[0] - 1.2, s[1] - 1.2, s[2] + 1.2, s[3] + 1.2); x.fillRect(...q); }
@@ -1309,6 +1316,7 @@ function shopOpen(name) {
   } else if (name === 'castle') { line = 'Стражник: Наместник никого не принимает. Особенно тебя.'; }
   else if (name === 'tower') { line = 'Маг: Научить магии? Ты не маг. Это не лечится. Ступай.'; items = [{ label: 'Попросить научить магии', price: 0, act: () => say(tr('«Нет.» Дверь закрылась.'), 3) }]; }
   else { line = d >= 4 ? 'Из-за двери кашляют. Не открывают.' : 'Заперто. За дверью кто-то шепчет: «Нас нет дома».'; }
+  if (!items.length) { say(title + ': ' + tr(line).replace(/^[^:]{1,24}: /, ''), 4); snd('click'); return; } // где покупать нечего — просто реплика, без окна
   G.ui = { k: 'shop', title, line, items, name, t: 0 };
   G.hour += 1 / 6;
 }
@@ -1376,7 +1384,7 @@ const FREE_LINES = ['Мы вольные клинки с Сухих равнин
 const WIZ_LINES = ['Узрите! Искры небесные!', 'Магия — дар. Не каждому дано.', 'Нет, научить не могу. Ты не маг.', 'Ещё разок — для почтенной публики!'];
 function inputFromKeys() {
   const fw = (K('KeyW') || K('ArrowUp') ? 1 : 0) - (K('KeyS') || K('ArrowDown') ? 1 : 0), st = (K('KeyD') ? 1 : 0) - (K('KeyA') ? 1 : 0), turn = (K('ArrowRight') ? 1 : 0) - (K('ArrowLeft') ? 1 : 0);
-  return { fw, st, turn, run: K('ShiftLeft'), crouch: PR('KeyC') || PR('ControlLeft') || PR('ControlRight'), atk: PR('Mouse0') || PR('KeyJ') || PR('Space'), blk: K('Mouse2') || K('KeyK'), act: PR('KeyE'), eat: PR('KeyF'), dig: [1, 2, 3, 4, 5, 6].find(i => PR('Digit' + i)) || 0, any: PR('KeyE') || PR('Space') || PR('Mouse0') };
+  return { fw, st, turn, run: K('ShiftLeft'), crouch: PR('KeyC') || PR('ControlLeft') || PR('ControlRight'), atk: PR('Mouse0') || PR('KeyJ') || PR('Space'), blk: K('Mouse2') || K('KeyK'), act: PR('KeyE'), esc: PR('Escape') || PR('Backspace') || PR('KeyQ'), eat: PR('KeyF'), dig: [1, 2, 3, 4, 5, 6].find(i => PR('Digit' + i)) || 0, any: PR('KeyE') || PR('Space') || PR('Mouse0') };
 }
 function playerStep(dt, inp) {
   const p = G.p; if (p.dead) return;
@@ -1665,15 +1673,16 @@ function aiRoute(g) {
 function step(dt) {
   const p = G.p; G.t += dt; G.fade = Math.min(1, G.fade + dt * 1.5); G.hint = Math.max(0, G.hint - dt);
   const inp = G.play ? inputFromKeys() : aiInput(dt);
+  let closed = false;
   // окна поверх игры
   if (G.ui) {
     const U = G.ui; U.t += dt;
     if (U.k === 'anim' && U.t >= U.dur) { G.ui = null; U.done && U.done(); }
-    else if (G.play && U.k === 'shop') { if (inp.dig && U.items[inp.dig - 1]) U.items[inp.dig - 1].act(); else if (inp.act) G.ui = null; }
+    else if (G.play && U.k === 'shop') { if (inp.dig && U.items[inp.dig - 1]) U.items[inp.dig - 1].act(); else if (U.t > .25 && (inp.act || inp.atk || inp.esc || inp.fw || inp.st || inp.blk)) { G.ui = null; closed = true; } }
     else if (G.play && U.k === 'choice') { if (inp.dig && U.opts[inp.dig - 1]) { G.ui = null; U.opts[inp.dig - 1].act(); } }
     else if (U.k === 'end' && ((G.play && U.t > 2 && inp.any) || U.t > (G.play ? 14 : 7))) newGame();
   }
-  if (!G.ui || G.ui.k === 'shop') playerStep(dt, G.ui ? { fw: 0, st: 0, turn: 0 } : inp);
+  if (!G.ui || G.ui.k === 'shop') playerStep(dt, G.ui || closed ? { fw: 0, st: 0, turn: 0 } : inp); // в кадре закрытия E не должна снова открыть окно
   if (G.sc === 'town') townStep(dt); else if (G.sc === 'war') warStep(dt); else if (G.sc === 'jail') jailStep(dt); else for (const o of G.npcs) npcCommon(o, dt);
   // время и нужды
   if (G.sc === 'town' || G.sc === 'home') {
@@ -1711,26 +1720,50 @@ function skyDraw(x, c, D, ov, smoke) { // рисуется в режиме desti
 /* ---------- руки от первого лица ---------- */
 const SKIN = hx('#e2b48c'), SLEEVE = hx('#6a5a44');
 function armDraw(x, ax, ay, hx2, hy2, s, cr, side, t) {
-  // ax,ay — у края экрана (плечо), hx2,hy2 — кисть
+  // ax,ay — у края экрана (плечо), hx2,hy2 — кисть. Рукав и предплечье — сужающиеся формы с тенью и контуром
   if (cr) { hx2 += Math.sin(t * 31) * s * .006; hy2 += Math.sin(t * 23) * s * .004; }
   const sleeve = cr ? mix(SLEEVE, [90, 90, 90], .3) : SLEEVE, skin = cr ? mix(SKIN, [150, 150, 140], .35) : SKIN;
-  x.lineCap = 'round';
-  x.strokeStyle = rgb(shade(sleeve, -.15)); x.lineWidth = s * .2; x.beginPath(); x.moveTo(ax, ay); x.lineTo(lerp(ax, hx2, .62), lerp(ay, hy2, .62)); x.stroke();
-  x.strokeStyle = rgb(skin); x.lineWidth = s * .13; x.beginPath(); x.moveTo(lerp(ax, hx2, .55), lerp(ay, hy2, .55)); x.lineTo(hx2, hy2); x.stroke();
-  x.strokeStyle = rgb(shade(sleeve, .1)); x.lineWidth = s * .17; x.beginPath(); x.moveTo(lerp(ax, hx2, .5), lerp(ay, hy2, .5)); x.lineTo(lerp(ax, hx2, .6), lerp(ay, hy2, .6)); x.stroke();
-  x.fillStyle = rgb(skin); x.beginPath(); x.ellipse(hx2, hy2, s * .095, s * .08, 0, 0, TAU); x.fill();
+  const dx = hx2 - ax, dy = hy2 - ay, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+  const P = (u, wd) => [ax + dx * u + nx * wd, ay + dy * u + ny * wd];
+  const quad = (u0, w0, u1, w1, fill) => { const a = P(u0, w0), b = P(u1, w1), c = P(u1, -w1), d = P(u0, -w0); x.fillStyle = fill; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.lineTo(c[0], c[1]); x.lineTo(d[0], d[1]); x.closePath(); x.fill(); x.stroke(); };
+  x.lineJoin = 'round'; x.strokeStyle = 'rgba(30,20,14,.55)'; x.lineWidth = Math.max(1, s * .008);
+  // предплечье (кожа) под манжетой
+  const gS = x.createLinearGradient(...P(.6, s * .07), ...P(.6, -s * .07)); gS.addColorStop(0, rgb(shade(skin, .12))); gS.addColorStop(1, rgb(shade(skin, -.22))); quad(.56, s * .068, .97, s * .056, gS);
+  // рукав: светлая сторона и складки
+  const gR = x.createLinearGradient(...P(.3, s * .12), ...P(.3, -s * .12)); gR.addColorStop(0, rgb(shade(sleeve, .12))); gR.addColorStop(.6, rgb(shade(sleeve, -.12))); gR.addColorStop(1, rgb(shade(sleeve, -.32))); quad(-.05, s * .125, .6, s * .092, gR);
+  x.strokeStyle = rgb(shade(sleeve, -.4), .5); for (const u of [.22, .36]) { const a = P(u, s * .08), b = P(u + .05, -s * .06); x.beginPath(); x.moveTo(a[0], a[1]); x.quadraticCurveTo(...P(u + .05, s * .01), b[0], b[1]); x.stroke(); }
+  // манжета
+  x.strokeStyle = 'rgba(30,20,14,.55)'; quad(.55, s * .1, .62, s * .095, rgb(shade(sleeve, -.05)));
+  x.fillStyle = 'rgba(255,240,210,.18)'; { const a = P(.555, s * .09), b = P(.6, s * .085); x.fillRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]) + 1, Math.abs(b[1] - a[1]) + 1); }
+  // кулак
+  x.save(); x.translate(hx2, hy2); x.rotate(Math.atan2(uy, ux));
+  const gH = x.createLinearGradient(0, -s * .08, 0, s * .08); gH.addColorStop(0, rgb(shade(skin, .1))); gH.addColorStop(1, rgb(shade(skin, -.25))); x.fillStyle = gH;
+  x.beginPath(); x.ellipse(0, 0, s * .085, s * .075, 0, 0, TAU); x.fill(); x.stroke();
+  x.strokeStyle = rgb(shade(skin, -.4), .6); x.lineWidth = Math.max(1, s * .006); for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(s * (.02 + i * .022), 0, s * .06, -.5, .5); x.stroke(); }
+  x.fillStyle = rgb(shade(skin, -.08)); x.beginPath(); x.ellipse(-s * .03, -s * .055, s * .04, s * .022, .3, 0, TAU); x.fill(); // большой палец
+  x.restore();
   if (cr) { // бинты и мультяшное пятнышко
-    x.strokeStyle = '#efe8da'; x.lineWidth = s * .05; for (let i = 0; i < 4; i++) { const u = .58 + i * .1; x.beginPath(); x.moveTo(lerp(ax, hx2, u) - s * .07, lerp(ay, hy2, u) - s * .03); x.lineTo(lerp(ax, hx2, u) + s * .07, lerp(ay, hy2, u) + s * .03); x.stroke(); }
-    x.fillStyle = '#c83a3a'; x.beginPath(); x.ellipse(lerp(ax, hx2, .75), lerp(ay, hy2, .75), s * .025, s * .018, 0, 0, TAU); x.fill();
+    x.strokeStyle = '#efe8da'; x.lineWidth = s * .05; for (let i = 0; i < 4; i++) { const u = .58 + i * .1; x.beginPath(); x.moveTo(...P(u - .02, s * .085)); x.lineTo(...P(u + .02, -s * .085)); x.stroke(); }
+    x.fillStyle = '#c83a3a'; x.beginPath(); x.ellipse(...P(.75, 0), s * .025, s * .018, 0, 0, TAU); x.fill();
   }
 }
 function swordDraw(x, hx2, hy2, s, ang) {
-  x.save(); x.translate(hx2, hy2); x.rotate(ang);
-  x.fillStyle = '#3a2a1a'; x.fillRect(-s * .025, -s * .02, s * .05, s * .2);
-  x.fillStyle = '#8a6a30'; x.fillRect(-s * .11, -s * .04, s * .22, s * .04);
-  const g = x.createLinearGradient(-s * .04, 0, s * .04, 0); g.addColorStop(0, '#f0f4f8'); g.addColorStop(.5, '#b8c0c8'); g.addColorStop(1, '#7a828a'); x.fillStyle = g;
-  x.beginPath(); x.moveTo(-s * .035, -s * .04); x.lineTo(s * .035, -s * .04); x.lineTo(s * .025, -s * .95); x.lineTo(0, -s * 1.02); x.lineTo(-s * .025, -s * .95); x.closePath(); x.fill();
-  x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(-s * .006, -s * .9, s * .012, s * .82);
+  x.save(); x.translate(hx2, hy2); x.rotate(ang); x.translate(0, -s * .08); x.lineJoin = 'round'; // кулак обхватывает середину рукояти
+  const ol = 'rgba(25,20,16,.6)'; x.strokeStyle = ol; x.lineWidth = Math.max(1, s * .006);
+  // клинок: долы, скосы, блик
+  const g = x.createLinearGradient(-s * .04, 0, s * .04, 0); g.addColorStop(0, '#f4f7fa'); g.addColorStop(.48, '#c4ccd4'); g.addColorStop(.52, '#9aa3ac'); g.addColorStop(1, '#6c747c'); x.fillStyle = g;
+  x.beginPath(); x.moveTo(-s * .036, -s * .05); x.lineTo(s * .036, -s * .05); x.lineTo(s * .03, -s * .9); x.lineTo(0, -s * 1.02); x.lineTo(-s * .03, -s * .9); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = 'rgba(70,80,90,.45)'; x.fillRect(-s * .007, -s * .78, s * .014, s * .7); // дол
+  x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.moveTo(-s * .03, -s * .06); x.lineTo(-s * .022, -s * .06); x.lineTo(-s * .019, -s * .88); x.lineTo(-s * .026, -s * .88); x.fill();
+  // рукоять в коже с обмоткой
+  x.fillStyle = '#4a3020'; x.beginPath(); x.rect(-s * .024, -s * .02, s * .048, s * .2); x.fill(); x.stroke();
+  x.strokeStyle = 'rgba(20,12,6,.6)'; for (let i = 0; i < 6; i++) { const y = s * (.0 + i * .03); x.beginPath(); x.moveTo(-s * .024, y); x.lineTo(s * .024, y + s * .018); x.stroke(); }
+  // гарда — выгнутая, с латунными концами
+  x.strokeStyle = ol; const gg = x.createLinearGradient(0, -s * .07, 0, -s * .02); gg.addColorStop(0, '#d8b060'); gg.addColorStop(1, '#7a5a24'); x.fillStyle = gg;
+  x.beginPath(); x.moveTo(-s * .13, -s * .075); x.quadraticCurveTo(0, -s * .03, s * .13, -s * .075); x.lineTo(s * .13, -s * .045); x.quadraticCurveTo(0, -s * .0, -s * .13, -s * .045); x.closePath(); x.fill(); x.stroke();
+  for (const sx of [-1, 1]) { x.beginPath(); x.arc(sx * s * .13, -s * .06, s * .018, 0, TAU); x.fill(); x.stroke(); }
+  // навершие
+  x.beginPath(); x.arc(0, s * .2, s * .03, 0, TAU); x.fill(); x.stroke();
   x.restore();
 }
 function handsDraw(x, w, h) {
@@ -1755,11 +1788,11 @@ function handsDraw(x, w, h) {
     armDraw(x, sd > 0 ? w * 1.08 : -w * .08, h * .84 + bob, hx3, hy3, s, true, sd, t);
     x.strokeStyle = '#cbbd9e'; x.lineWidth = h * .03; x.beginPath(); x.moveTo(E2, h * .7); x.lineTo(lerp(hx3, E2, .45), h * .88); x.stroke(); };
   // левая
-  if (cl) sling(-1); else armDraw(x, w * .08, h * 1.1, lhx, lhy, s, false, -1, t);
   if (swordL) swordDraw(x, lhx, lhy, s, lang);
+  if (cl) sling(-1); else armDraw(x, w * .08, h * 1.1, lhx, lhy, s, false, -1, t);
   if (p.blk && !cl && !swordL) { x.fillStyle = 'rgba(255,255,255,.12)'; x.beginPath(); x.ellipse(lhx, lhy - s * .05, s * .3, s * .1, -.2, 0, TAU); x.fill(); }
-  if (cr) sling(1); else armDraw(x, w * .95, h * 1.1, rhx, rhy, s, false, 1, t);
   if (swordR) swordDraw(x, rhx, rhy, s, rang);
+  if (cr) sling(1); else armDraw(x, w * .95, h * 1.1, rhx, rhy, s, false, 1, t);
   if (a > 0 && ph > .05 && ph < .8 && !both) { x.strokeStyle = `rgba(255,255,255,${(.35 * (1 - ph)).toFixed(3)})`; x.lineWidth = h * .02; x.beginPath(); x.arc(w * .6, h * 1.1, h * .55, -2.4 + ph * .3, -1.0 + ph * .6); x.stroke(); }
   if (p.dbl && a > .55 && a < .9) { x.fillStyle = 'rgba(255,220,100,.8)'; x.font = `800 ${h * .05 | 0}px system-ui,sans-serif`; x.textAlign = 'center'; x.fillText('×2', w * .5, h * .42); x.textAlign = 'left'; }
 }
