@@ -72,7 +72,7 @@ final class Sync {
     }
 
     static boolean selected(JSONObject s) {
-        return s.optBoolean("all") || s.optBoolean("favs") || len(s.optJSONArray("artists")) > 0 || len(s.optJSONArray("albums")) > 0;
+        return s.optBoolean("all") || s.optBoolean("favs") || s.optBoolean("pls") || len(s.optJSONArray("artists")) > 0 || len(s.optJSONArray("albums")) > 0;
     }
 
     private static int len(JSONArray a) { return a == null ? 0 : a.length(); }
@@ -188,7 +188,7 @@ final class Sync {
     }
 
     private static String planBody(JSONObject s) throws Exception {
-        return new JSONObject().put("all", s.optBoolean("all")).put("favs", s.optBoolean("favs"))
+        return new JSONObject().put("all", s.optBoolean("all")).put("favs", s.optBoolean("favs")).put("pls", s.optBoolean("pls"))
                 .put("artists", s.optJSONArray("artists") == null ? new JSONArray() : s.optJSONArray("artists"))
                 .put("albums", s.optJSONArray("albums") == null ? new JSONArray() : s.optJSONArray("albums")).toString();
     }

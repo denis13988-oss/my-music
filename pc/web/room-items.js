@@ -287,7 +287,7 @@ const ITEMS = {
       <path d="M14 30 Q14 22 26 28 Q28 40 18 40 Q12 38 14 30 Z M50 30 Q50 22 38 28 Q36 40 46 40 Q52 38 50 30 Z" fill="${OL}"/>
       <circle cx="20" cy="30" r="2" fill="#fff"/><circle cx="44" cy="30" r="2" fill="#fff"/><path d="M28 50 Q32 52 36 50" fill="none" stroke="${OL}" stroke-width="2"/>
       <path d="M22 62 L42 62 L46 96 L18 96 Z" fill="#8cff8a" ${S3}/>
-      <path d="M22 66 L10 84 M42 66 L54 84" ${S3} stroke-width="6"/><path d="M22 66 L10 84 M42 66 L54 84" stroke="#8cff8a" stroke-width="3" stroke-linecap="round"/>
+      <path d="M22 66 L10 84 M42 66 L54 84" stroke="${OL}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M22 66 L10 84 M42 66 L54 84" stroke="#8cff8a" stroke-width="3" stroke-linecap="round"/>
       <path d="M24 96 L22 102 M40 96 L42 102" ${S3}/></g>
       ${HL('M16 14 Q22 8 30 8', .6)}`; } },
 
@@ -2416,7 +2416,6 @@ const SAY = {
   marine: ['Сталь, вера и громкость!', 'Ересь не пройдёт на эту полку!', 'Кровь для баса! Черепа для трона звука!', 'Без страха. Без жалости. Без пропусков треков!', 'Сожги сомнения, сделай погромче!', 'В тёмном будущем есть только война… и плейлисты!'],
   iceking: ['Корона холодна, как долг перед отцом…', 'Отец, твой трон теперь мой.', 'Всё живое однажды замёрзнет.', 'Мой клинок голоден, а музыка — лёд.', 'Север помнит каждую клятву.', 'Склонись перед троном изо льда.']
 };
-const VOICE = { marine: { pitch: .55, rate: .92 }, iceking: { pitch: .35, rate: .8 } };
 function say(b) {
   const list = SAY[b.def.say]; if (!list) return;
   b.sayI = ((b.sayI == null ? Math.random() * list.length | 0 : b.sayI) + 1) % list.length;
@@ -2433,15 +2432,7 @@ function say(b) {
   }
   if (FR.playing) return; // во время музыки молча
   snd(b.def.frost ? 'frost' : 'shout', b.def, .7);
-  try {
-    const ss = window.speechSynthesis; if (!ss) return;
-    ss.cancel();
-    const u = new SpeechSynthesisUtterance(text), lg = (typeof I18N !== 'undefined' && I18N.lang) || 'ru', vc = VOICE[b.def.say] || {};
-    u.lang = { uk: 'uk-UA', en: 'en-US', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', pt: 'pt-BR', pl: 'pl-PL', tr: 'tr-TR', zh: 'zh-CN', ja: 'ja-JP' }[lg] || 'ru-RU';
-    const v = ss.getVoices().find(x => x.lang && x.lang.toLowerCase().startsWith(u.lang.slice(0, 2))); if (v) u.voice = v;
-    u.pitch = vc.pitch || .6; u.rate = vc.rate || .9; u.volume = Math.min(1, vol());
-    ss.speak(u);
-  } catch (e) {}
+  // голосом не говорим (Денис 12:58: «убери робо озвучку») — только облачко и звук
 }
 // бонг: от куста конопли к чаше летит шишка, бонг булькает, по комнате дым, экран зеленеет, в окне машет растаман
 let bongBusy = 0;
@@ -2928,7 +2919,7 @@ window.RoomItems = {
   ITEMS, add: (t, v) => addItem(t, v), restore: restoreAll, sweep,
   knock(x, y, dir, force) { let best = null, bd = 140; for (const b of B) if (b.st === 'rest') { const d = Math.hypot(b.x - x, (b.y + b.def.h / 2) - y); if (d < bd) { bd = d; best = b; } } if (best) push(best, dir || 1, force || 500); return !!best; },
   list: () => B.map(bodyOut),
-  _dbg: () => ({ B, SH, surf: surfList() }),
+  _dbg: () => ({ B, SH, surf: surfList(), G3 }),
   fight(t1, t2) { const a = B.find(b => b.t === t1), b = B.find(b => b.t === t2 && b !== a); return a && b ? fightStart(a.x < b.x ? a : b, a.x < b.x ? b : a) : false; },
   _clear() { for (const x of B) { catOff(x); hide(x); } B = []; persist(); }
 };
@@ -2964,7 +2955,7 @@ window.addEventListener('room3d-ready', e => { if (C) g3Init(e.detail || window.
 window.addEventListener('room3d-off', g3Off);
 
 function g3Make(R) {
-  const T = R.THREE, AT = 2048;
+  const T = R.THREE, AT = lowfx() ? 2048 : Math.min(4096, (R.renderer && R.renderer.capabilities && R.renderer.capabilities.maxTextureSize) || 2048); // атлас 4096: много видов и вариантов (Денис 13:02: пустые серые карточки)
   const cv = document.createElement('canvas'); cv.width = cv.height = AT;
   const cx = cv.getContext('2d');
   // служебные плитки: белая (для однотонных квадов), мягкая тень, свечение
@@ -2975,9 +2966,16 @@ function g3Make(R) {
   cx.fillStyle = g; cx.fillRect(128, 0, 64, 64);
   const tex = R.texCanvas(cv);
   const uvOf = (x, y, w, h) => [x / AT, 1 - (y + h) / AT, w / AT, h / AT];
-  const TILE = { white: uvOf(4, 4, 8, 8), shadow: uvOf(48, 0, 64, 64), glow: uvOf(128, 0, 64, 64) };
+  const TILE = { none: uvOf(20, 4, 8, 8), white: uvOf(4, 4, 8, 8), shadow: uvOf(48, 0, 64, 64), glow: uvOf(128, 0, 64, 64) };
   const pack = { x: 200, y: 0, rowH: 70 }; // плитки рисунков идут после служебных
   const tiles = new Map();
+  let agen = 0, lastPack = 0;
+  function compact() {
+    lastPack = performance.now(); agen++;
+    tiles.clear(); pack.x = 200; pack.y = 0; pack.rowH = 70;
+    cx.clearRect(200, 0, AT - 200, 72); cx.clearRect(0, 72, AT, AT - 72);
+    texDirty = true; if (typeof aCache !== 'undefined') aCache.clear();
+  }
   let texDirty = false;
 
   // сдвиг UV по экземпляру: один атлас на все предметы
@@ -3010,6 +3008,25 @@ function g3Make(R) {
     b: pool(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial(), 320, false)
   };
   P.s.m.renderOrder = 1; P.g.m.renderOrder = 2;
+  // точный выбор (Денис 12:57: жмёт на грибок — срабатывает шлем): луч попадает в прямоугольный квад вместе с прозрачными
+  // полями и отступом плитки, поэтому соседний предмет «перехватывал» клик. Здесь отбрасываем попадания в прозрачные пиксели
+  // атласа (как alphaTest при рисовании) и в квады без хозяина (жуки, мухи, осколки) — и для своих кликов, и для Room3D.hitAt
+  // (иначе наши квады закрывали шарик кота и чашку на столе).
+  const aCache = new Map();
+  const alphaAt = (px, py) => { const k = px + py * AT; let a = aCache.get(k); if (a === undefined) { try { a = cx.getImageData(px, py, 1, 1).data[3]; } catch (e) { a = 255; } if (aCache.size > 4096) aCache.clear(); aCache.set(k, a); } return a; };
+  const rawQ = P.q.m.raycast.bind(P.q.m), tmpH = [];
+  P.q.m.raycast = function (rc, out) {
+    tmpH.length = 0; rawQ(rc, tmpH);
+    const ua = P.q.m.geometry.attributes.uvR;
+    for (const h of tmpH) {
+      const i = h.instanceId; if (i == null || !P.q.owner[i] || !h.uv) continue;
+      const u = ua.getX(i) + h.uv.x * ua.getZ(i), v = ua.getY(i) + h.uv.y * ua.getW(i);
+      const px = Math.min(AT - 1, Math.max(0, Math.floor(u * AT))), py = Math.min(AT - 1, Math.max(0, Math.floor((1 - v) * AT)));
+      if (alphaAt(px, py) >= 115) out.push(h);
+    }
+  };
+  for (const k of ['c', 'b']) { const p = P[k], raw = p.m.raycast.bind(p.m), tmp = []; p.m.raycast = function (rc, out) { tmp.length = 0; raw(rc, tmp); for (const h of tmp) if (h.instanceId != null && p.owner[h.instanceId]) out.push(h); }; }
+  for (const k of ['s', 'g']) P[k].m.raycast = () => {};
   const meshes = Object.values(P).map(p => p.m);
   for (const m of meshes) R.add(m);
   // клики по предметам: квады, цилиндры и коробки знают, чей это экземпляр
@@ -3023,13 +3040,16 @@ function g3Make(R) {
     const pad = Math.round(Math.max(w, h) * .1), sc = Math.min(2, 300 / Math.max(w + 2 * pad, h + 2 * pad));
     const pw = Math.ceil((w + 2 * pad) * sc), ph = Math.ceil((h + 2 * pad) * sc);
     if (pack.x + pw > AT) { pack.x = 0; pack.y += pack.rowH + 2; pack.rowH = 0; }
-    if (pack.y + ph > AT) { t = { uv: TILE.white, pad, ok: false, full: true }; tiles.set(key, t); return t; } // атлас полон (не бывает при ≤40 видах)
+    if (pack.y + ph > AT) { // атлас полон: выбрасываем все плитки и перерисовываем только то, что сейчас стоит в уголке
+      if (performance.now() - lastPack > 3000) { compact(); return tile(key, w, h, markup); }
+      return { uv: TILE.none, pad, ok: false, full: true }; // не серая карточка, а пусто — до следующей уборки
+    }
     const x = pack.x, y = pack.y; pack.x += pw + 2; pack.rowH = Math.max(pack.rowH, ph);
     t = { uv: uvOf(x, y, pw, ph), pad, ok: false };
     tiles.set(key, t);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${ph}" viewBox="${-pad} ${-pad} ${w + 2 * pad} ${h + 2 * pad}" overflow="visible">${markup}</svg>`;
     const im = new Image();
-    im.onload = () => { cx.clearRect(x, y, pw, ph); cx.drawImage(im, x, y, pw, ph); t.ok = true; texDirty = true; for (const b of B) if (b.g3) b.g3.k0 = ''; };
+    im.onload = () => { cx.clearRect(x, y, pw, ph); cx.drawImage(im, x, y, pw, ph); t.ok = true; texDirty = true; aCache.clear(); for (const b of B) if (b.g3) b.g3.k0 = ''; };
     im.onerror = () => { t.bad = true; };
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     return t;
@@ -3148,7 +3168,7 @@ function g3Make(R) {
       const vis = b.el && b.el.isConnected && b.st !== 'broken' && b.st !== 'floor';
       if (!vis) { if (b.g3) drop(b); continue; }
       seen.add(b);
-      const key = b.t + ':' + (b.v % (b.def.nv || 1)) + (lowfx() ? ':l' : '') + (b.eat ? ':e' : '') + (b.say ? ':s' : '') + (b.def.kind === 'cube' ? ':c' + (b.cs || 0) : '');
+      const key = agen + ':' + b.t + ':' + (b.v % (b.def.nv || 1)) + (lowfx() ? ':l' : '') + (b.eat ? ':e' : '') + (b.say ? ':s' : '') + (b.def.kind === 'cube' ? ':c' + (b.cs || 0) : '');
       if (!b.g3 || b.g3.key !== key) { drop(b); build(b); b.g3.key = key; }
       // покачивание под музыку — как CSS-анимации sway/float/bob
       const an = b.def.anim; let sw = 0, fy = 0;
@@ -3196,7 +3216,8 @@ function g3Make(R) {
       const q = b.def.bug; if (!q) continue;
       let i = bugIdx.get(b);
       if (!b.g3 || lowfx()) { if (i !== undefined) { release(P.q, i); bugIdx.delete(b); } continue; }
-      if (i === undefined) { i = alloc(P.q, null); if (i < 0) continue; bugIdx.set(b, i); const bm = (b.def.svg(b.v || 0).match(BUG_RE) || [''])[0].replace(/<g class="ri-beetle"[^>]*>/, '<g transform="translate(6 5)">').replace('<!--/bug-->', ''); const bt = tile('bug:' + b.def.t, 14, 10, bm || '<ellipse cx="7" cy="5" rx="4" ry="2.6" fill="#16301f"/>'); setUV(P.q, i, bt.uv); setCol(P.q, i, '#ffffff'); }
+      if (i !== undefined && b._bg !== agen) { release(P.q, i); bugIdx.delete(b); i = undefined; }
+      if (i === undefined) { i = alloc(P.q, null); if (i < 0) continue; bugIdx.set(b, i); b._bg = agen; const bm = (b.def.svg(b.v || 0).match(BUG_RE) || [''])[0].replace(/<g class="ri-beetle"[^>]*>/, '<g transform="translate(6 5)">').replace('<!--/bug-->', ''); const bt = tile('bug:' + b.def.t, 14, 10, bm || '<ellipse cx="7" cy="5" rx="4" ry="2.6" fill="#16301f"/>'); setUV(P.q, i, bt.uv); setCol(P.q, i, '#ffffff'); }
       const ph = (t3 % 16) / 16, k = ph < .45 ? ph / .45 : ph < .5 ? 1 : ph < .95 ? 1 - (ph - .5) / .45 : 0;
       const bx = b.x - b.def.w / 2 + q.x0 + (q.x1 - q.x0) * k, by = (b.rY != null ? b.rY : b.y) - b.def.h / 2 + q.y + k * 2;
       tq.identity(); tv.set(bx, -by, b.z + 6); ts.set(ph < .5 ? 16 : -16, 12, 1); MI.compose(tv, tq, ts); P.q.m.setMatrixAt(i, MI); P.q.dirtyM = true;
@@ -3257,7 +3278,7 @@ function g3Make(R) {
   }
   function waterOff(w) { if (w && w.mesh) { try { R.remove(w.mesh); w.mesh.material.dispose(); w.tex.dispose(); } catch (e) {} w.mesh = null; w.tex = null; } }
   return {
-    R, root: C.root, meshes, tex, P, tiles, water(b, w, x, y, a) { if (!w) waterOff(b.wt); else water(b, w, x, y, a); }, waterOff,
+    R, root: C.root, meshes, tex, P, tiles, pickAt: (x, y) => pickB({ clientX: x, clientY: y }), water(b, w, x, y, a) { if (!w) waterOff(b.wt); else water(b, w, x, y, a); }, waterOff,
     stats: () => ({ calls: meshes.length, quads: P.q.top - P.q.free.length, cyl: P.c.top - P.c.free.length, box: P.b.top - P.b.free.length, glow: P.g.top - P.g.free.length, tiles: tiles.size, shards: shIdx.size }),
     dispose() { unFrame(); if (view) { view.removeEventListener('pointerdown', onDown3, true); view.removeEventListener('contextmenu', onCtx3, true); view.removeEventListener('wheel', onWheel3, { capture: true }); } }
   };

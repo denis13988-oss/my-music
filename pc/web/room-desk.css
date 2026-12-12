@@ -171,3 +171,26 @@ html.lowfx .dk-mini { transition:none; }
 .dk-conled.b { left:6px; right:6px; width:auto; margin:0; top:auto; bottom:3px; background:#3a8aff; box-shadow:0 0 6px #3a8aff; }
 .dk-pad { cursor:pointer; }
 .dk-padc { display:block; filter:drop-shadow(0 1px 0 rgba(0,0,0,.4)); }
+/* меню игр во весь экран (обычный клик по монитору/телевизору) */
+.dk-full.menu { cursor:default; }
+.dk-full.menu .dk-fbar { display:none; }
+.dk-gm { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(6,6,12,.72); color:#fff; font:15px/1.35 system-ui, sans-serif; overflow:auto; padding:24px; box-sizing:border-box; }
+.dk-gmw { position:relative; width:min(1100px, 100%); text-align:center; }
+.dk-gm h2 { margin:0 0 22px; font:800 34px/1.1 system-ui, sans-serif; letter-spacing:.3px; }
+.dk-gmg { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:14px; }
+.dk-gmc { display:flex; flex-direction:column; align-items:center; gap:6px; padding:18px 14px 16px; border:2px solid rgba(255,255,255,.1); border-radius:18px; background:rgba(255,255,255,.07); color:#fff; cursor:pointer; font:inherit; transition:transform .12s, background .12s, border-color .12s; }
+.dk-gmc:hover { transform:translateY(-3px); background:rgba(255,255,255,.14); border-color:var(--acc, #ff7a2f); }
+.dk-gmc.cur { border-color:rgba(255,255,255,.35); }
+.dk-gmc b { font-size:42px; line-height:1; }
+.dk-gmc span { font-weight:800; font-size:18px; }
+.dk-gmc i { font-style:normal; font-size:12.5px; opacity:.7; min-height:2.7em; }
+.dk-gmc.vis { background:rgba(255,255,255,.03); }
+.dk-gm p { margin:20px 0 0; opacity:.65; font-size:13px; }
+.dk-gmx { position:absolute; right:0; top:0; width:40px; height:40px; border:0; border-radius:12px; background:rgba(255,255,255,.1); color:#fff; font-size:16px; cursor:pointer; }
+.dk-gmx:hover { background:rgba(255,255,255,.2); }
+/* одноразовая подсказка над монитором */
+.dk-hint { position:absolute; left:0; top:0; transform:translate(-50%, -100%); white-space:nowrap; padding:7px 13px; border-radius:12px; background:var(--acc, #ff7a2f); color:var(--on-acc, #fff); font:700 13px/1 system-ui, sans-serif; box-shadow:0 6px 18px rgba(0,0,0,.4); cursor:pointer; pointer-events:auto; animation:dkHint 1.4s ease-in-out infinite; }
+.dk-hint::after { content:''; position:absolute; left:50%; bottom:-6px; margin-left:-6px; border:6px solid transparent; border-bottom:0; border-top-color:var(--acc, #ff7a2f); }
+.dk-hint.gl { z-index:5; }
+@keyframes dkHint { 0%, 100% { margin-top:0; } 50% { margin-top:-6px; } }
+html.lowfx .dk-hint { animation:none; }

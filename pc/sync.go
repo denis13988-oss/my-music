@@ -82,12 +82,17 @@ func syncHandler(w http.ResponseWriter, r *http.Request) bool {
 		arts := map[string]*syncArtist{}
 		var total, favBytes int64
 		favN := 0
+		plIn, plN, plBytes := plTrackSet(), 0, int64(0)
 		for _, t := range all {
 			sz := fileSize(t.path)
 			total += sz
 			if t.Fav {
 				favN++
 				favBytes += sz
+			}
+			if plIn[t.ID] {
+				plN++
+				plBytes += sz
 			}
 			a := arts[t.Artist]
 			if a == nil {
@@ -115,11 +120,12 @@ func syncHandler(w http.ResponseWriter, r *http.Request) bool {
 			list = append(list, a)
 		}
 		sort.Slice(list, func(i, j int) bool { return strings.ToLower(list[i].Name) < strings.ToLower(list[j].Name) })
-		writeJSONGz(w, r, map[string]any{"artists": list, "n": len(all), "bytes": total, "fav_n": favN, "fav_bytes": favBytes})
+		writeJSONGz(w, r, map[string]any{"artists": list, "n": len(all), "bytes": total, "fav_n": favN, "fav_bytes": favBytes, "pl_n": plN, "pl_bytes": plBytes})
 	case r.Method == http.MethodPost && p == "/api/sync/plan":
 		var b struct {
 			All     bool        `json:"all"`
 			Favs    bool        `json:"favs"`
+			Pls     bool        `json:"pls"` // треки из плейлистов
 			Artists []string    `json:"artists"`
 			Albums  [][2]string `json:"albums"`
 		}
@@ -137,8 +143,12 @@ func syncHandler(w http.ResponseWriter, r *http.Request) bool {
 		}
 		var out []syncTrack
 		var bytes int64
+		pls := map[string]bool{}
+		if b.Pls {
+			pls = plTrackSet()
+		}
 		for _, t := range syncSnapshot() {
-			if b.All || (b.Favs && t.Fav) || arts[t.Artist] || albs[[2]string{t.Artist, t.Album}] {
+			if b.All || (b.Favs && t.Fav) || (b.Pls && pls[t.ID]) || arts[t.Artist] || albs[[2]string{t.Artist, t.Album}] {
 				sz := fileSize(t.path)
 				out = append(out, syncTrack{t.ID, t.Ext, sz})
 				bytes += sz

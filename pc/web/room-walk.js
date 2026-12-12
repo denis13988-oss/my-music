@@ -32,21 +32,20 @@ const pick = (S, px) => { let i = 0; while (i < S.m.length - 1 && S.m[i + 1].hei
 function leafBlob(x, px, py, rx, ry, a) { x.moveTo(px + rx * Math.cos(a), py + rx * Math.sin(a)); x.ellipse(px, py, rx, ry, a, 0, TAU); }
 
 function palmSpr(r, kind) {
-  const W = 340, H = 600;
-  return sprite(W, H, kind === 2 ? 7.5 : 9 + r() * 2.5, (x) => {
-    const lean = (r() - .5) * 90 + (kind === 1 ? 70 : kind === 2 ? -40 : 0), bx = W / 2 + (kind === 1 ? -40 : 0), by = H - 2, tx = bx + lean, ty = 150 + r() * 30;
-    const cx1 = bx + lean * .05 + (r() - .5) * 40, cy1 = H * .55;
+  const W = 520, H = 640;
+  return sprite(W, H, kind === 2 ? 7 : 8 + r() * 1.8, (x) => {
+    const lean = (r() - .5) * 70 + (kind === 1 ? 60 : kind === 2 ? -40 : 0), bx = W / 2 - lean * .35, by = H - 2, tx = bx + lean, ty = 205 + r() * 20;
+    const cx1 = bx + lean * .05 + (r() - .5) * 40, cy1 = H * .62;
     const qb = t => { const u = 1 - t; return [u * u * bx + 2 * u * t * cx1 + t * t * tx, u * u * by + 2 * u * t * cy1 + t * t * ty]; };
     const N = 46, L = [], R = [];
     for (let i = 0; i <= N; i++) {
       const t = i / N, p = qb(t), q = qb(Math.min(1, t + .01)), d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / d, ny = (q[0] - p[0]) / d;
-      const wd = lerp(19, 10, Math.pow(t, .7)) + (i < 4 ? (4 - i) * 2.5 : 0);
+      const wd = lerp(17, 10, Math.pow(t, .7)) + (i < 4 ? (4 - i) * 2.5 : 0);
       L.push([p[0] - nx * wd, p[1] - ny * wd]); R.push([p[0] + nx * wd, p[1] + ny * wd]);
     }
     const bark = hx('#8b6c4a');
     x.beginPath(); L.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); for (let i = R.length - 1; i >= 0; i--) x.lineTo(R[i][0], R[i][1]); x.closePath();
     const g = x.createLinearGradient(bx - 30, 0, bx + 30, 0); g.addColorStop(0, rgb(shade(bark, .35))); g.addColorStop(.45, rgb(bark)); g.addColorStop(1, rgb(shade(bark, -.45))); x.fillStyle = g; x.fill();
-    // кольца-рубцы на стволе
     x.lineCap = 'round';
     for (let i = 1; i < N; i++) {
       const a = L[i], b = R[i], k = i / N;
@@ -54,33 +53,43 @@ function palmSpr(r, kind) {
       x.strokeStyle = rgb(shade(bark, .45), .45); x.lineWidth = 1; x.beginPath(); x.moveTo(a[0] + 1, a[1] - 2); x.quadraticCurveTo((a[0] * .7 + b[0] * .3), (a[1] + b[1]) / 2 + 1, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1); x.stroke();
       if (r() < .5) { x.fillStyle = rgb(shade(bark, -.25 - k * .2), .5); x.fillRect(lerp(a[0], b[0], r()), lerp(a[1], b[1], .5) - 1, 3, 2); }
     }
-    // кокосы и сухие листья под кроной
-    const ld = (k, ang, len, droop, dark, dry) => {
-      const ex = tx + Math.cos(ang) * len, ey = ty + droop, mx = tx + Math.cos(ang) * len * .45, my = ty - 26 - Math.abs(Math.sin(ang)) * 10 + (dry ? 40 : 0);
-      const col = dry ? hx('#9a7a42') : hx(['#2f6e2b', '#3a7d2f', '#2a6330'][k % 3]);
-      const lc = shade(col, dark), hc = shade(col, dark + .28);
+    // пышная крона: перистые листья во все стороны, задние темнее, передние светлее
+    const frond = (ang, len, up, droop, lit, dry) => {
+      const ex = tx + Math.cos(ang) * len, ey = ty + droop, mx = tx + Math.cos(ang) * len * .42, my = ty - up;
+      const col = dry ? hx('#9a7a42') : hx(['#2f7a2b', '#3a8a30', '#2c6e32'][r() * 3 | 0]);
+      const dk = leafSh(col, lit - .25), lt = leafSh(col, lit + .12), sp = leafSh(col, lit + .4);
       const pt = t => { const u = 1 - t; return [u * u * tx + 2 * u * t * mx + t * t * ex, u * u * ty + 2 * u * t * my + t * t * ey]; };
-      for (let t = .06; t < 1; t += .028) {
-        const p = pt(t), q = pt(t + .02), dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy) || 1;
-        const ll = 40 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), .55) * (1 - t * .35) * (dry ? .8 : 1);
+      const lf = [[], []];
+      for (let t = .05; t < .99; t += .022) {
+        const p = pt(t), q = pt(t + .015), dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+        const ll = (dry ? 36 : 62) * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.1 + .05)), .5) * (1 - t * .3);
         for (const sd of [-1, 1]) {
-          let vx = -dy / d * sd, vy = dx / d * sd; vy += 1.05; vx += dx / d * .55; const vl = Math.hypot(vx, vy); vx /= vl; vy /= vl;
-          const ex2 = p[0] + vx * ll, ey2 = p[1] + vy * ll;
-          x.strokeStyle = rgb(sd > 0 ? lc : hc); x.lineWidth = 3.4 * (1 - t * .4); x.beginPath(); x.moveTo(p[0], p[1]); x.quadraticCurveTo(p[0] + vx * ll * .5 + dx / d * 4, p[1] + vy * ll * .4, ex2, ey2); x.stroke();
-          x.strokeStyle = rgb(shade(hc, .2), .5); x.lineWidth = 1; x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(p[0] + vx * ll * .7, p[1] + vy * ll * .7); x.stroke();
+          let vx = -uy * sd, vy = ux * sd; vx = vx * .85 + ux * .45; vy = vy * .85 + uy * .45 + .4; const vl = Math.hypot(vx, vy); vx /= vl; vy /= vl;
+          const w2 = 5.2 * (1 - t * .45), tipx = p[0] + vx * ll, tipy = p[1] + vy * ll + ll * .12;
+          lf[sd > 0 ? 0 : 1].push(p[0] - ux * w2, p[1] - uy * w2, p[0] + vx * ll * .5 + ux * w2 * 1.3, p[1] + vy * ll * .5 + uy * w2 * 1.3, tipx, tipy, p[0] + ux * w2, p[1] + uy * w2);
         }
       }
-      x.strokeStyle = rgb(shade(col, .35)); x.lineWidth = 3; x.beginPath(); x.moveTo(tx, ty); x.quadraticCurveTo(mx, my, ex, ey); x.stroke();
+      [[lf[0], dk], [lf[1], lt]].forEach(([a, c]) => { x.fillStyle = rgb(c); x.beginPath(); for (let j = 0; j < a.length; j += 8) { x.moveTo(a[j], a[j + 1]); x.quadraticCurveTo(a[j + 2], a[j + 3], a[j + 4], a[j + 5]); x.lineTo(a[j + 6], a[j + 7]); x.closePath(); } x.fill(); });
+      x.strokeStyle = rgb(sp); x.lineWidth = 3.2; x.beginPath(); x.moveTo(tx, ty); x.quadraticCurveTo(mx, my, ex, ey); x.stroke();
     };
-    const nF = 9 + (r() * 4 | 0), fr = [];
-    for (let i = 0; i < nF; i++) { const a = i / nF * TAU + r() * .4; fr.push({ a, z: Math.sin(a), len: 120 + r() * 70, dr: 40 + r() * 90 }); }
+    // сухие листья висят снизу
+    for (let i = 0; i < 2 + (r() * 2 | 0); i++) frond(Math.PI * .5 + (r() - .5) * 1.6, 60 + r() * 30, -30, 150 + r() * 30, -.1, true);
+    const nF = 15 + (r() * 4 | 0), fr = [];
+    for (let i = 0; i < nF; i++) { const a = i / nF * TAU + r() * .3; fr.push({ a, z: Math.sin(a) }); }
     fr.sort((p, q) => p.z - q.z);
-    ld(0, Math.PI * .5 + .3, 70, 130, -.2, true); if (r() < .7) ld(0, Math.PI * .5 - .5, 80, 125, -.25, true);
-    for (const [i, f] of fr.entries()) if (f.z < 0) ld(i, f.a, f.len * Math.abs(Math.cos(f.a)) * .9 + 30, f.dr * .8, -.35 + f.z * .1, false);
-    x.fillStyle = '#4a321a';
-    for (let i = 0; i < 3 + (r() * 3 | 0); i++) { const px = tx + (r() - .5) * 26, py = ty + 10 + r() * 14; x.beginPath(); x.arc(px, py, 9, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,220,160,.25)'; x.beginPath(); x.arc(px - 3, py - 3, 3, 0, TAU); x.fill(); x.fillStyle = '#4a321a'; }
-    for (const [i, f] of fr.entries()) if (f.z >= 0) ld(i, f.a, f.len * Math.abs(Math.cos(f.a)) * .95 + 35, f.dr, -.05 + f.z * .12, false);
-  }, { sway: 1, ax: .5, shadow: .25 });
+    let coco = false;
+    for (const f of fr) {
+      if (!coco && f.z > -.1) { // кокосы между задними и передними листьями
+        coco = true;
+        for (let i = 0; i < 4 + (r() * 3 | 0); i++) { const px = tx + (r() - .5) * 34, py = ty + 12 + r() * 16; x.fillStyle = r() < .3 ? '#6a7a2a' : '#4a321a'; x.beginPath(); x.arc(px, py, 11, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,220,160,.25)'; x.beginPath(); x.arc(px - 3.5, py - 3.5, 3.5, 0, TAU); x.fill(); }
+      }
+      const side = Math.abs(Math.cos(f.a)), len = 70 + side * (140 + r() * 40), lit = -.2 + (f.z + 1) * .2;
+      const up = 35 + (1 - side) * 30 + r() * 25, droop = (f.z > .6 ? -10 : 20) + side * (60 + r() * 50);
+      frond(f.a, len, up, droop, lit, false);
+    }
+    // молодые листья торчат вверх
+    for (let i = 0; i < 2; i++) frond(-Math.PI / 2 + (i - .5) * .9, 40 + r() * 15, 70 + r() * 20, -30 - r() * 20, .15, false);
+  }, { sway: 1, ax: .5, shadow: .22 });
 }
 
 function pineSpr(r, dark) {
@@ -487,10 +496,11 @@ const BEACH = (() => {
     const o = [], add = (k, dx, dz, s) => o.push({ k, v: r() * 1000 | 0, dx, dz, s: s || 1, ph: r() * TAU, fl: r() < .5 });
     // пальмы правее тропы, иногда у самой воды
     const grove = .5 + .5 * Math.sin(i * .045 + 1) * Math.sin(i * .017); // то роща, то открытый пляж
-    if (r() < .3 * grove) add('palm', 3 + r() * 5, r() * 2, .85 + r() * .35);
-    if (r() < .6 * grove + .1) add('palm', 9 + r() * 14, r() * 2, .85 + r() * .4);
-    if (r() < .35) add('palm', 22 + r() * 20, r() * 2, .9 + r() * .4);
-    if (r() < .12) add('palm', shoreOff + 1.5 + r() * 1.5, r() * 2, .8 + r() * .3);
+    // пальмы не ближе ~9 м вбок от тропы: так крона уходит за край экрана сбоку, а не сверху
+    if (r() < .55 * grove + .1) add('palm', 9 + r() * 12, r() * 2, .85 + r() * .35);
+    if (r() < .35) add('palm', 20 + r() * 22, r() * 2, .9 + r() * .4);
+    if (r() < .25) add('palm', 8 + r() * 6, r() * 2, .8 + r() * .3);
+    if (r() < .35) add('trop', 3 + r() * 6, r() * 2, .7 + r() * .4);
     if (r() < .45) add('trop', 6 + r() * 16, r() * 2, .8 + r() * .5);
     if (r() < .5) add('dune', 3 + r() * 12, r() * 2, .7 + r() * .6);
     if (r() < .25) add('rock', shoreOff - 1 - r() * 6, r() * 2, .7 + r() * 1.2);
@@ -500,7 +510,7 @@ const BEACH = (() => {
     return o;
   }
   const G = {
-    seed, path, side: 0, hor: .46, camH: 1.65, speed: 1.25, segLen: 2, far_: 110, fogD: 120, fogNear: 60, fogBand: 14, haze: hx('#cfe0ea'), tod0: .48, dayLen: 600, lookBias: -.12,
+    seed, path, side: 0, hor: .52, camH: 1.65, speed: 1.25, segLen: 2, far_: 110, fogD: 120, fogNear: 60, fogBand: 14, haze: hx('#cfe0ea'), tod0: .48, dayLen: 600, lookBias: -.12,
     sprites: () => { const r = rng(seed); const L = []; for (let i = 0; i < 4; i++) L.push(['palm', () => palmSpr(r, i % 3)]); L.push(['trop', () => tropBushSpr(r)], ['trop', () => tropBushSpr(r)], ['dune', () => grassSpr(r, '#a7b25a', true)], ['dune', () => grassSpr(r, '#8fa64a', true)], ['rock', () => rockSpr(r, '#8b7f72', null)], ['rock', () => rockSpr(r, '#6f6a66', '#4f6a3a')], ['drift', () => driftSpr(r)], ['shell', () => shellSpr(r, 0)], ['shell', () => shellSpr(r, 1)], ['shell', () => shellSpr(r, 2)], ['_', () => (farInit(), { m: [cv(1, 1)], wh: 0, ww: 0 })]); return L; },
     seg,
     far(x, c) {

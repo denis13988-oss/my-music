@@ -517,6 +517,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	case roomHandler(w, r): // «Комната» (room.go)
 	case soundHandler(w, r): // громкость треков для выравнивания (sound.go)
 	case mergeHandler(w, r): // объединение исполнителей (merge.go)
+	case playlistsHandler(w, r): // плейлисты (playlists.go)
 	case strings.HasPrefix(p, "/api/fs/"):
 		fsHandler(w, r)
 	case strings.HasPrefix(p, "/api/slsk/"):
@@ -778,6 +779,7 @@ func main() {
 	loadJSON("phrases.json", &phrases)
 	loadRecs()
 	loadMerges() // объединения и скрытое (merge.go)
+	loadPlaylists() // плейлисты (playlists.go)
 	loadRemote()
 	if cfg.MusicDir != "" && len(cfg.MusicDirs) == 0 {
 		cfg.MusicDirs = []string{cfg.MusicDir}

@@ -514,7 +514,7 @@ function buildEl() {
   RS = calcRS(); for (const k in GL) delete GL[k];
   el = document.createElement('div');
   el.className = 'g3 dk-root';
-  el.innerHTML = neonHtml() + mugHtml() + (cfg.on ? deskHtml() : '');
+  el.innerHTML = neonHtml() + mugHtml() + (cfg.on ? deskHtml() : '') + hintHtml();
   C.scr = el.querySelector('.dk-scr canvas');
   C.water = el.querySelector('.dk-water canvas'); C.water2 = el.querySelector('.dk-water2 canvas');
   C.mug = el.querySelector('.dk-mug canvas'); C.mugX = C.mug ? C.mug.getContext('2d') : null; C.steam = el.querySelector('.dk-mug canvas.dk-steam'); C.steamX = C.steam ? C.steam.getContext('2d') : null;
@@ -1176,13 +1176,15 @@ let full = null;
 function openFull() {
   if (full) return;
   full = document.createElement('div'); full.className = 'dk-full';
-  full.innerHTML = `<canvas></canvas><div class="dk-fbar"><button data-a="prev" title="${E(trR('Другая визуализация'))}">◀</button><span></span><button data-a="next" title="${E(trR('Другая визуализация'))}">▶</button><button data-a="x" title="${E(trR('Закрыть'))}">✕</button></div>`;
+  full.innerHTML = `<canvas></canvas><div class="dk-fbar"><button data-a="prev" title="${E(trR('Другая визуализация'))}">◀</button><span></span><button data-a="next" title="${E(trR('Другая визуализация'))}">▶</button><button data-a="menu" title="${E(trR('Игры'))}">🎮</button><button data-a="x" title="${E(trR('Закрыть'))}">✕</button></div>`;
   (document.fullscreenElement || document.body).appendChild(full); // уголок в полноэкранном режиме: всё вне его не видно
   const fit = () => { if (!full) return; const c = full.querySelector('canvas'), k = lowfx() ? 1 : Math.min(2, window.devicePixelRatio || 1); c.getContext('2d').__f = null; c.width = innerWidth * k; c.height = innerHeight * k; };
   fit(); full._fit = fit; window.addEventListener('resize', fit);
   full.onclick = e => {
     const b = e.target.closest('button');
     if (b && b.dataset.a === 'x') return closeFull();
+    if (b && b.dataset.a === 'menu') return gameMenu();
+    if (gmOpen()) return;
     if (b && b.dataset.a === 'prev') { const cur = visMode(); if (GAMES[cur]) { nextVis(true); return; } let i = (VIS_KEYS.indexOf(cur) - 1 + VIS_KEYS.length) % VIS_KEYS.length; if (lowfx() && VIS_KEYS[i] === 'tunnel') i = (i - 1 + VIS_KEYS.length) % VIS_KEYS.length; cfg.vis = VIS_KEYS[i]; saveCfg(); VZ.flash = 1; return; }
     if (GAMES[visMode()]) { if (!playOn()) gamePlay(true); if (visMode() === 'fps' && !document.pointerLockElement) { const c = full.querySelector('canvas'); try { const r = c.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (er) {} } return; } // игра: клик — играть самому
     nextVis(true);
@@ -1190,11 +1192,11 @@ function openFull() {
   // мышь в игре: левая — Mouse0 (огонь), правая — Mouse2 (клинок/блок)
   full.addEventListener('pointerdown', e => { if (!playOn() || e.target.closest('button')) return; const c = 'Mouse' + e.button; if (!GK.has(c)) GKP.add(c); GK.add(c); });
   full.addEventListener('pointerup', e => { GK.delete('Mouse' + e.button); });
-  full.addEventListener('contextmenu', e => { e.preventDefault(); if (GAMES[visMode()] && !e.target.closest('button')) { if (!playOn()) gamePlay(true); GKP.add('Mouse2'); } });
+  full.addEventListener('contextmenu', e => { e.preventDefault(); if (gmOpen()) return; if (GAMES[visMode()] && !e.target.closest('button')) { if (!playOn()) gamePlay(true); GKP.add('Mouse2'); } });
   snd('hum');
 }
 document.addEventListener('fullscreenchange', () => { if (full) (document.fullscreenElement || document.body).appendChild(full); });
-function closeFull() { if (!full) return; gameStopAll(); window.removeEventListener('resize', full._fit); full.remove(); full = null; }
+function closeFull() { if (!full) return; full.classList.remove('menu'); gameStopAll(); window.removeEventListener('resize', full._fit); full.remove(); full = null; }
 window.addEventListener('keydown', e => { if (full && e.key === 'Escape' && !playOn()) { e.preventDefault(); e.stopImmediatePropagation(); closeFull(); } }, true);
 // шутер: Esc при захвате мыши браузер забирает себе (снимает захват) — тоже считаем выходом из игры
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && full && FP.play && visMode() === 'fps' && performance.now() - (full._lockT || 0) > 300) closeFull(); });
@@ -1940,7 +1942,7 @@ function gameCheat() { // чит-код: шутер — всё оружие, п�
   else if (m === 'quest' && QU.h) { QU.h.hp = 100; QU.caps += 999; quPop('CHEAT', '#ffe75f'); }
 }
 window.addEventListener('keydown', e => {
-  if (!full || !GAMES[visMode()]) return;
+  if (!full || !GAMES[visMode()] || gmOpen()) return;
   if (playOn()) eggType(e.code);
   if (playOn()) { konI = e.code === KONAMI[konI] ? konI + 1 : e.code === KONAMI[0] ? 1 : 0; if (konI === KONAMI.length) { konI = 0; gameCheat(); } }
   if (playOn() && bongOn() && GSWAP[e.code]) { e.preventDefault(); e.stopPropagation(); const c = GSWAP[e.code]; if (!GK.has(c)) GKP.add(c); GK.add(c); return; }
@@ -3932,6 +3934,7 @@ function frame(now) {
 }
 function step(now) {
   const dt = Math.min(.1, lastT ? (now - lastT) / 1000 : .016); lastT = now;
+  hintStep(now);
   audioStep(now, dt);
   trackChange();
   VZ.t += dt;
@@ -3987,7 +3990,7 @@ function setVisible(on) {
   if (on === visible) return;
   visible = on;
   if (on) { watchRoom(); lastT = 0; if (!raf) raf = requestAnimationFrame(frame); }
-  else { cancelAnimationFrame(raf); raf = 0; closeFull(); closePan(); }
+  else { cancelAnimationFrame(raf); raf = 0; closeFull(); closePan(); if (HINT.gl) { HINT.gl.remove(); HINT.gl = null; } }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && visible && !raf) { lastT = 0; raf = requestAnimationFrame(frame); } });
 
@@ -3996,7 +3999,7 @@ function bindEl() {
   el.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
     const t = e.target;
-    if (t.closest('.dk-mon') || t.closest('.dk-sticky')) { e.stopPropagation(); monClick(e); return; }
+    if (t.closest('.dk-mon') || t.closest('.dk-sticky') || t.closest('.dk-hint')) { e.stopPropagation(); monClick(e); return; }
     if (t.closest('.dk-tank')) {
       e.stopPropagation();
       const hit = el.querySelector('.dk-thit') || t, r = hit.getBoundingClientRect();
@@ -4043,14 +4046,78 @@ function bindEl() {
 function kbPlay() {
   snd('click');
   if (!hasScr()) return;
+  hintDone(); if (full) { const g = full.querySelector('.dk-gm'); if (g) g.remove(); full.classList.remove('menu'); }
   if (!GAMES[visMode()]) { cfg.vis = cfg.top === 'console' ? 'fight' : cfg.mon === 'crt' ? 'mmo' : 'fps'; saveCfg(); refreshPan(); }
   openFull(); gamePlay(true);
 }
 function plNext() { cfg.plCol = (cfg.plCol + 1) % PLCOL.length; saveCfg(); PL.flash = 1; snd('zap'); refreshPan(); if (typeof toast === 'function') toast(trR(PLCOL[cfg.plCol][1])); }
 let monT = 0;
-function monClick() {
-  clearTimeout(monT);
-  monT = setTimeout(() => { nextVis(true); snd('click'); refreshPan(); }, 230); // ждём: вдруг двойной клик
+function monClick() { clearTimeout(monT); gameMenu(); } // обычный клик по экрану — сразу меню игр во весь экран (Денис 12:46: «сделай проще»)
+/* ---- меню игр: крупные карточки, управление коротко, Esc — выход ---- */
+const GICON = { fps: '🔫', plat: '🏃', mmo: '🧙', fight: '🥋', slash: '⚔️', tds: '🗡️', quest: '☢️', beach: '🏖️', forest: '🌲', nest: '🪆' };
+const GHELP = {
+  fps: 'WASD — идти, мышь — целиться, ЛКМ — огонь, 1–5 — оружие, R — перезарядка',
+  plat: '←/→ — бег, Пробел — прыжок, J или ЛКМ — огонь',
+  mmo: '1–6 — умения, Пробел или ЛКМ — удар',
+  fight: '←/→ — шаг, ↑ — прыжок, J — рука, K — нога, L — спецприём, S — блок',
+  slash: '←/→ — бег, ↑ — прыжок, J или ЛКМ — удары, K или ПКМ — тяжёлый',
+  tds: 'WASD — ходить, J или ЛКМ — удар, K или ПКМ — круговой',
+  quest: 'WASD — ходить, Пробел или ЛКМ — стрелять и отвечать «да»',
+  beach: 'WASD или стрелки — гулять',
+  forest: 'WASD или стрелки — гулять',
+  nest: 'Пробел — пауза, ←/→ — треки, ↑/↓ — громкость'
+};
+const gmOpen = () => !!(full && full.querySelector('.dk-gm'));
+function gameMenu() {
+  if (!hasScr()) return;
+  snd('click'); hintDone();
+  if (!full) openFull();
+  gameStopAll();
+  const old = full.querySelector('.dk-gm'); if (old) old.remove();
+  const m = document.createElement('div'); m.className = 'dk-gm';
+  const cur = visMode(), list = Object.keys(GAMES).filter(k => !WALKS.includes(k) || walkX(k));
+  m.innerHTML = `<div class="dk-gmw"><button class="dk-gmx" data-g="x" title="${E(trR('Закрыть'))}">✕</button><h2>${E(trR('Во что сыграем?'))}</h2><div class="dk-gmg">${list.map(k => `<button class="dk-gmc${k === cur ? ' cur' : ''}" data-g="${k}"><b>${GICON[k] || '🎮'}</b><span>${E(trR(GAMES[k]))}</span><i>${E(trR(GHELP[k] || ''))}</i></button>`).join('')}<button class="dk-gmc vis" data-g="vis"><b>🎵</b><span>${E(trR('Просто музыка'))}</span><i>${E(trR('Красивая визуализация под трек'))}</i></button></div><p>${E(trR('Всё идёт под музыку: попадай в долю — урон больше.'))} · ${E(trR('Esc — выход'))}</p></div>`;
+  m.addEventListener('pointerdown', e => e.stopPropagation());
+  m.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); });
+  m.addEventListener('click', e => {
+    e.stopPropagation();
+    const b = e.target.closest('[data-g]'); if (!b) return;
+    const g = b.dataset.g;
+    if (g === 'x') return closeFull();
+    m.remove(); full.classList.remove('menu');
+    if (g === 'vis') { if (GAMES[cfg.vis]) { cfg.vis = 'auto'; saveCfg(); } VZ.flash = 1; refreshPan(); snd('click'); return; }
+    cfg.vis = g; saveCfg(); VZ.flash = 1; refreshPan(); gamePlay(true);
+    if (g === 'fps' && !document.pointerLockElement) { const c = full.querySelector('canvas'); full._lockT = performance.now(); try { const r = c.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (er) {} }
+  });
+  full.appendChild(m); full.classList.add('menu');
+}
+/* ---- одноразовая подсказка над монитором: «Нажми, чтобы поиграть» ---- */
+const HINT = { gl: null, at: 0 };
+const hintWanted = () => { try { return localStorage.getItem('dkPlayHint') !== '1'; } catch (e) { return false; } };
+function hintDone() {
+  try { localStorage.setItem('dkPlayHint', '1'); } catch (e) {}
+  if (el) el.querySelectorAll('.dk-hintw').forEach(h => h.remove());
+  if (HINT.gl) { HINT.gl.remove(); HINT.gl = null; }
+}
+function scrBox() { return cfg.top === 'console' ? TV : MON[cfg.mon]; }
+function hintHtml() {
+  if (!hintWanted() || !cfg.on || !hasScr()) return '';
+  const m = scrBox(); if (!m) return '';
+  return at(m.x + m.w / 2, m.y - 8, m.z + 16, `<div class="dk-hint">▶ ${E(trR('Нажми, чтобы поиграть'))}</div>`, 'dk-hintw');
+}
+// в WebGL DOM стола скрыт: такая же подсказка поверх сцены, место — проекция точки над экраном (раз в 250 мс, без замеров DOM)
+function hintStep(now) {
+  if (!D3.on || !visible || !hintWanted() || !cfg.on || !hasScr() || full) { if (HINT.gl) { HINT.gl.remove(); HINT.gl = null; } return; }
+  if (now - HINT.at < 250) return; HINT.at = now;
+  const v = root && root.querySelector('.rm-view'), R = window.Room3D; if (!v || !R || !R.project) return;
+  const m = scrBox(), c = R.project(m.x + m.w / 2, m.y - 8, m.z + 16); if (!c) return;
+  if (!HINT.gl || !HINT.gl.isConnected) {
+    HINT.gl = document.createElement('div'); HINT.gl.className = 'dk-hint gl'; HINT.gl.textContent = '▶ ' + trR('Нажми, чтобы поиграть');
+    HINT.gl.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); gameMenu(); });
+    v.appendChild(HINT.gl);
+  }
+  const l = Math.round(c[0]) + 'px', t = Math.round(c[1]) + 'px';
+  if (HINT.gl.style.left !== l) HINT.gl.style.left = l; if (HINT.gl.style.top !== t) HINT.gl.style.top = t;
 }
 function swapNeon() {
   const old = el && el.querySelector('.dk-neon'); if (!old) return;
@@ -4363,6 +4430,16 @@ function d3BindFallback(R) {
     if (mine && h.p.h[kind]) h.p.h[kind](e, h.hit);
   };
   v.addEventListener('pointerdown', go('down')); v.addEventListener('click', go('click'));
+  // в WebGL невидимые DOM-грани тумбы (нужны уголку для наклеек) лежат поверх канваса и съедают клики:
+  // чашка на тумбе и клубок кота переставали нажиматься (1.5.9). Пропускаем такой клик к 3D-объекту под ним.
+  const thru = kind => e => {
+    if (e._dk || !D3.on || !R.hitAt || !e.target || !e.target.closest) return;
+    const t = e.target; if (t.closest('.rm-st') || !t.closest('.rm-cab > .bx > .f')) return;
+    if (kind === 'down' && e.button !== 0) return;
+    const h = R.hitAt(e.clientX, e.clientY); if (!h || !h.p.h[kind]) return;
+    e._dk = 1; e.stopPropagation(); h.p.h[kind](e, h.hit);
+  };
+  v.addEventListener('pointerdown', thru('down'), true); v.addEventListener('click', thru('click'), true);
 }
 function d3Roll() { for (const d of D3.dice) { d.y0 = d.y0 == null ? d.b.position.y : d.y0; d.t = performance.now(); d.rx = (Math.random() * 4 | 0) * Math.PI / 2; d.rz = (Math.random() * 4 | 0) * Math.PI / 2; } }
 // часы в 3D рисует ядро; если выбран не обычный циферблат — рисуем свой целиком (со стрелками)
