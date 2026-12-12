@@ -204,6 +204,63 @@ func favDirList() []favDirOut {
 	return out
 }
 
+// Папки библиотеки, которые можно добавить в любимые (выбор с телефона и ПК):
+// каждая папка с треками и все папки над ней до корня библиотеки.
+type favCand struct {
+	Dir  string `json:"dir"`
+	Name string `json:"name"`
+	Rel  string `json:"rel"` // путь от корня библиотеки, для показа
+	N    int    `json:"n"`
+	Fav  int    `json:"fav"`
+	In   bool   `json:"in"` // уже в любимых папках
+}
+
+func favCands() []favCand {
+	roots := libraryDirs()
+	mu.RLock()
+	defer mu.RUnlock()
+	m := map[string]*favCand{}
+	for id, t := range tracks {
+		if t.path == "" {
+			continue
+		}
+		root := ""
+		for _, r := range roots {
+			if inDir(t.path, r) && len(r) > len(root) {
+				root = r
+			}
+		}
+		if root == "" {
+			continue
+		}
+		for d := filepath.Dir(t.path); ; d = filepath.Dir(d) {
+			k := dirKey(d)
+			c := m[k]
+			if c == nil {
+				rel, _ := filepath.Rel(filepath.Dir(root), d)
+				c = &favCand{Dir: d, Name: filepath.Base(d), Rel: filepath.ToSlash(rel), In: findFavDirLocked(d) != nil}
+				m[k] = c
+			}
+			c.N++
+			if favs[id] != 0 {
+				c.Fav++
+			}
+			if dirKey(d) == dirKey(root) || filepath.Dir(d) == d {
+				break
+			}
+		}
+	}
+	out := make([]favCand, 0, len(m))
+	for _, c := range m {
+		out = append(out, *c)
+	}
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Rel) < strings.ToLower(out[j].Rel) })
+	if len(out) > 5000 {
+		out = out[:5000]
+	}
+	return out
+}
+
 /* ---------- умный рандом ---------- */
 
 type SmartReq struct {
@@ -419,6 +476,8 @@ func likesHandler(w http.ResponseWriter, r *http.Request) bool {
 		writeJSON(w, 200, map[string]any{"ok": true, "n": n})
 	case get && p == "/api/favdirs":
 		writeJSON(w, 200, favDirList())
+	case get && p == "/api/favdirs/cands":
+		writeJSON(w, 200, favCands())
 	case post && p == "/api/favdirs":
 		var b struct {
 			Op    string `json:"op"`

@@ -276,3 +276,24 @@ func TestFavDirOutsideLibrary(t *testing.T) {
 		t.Fatalf("удалённый путь: %d", w.Code)
 	}
 }
+
+func TestFavCands(t *testing.T) {
+	lkSetup(t)
+	old := cfg
+	defer func() { cfg = old }()
+	cfg.Library = ""
+	cfg.MusicDirs = []string{filepath.Join(string(filepath.Separator)+"m")}
+	l := favCands()
+	// корень m, 3 исполнителя, 6 альбомов
+	if len(l) != 10 {
+		t.Fatalf("кандидатов %d: %+v", len(l), l)
+	}
+	if l[0].Rel != "m" || l[0].N != 24 {
+		t.Fatalf("корень: %+v", l[0])
+	}
+	w := httptest.NewRecorder()
+	likesHandler(w, httptest.NewRequest(http.MethodGet, "/api/favdirs/cands", nil))
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"rel":"m/Alpha/One"`) {
+		t.Fatalf("http: %d %s", w.Code, w.Body.String()[:200])
+	}
+}
