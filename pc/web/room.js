@@ -230,14 +230,14 @@ function playerSpec(kind, model, color, rec) {
     if (model === 'compact') {
       const w = 500, h = 250, d = 120;
       const front = `<div class="bb-sp one"><i></i></div><div class="bb-door small"><div class="media-slot"></div><div class="bb-glass"></div></div>
-        <div class="bb-vu small"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bb-dial small"><i></i></div>`;
+        <div class="bb-vu small"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bb-dial small"><i></i><span class="pl-mq"><b>FM 88 · 108</b></span></div>`;
       const top = '<div class="bb-slot-top small"></div>';
       const keys3 = deck3(w, d, bbKeys(150, 30, 34, c));
       return { w, h, d, html: box(w, h, d, { all: `background:${c};border-radius:6px`, front: `background:linear-gradient(${lt}, ${c} 30%, ${dk});border-radius:22px`, html: { front, top } }, 'bb bb-compact', '', keys3)
         + `<div class="bb-strap" style="--c:${dk}"></div>`, slot: { x: 330, y: -150, z: d, r: 80 }, front: true };
     }
     const w = 720, h = 330, d = 160;
-    const front = `<div class="bb-top-strip"><div class="bb-dial"><i></i><span>FM 88 92 96 100 104 108</span></div><div class="bb-vu"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    const front = `<div class="bb-top-strip"><div class="bb-dial"><i></i><span class="pl-mq"><b>FM 88 92 96 100 104 108</b></span></div><div class="bb-vu"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
       <div class="bb-sp l"><i></i><b></b></div><div class="bb-sp r"><i></i><b></b></div>
       <div class="bb-door"><div class="media-slot"></div><div class="bb-glass"></div><span>AUTO REVERSE · DOLBY</span></div>
       <div class="bb-eq">${Array.from({ length: 5 }, () => '<i><s></s></i>').join('')}</div>`;
@@ -254,7 +254,7 @@ function playerSpec(kind, model, color, rec) {
     const top = `<div class="cd-well" style="left:54px;top:16px;width:296px;height:296px"></div>`;
     const dk3 = deck3(w, d, `<div class="pl-pos" style="left:60px;top:22px">${puck(142, 3, '#141317', '#2a292e', 'tray', 28, `<div class="tray-teeth"></div><div class="media-slot"></div><div class="spindle cd"></div>`)}</div>
       <div class="dome3" style="left:52px;top:14px">${puck(150, 26, 'rgba(200,215,235,.14)', 'rgba(190,205,230,.32)', 'domepk', 28)}</div>`);
-    const front = `<div class="cd-disp"><b class="cd-t">--:--</b><i>CD</i></div><div class="cd-btns"><i>⏮</i><i>⏯</i><i>⏭</i></div><div class="cd-spk l"></div><div class="cd-spk r"></div>`;
+    const front = `<div class="cd-disp"><b class="cd-t">--:--</b><span class="pl-mq"><b>CD</b></span></div><div class="cd-btns"><i data-cd="prev">⏮</i><i data-cd="play">⏯</i><i data-cd="next">⏭</i></div><div class="cd-spk l"></div><div class="cd-spk r"></div>`;
     return { w, h, d, html: box(w, h, d, { all: `background:${c}`, top: `background:linear-gradient(135deg, ${lt}, ${c})`, front: `background:linear-gradient(${lt}, ${dk})`, html: { top, front } }, 'cdp cd-top', '', dk3), slot: { x: 60 + 142, y: -h - 4, z: 22 + 142, r: 142 } };
   }
   if (model === 'discman') {
@@ -282,7 +282,7 @@ function startStop(w, d, c) {
 }
 // Клавиши магнитофона сверху: объёмные, нажимаются и работают (запись, назад, play, вперёд, стоп, открыть крышку)
 function bbKeys(x0, y0, kw, c) {
-  return ['⏺', '⏪', '▶', '⏩', '⏹', '⏏'].map((k, i) => `<div class="bk" data-key="${i}" style="left:${x0 + i * (kw + 6)}px;top:${y0}px;width:${kw}px;height:58px">${box(kw, 58, 14, { all: 'background:linear-gradient(#9a9ca3,#6d7078)', front: `background:linear-gradient(#f0f0f3,#b5b7be)${i === 0 ? ';color:#c33' : ''}`, html: { front: `<b>${k}</b>` } }, '', '')}</div>`).join('');
+  return ['⏮', '⏪', '⏯', '⏩', '⏹', '⏭'].map((k, i) => `<div class="bk" data-key="${i}" style="left:${x0 + i * (kw + 6)}px;top:${y0}px;width:${kw}px;height:58px">${box(kw, 58, 14, { all: 'background:linear-gradient(#9a9ca3,#6d7078)', front: `background:linear-gradient(#f0f0f3,#b5b7be)${i === 0 ? ';color:#c33' : ''}`, html: { front: `<b>${k}</b>` } }, '', '')}</div>`).join('');
 }
 function deck3(w, d, html) { return `<div class="deck3" style="width:${w}px;height:${d}px">${html}</div>`; }
 // Объёмный тонарм: основание, стойка, трубка с противовесом и головкой. Поворот (yaw) и подъём (lift) — из JS.
@@ -293,11 +293,11 @@ function tonearm(x, y, len, col, straight) {
     <div class="ta-base" style="left:-26px;top:-26px">${puck(26, 8, `radial-gradient(circle,#555,#222)`, '#2a2a2e', '', 14)}</div>
     <div class="ta-post" style="left:-9px;top:-9px;transform:translateZ(8px)">${puck(9, TA_H - 8, `radial-gradient(circle,#eee,${col})`, '#9a9da5', '', 10)}</div>
     <div class="ta-yaw" style="transform:translateZ(${TA_H}px)"><div class="ta-lift">
-      ${box(7, len + 46, 7, { all: metal, top: `background:linear-gradient(${col},#fff,${col})` }, 'ta-tube' + (straight ? ' st' : ''), `left:-3.5px;top:-46px;transform:translateZ(-3.5px)`)}
-      ${box(26, 30, 26, { all: 'background:radial-gradient(circle at 35% 35%,#e8e8ec,#6d7078)', front: 'background:repeating-linear-gradient(90deg,#9a9da5 0 2px,#c9ccd3 2px 4px)' }, 'ta-cw', 'left:-13px;top:-82px;transform:translateZ(-13px)')}
+      ${box(7, len + 46, 7, { all: metal, top: `background:linear-gradient(${col},#fff,${col})`, back: metal, bottom: metal }, 'ta-tube' + (straight ? ' st' : ''), `left:-3.5px;top:-46px;transform:translateZ(-3.5px)`)}
+      ${box(18, 22, 18, { all: 'background:linear-gradient(90deg,#55585f,#a9acb3,#55585f)', top: 'background:radial-gradient(circle at 40% 40%,#c9ccd3,#6d7078)', back: 'background:#55585f', bottom: 'background:#55585f' }, 'ta-cw', 'left:-9px;top:-60px;transform:translateZ(-9px)')}
       <div class="ta-head" style="left:-11px;top:${len - 34}px">
-        ${box(22, 40, 5, { all: 'background:#1d1d21', top: 'background:linear-gradient(#2b2b30,#111)' }, '', 'transform:translateZ(-1px)')}
-        ${box(12, 16, 9, { all: 'background:#c8a030', front: 'background:#e8c050' }, 'ta-cart', 'left:5px;top:18px;transform:translateZ(-9px)')}
+        ${box(22, 40, 5, { all: 'background:#1d1d21', top: 'background:linear-gradient(#2b2b30,#111)', back: 'background:#18181b', bottom: 'background:#18181b' }, '', 'transform:translateZ(-1px)')}
+        ${box(12, 16, 9, { all: 'background:#c8a030', front: 'background:#e8c050', back: 'background:#a8862a', bottom: 'background:#a8862a' }, 'ta-cart', 'left:5px;top:18px;transform:translateZ(-9px)')}
         <div class="ta-lever" style="transform:translateZ(5px)"></div>
       </div>
     </div></div>
@@ -426,7 +426,7 @@ let fitK = 1, fitX = 0, fitY = 0;
 function face3(r, w, h, extra) { // лицевая сторона обложки с картинкой, буквой и стикерами
   const hh = hueOf(r && r.name);
   const img = r && r.cov ? `<i class="cv-img" style="background-image:${covUrl(r.cov)}"></i>` : '';
-  const sts = r ? (state.albumSt[r.k] || []).slice(0, 12).map(s => `<span class="mini" style="left:${s.x * 100}%;top:${s.y * 100}%">${stickerFace(s.e, true)}</span>`).join('') : '';
+  const sts = r ? (state.albumSt[r.k] || []).slice(0, 12).map(s => `<span class="mini" style="left:${s.x * 100}%;top:${s.y * 100}%${s.s ? `;font-size:${(s.s * (w || 150) * .8).toFixed(1)}px;--ms:${(s.s * (w || 150)).toFixed(1)}px` : ''}">${stickerFace(s.e, true)}</span>`).join('') : '';
   return `<div class="cv" style="--h:${hh}"><b>${E(((r && r.name) || '?')[0].toUpperCase())}</b>${img}${sts}${extra || ''}</div>`;
 }
 function spine3(r, kind) {
@@ -439,8 +439,7 @@ function build() {
   root = document.getElementById('room');
   if (!root) { root = document.createElement('div'); root.id = 'room'; document.body.appendChild(root); }
   root.hidden = true;
-  root.innerHTML = `<div class="rm-view"><div class="rm-stage"><div class="rm-world"></div><div class="rm-fx">
-      <div class="fx-win"></div><div class="fx-lamp"></div><div class="fx-led"></div><div class="fx-dark"></div><div class="fx-beat"></div><div class="fx-flash"></div></div></div></div>
+  root.innerHTML = `<div class="rm-view"><div class="rm-stage"><div class="rm-world"></div><div class="rm-fx"><canvas class="fx-c" width="500" height="325"></canvas></div></div></div>
     <div class="rm-bar"></div><div class="rm-pan" hidden></div><div class="rm-drag" hidden></div><div class="rm-tip" hidden></div>`;
   view = root.querySelector('.rm-view'); stage = root.querySelector('.rm-stage'); world = root.querySelector('.rm-world'); fx = root.querySelector('.rm-fx');
   built = true;
@@ -522,15 +521,27 @@ function cabFront() {
   for (let i = 0; x < 262; i++) { const w = 8 + (i * 7) % 6, h = hs[i % hs.length]; const lean = x > 236 ? 12 : 0; rec += `<i style="left:${x}px;width:${w}px;background:hsl(${h} ${35 + (i * 13) % 30}% ${22 + (i * 11) % 26}%);transform:rotate(${lean}deg)"></i>`; x += w + 1; }
   return `<div class="cab-front"><div class="door l"><s></s></div><div class="cubby"><div class="cub-in">${rec}</div></div><div class="door r"><s></s></div></div>`;
 }
-function fairyHtml(w) {
-  let p = '', bulbs = '';
-  const n = 16, sag = 26;
+// гирлянда — canvas: SVG-лампочки с CSS-анимацией заставляли пересчитывать стили всей страницы каждый кадр
+function fairyHtml(w) { return `<canvas class="fairy-c" width="${w + 12}" height="48" style="width:${w + 12}px;height:48px;margin-left:-6px"></canvas>`; }
+const FAIRY = { t: 0, n: 16, sag: 26, cols: ['#ffd36b', '#ff7a8a', '#7ad8ff', '#b7ff8a'] };
+function fairyStep(now) {
+  let c = FAIRY.c; if (!c || !c.isConnected) c = FAIRY.c = world && world.querySelector('.fairy-c'); if (!c) return;
+  const low = lowfx();
+  if (c._ok && (low || now - FAIRY.t < 66)) return;
+  FAIRY.t = now; c._ok = 1;
+  const g = c.getContext('2d'), w = c.width - 12, { n, sag } = FAIRY, per = isPlaying() ? 1100 : 2600;
+  g.clearRect(0, 0, c.width, c.height);
+  g.save(); g.translate(6, 0);
+  g.strokeStyle = '#2a2520'; g.lineWidth = 2; g.beginPath();
+  for (let i = 0; i <= n; i++) { const x = i / n * w, y = Math.sin(i / n * Math.PI * 4) ** 2 * sag; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
   for (let i = 0; i <= n; i++) {
-    const x = i / n * w, y = Math.sin(i / n * Math.PI * 4) ** 2 * sag;
-    p += (i ? ' L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
-    if (i % 1 === 0) bulbs += `<circle class="bl b${i % 4}" cx="${x.toFixed(1)}" cy="${(y + 5).toFixed(1)}" r="5" style="animation-delay:${(-i * .37).toFixed(2)}s"/>`;
+    const x = i / n * w, y = Math.sin(i / n * Math.PI * 4) ** 2 * sag + 5;
+    const ph = ((now + i * 370) % per) / per, a = low ? 1 : 1 - .65 * (.5 - .5 * Math.cos(ph * Math.PI * 2));
+    g.globalAlpha = a * .35; g.fillStyle = FAIRY.cols[i % 4]; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill();
+    g.globalAlpha = a; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill();
   }
-  return `<svg width="${w}" height="${sag + 14}" viewBox="0 0 ${w} ${sag + 14}" style="overflow:visible"><path d="${p}" fill="none" stroke="#2a2520" stroke-width="2"/>${bulbs}</svg>`;
+  g.restore(); g.globalAlpha = 1;
 }
 function windowHtml() {
   const { x, y, w, h } = WIN;
@@ -733,7 +744,7 @@ function stSurfAt(el, x, y) {
     const rt = f.closest(sel); if (!rt) continue;
     const faces = [...rt.querySelectorAll('.f')], fi = faces.indexOf(f); if (fi < 0) return null;
     const r = f.getBoundingClientRect(); if (r.width < 6 || r.height < 6) return null;
-    return { on: stKey(on), fi, fx: clamp((x - r.left) / r.width, .04, .96), fy: clamp((y - r.top) / r.height, .04, .96), fw: f.offsetWidth || 100 };
+    return { on: stKey(on), fi, fx: clamp((x - r.left) / r.width, .04, .96), fy: clamp((y - r.top) / r.height, .04, .96), fw: f.offsetWidth || 100, sc: Math.max(.05, r.width / (f.offsetWidth || r.width)) };
   }
   return null;
 }
@@ -953,6 +964,8 @@ function wxDraw(dt) {
   if (MO.rain > .3) { c.fillStyle = `rgba(180,200,230,${MO.rain * .15})`; c.fillRect(0, 370, W, H - 370); }
   if (MO.snow > .1) { c.fillStyle = `rgba(245,248,255,${MO.snow * .85})`; c.fillRect(0, 326, W, 10); c.fillRect(0, 366, W, 8); }
   }
+  // люди и события на дальнем тротуаре — за машинами, машины едут ближе к нам
+  evStep(dt); evDraw(c);
   carsStep(dt); carsDraw(c, dark);
   if (!rs('front')) {
   // фонарь
@@ -975,7 +988,6 @@ function wxDraw(dt) {
     c.beginPath(); c.arc(470 + ox + sway * (1 - oy / 100) * .9, 220 + oy, r, 0, 7); c.fill();
   }
   }
-  evStep(dt); evDraw(c);
   // частицы
   const P = WX.parts, want = (MO.rain * 140 + MO.snow * 90 + MO.leaves * 14 + MO.fly * 16) * (low ? .3 : 1);
   while (P.length < want) {
@@ -1101,21 +1113,52 @@ function lightStep(dt) {
   setVar('--led', rgb(MO.led.map(v => Math.round(v / 6) * 6)));
   setVar('--sky', rgb(MO.sky2.map(v => Math.round(v / 6) * 6)));
   setVar('--ledon', playing ? '1' : '.35');
-  if (!FXE.ok || !FXE.beat.isConnected) {
-    const q = c => root.querySelector(c);
-    Object.assign(FXE, { ok: 1, dark: q('.fx-dark'), beat: q('.fx-beat'), led: q('.fx-led'), lamp: q('.fx-lamp'), flash: q('.fx-flash') });
-  }
+  if (!FXE.c || !FXE.c.isConnected) FXE.c = root.querySelector('.fx-c');
   if (!FXE.shl || !FXE.shl[0] || !FXE.shl[0].isConnected) FXE.shl = [...world.querySelectorAll('.rm-shelf .led')];
-  if (!FXE.sp || (FXE.sp[0] && !FXE.sp[0].isConnected)) FXE.sp = elPlayer ? [...elPlayer.querySelectorAll('.bb-sp b, .bb-sp.one i')] : [];
+  // динамики бумбокса: список пересобираем, когда проигрыватель перерисован (раньше пустой список не обновлялся — динамики стояли)
+  const plKey = elPlayer && elPlayer.firstElementChild;
+  if (FXE.spFor !== plKey) { FXE.spFor = plKey; FXE.sp = elPlayer ? [...elPlayer.querySelectorAll('.bb-sp')].map(e => [e, e.querySelector('b') || e.querySelector('i')]) : []; }
   const ledon = playing ? 1 : .35, lampOn = state.lamp !== false;
-  op(FXE.dark, dark);
-  op(FXE.beat, p * .35);
-  op(FXE.led, ledon * (.12 + p * .3) + CON.a * .3);
-  op(FXE.lamp, lampOn ? dark * 1.3 + p * .08 : 0);
-  op(FXE.flash, WX.flash * (state.window ? 1 : .5) * .55);
+  fxDraw(dark, low ? 0 : p * .35, ledon * (.12 + p * .3) + CON.a * .3, lampOn ? dark * 1.3 + p * .08 : 0, WX.flash * (state.window ? 1 : .5) * .55);
   for (const e of FXE.shl) op(e, ledon * (.5 + p * .5));
   const sc = 'scale(' + (1 + p * .12).toFixed(3) + ')';
-  if (playing || FXE.spOn) { for (const e of FXE.sp) e.style.transform = playing ? sc : ''; FXE.spOn = playing; }
+  if (playing || FXE.spOn) {
+    // диффузор выталкивается вперёд на бас, колпачок — сильнее
+    const pp = low ? (playing ? bass : 0) : p;
+    for (const [cone, cap] of FXE.sp) {
+      cone.style.transform = playing ? `translateZ(${(pp * 7).toFixed(1)}px) scale(${(1 + pp * .05).toFixed(3)})` : '';
+      if (cap) cap.style.transform = playing ? `translateZ(${(pp * 12).toFixed(1)}px) scale(${(1 + pp * .2).toFixed(3)})` : '';
+    }
+    FXE.spOn = playing;
+  }
+}
+// весь свет комнаты — один маленький canvas (500×325, растянут CSS): раньше было 6 полноэкранных слоёв,
+// видеокарта смешивала их все каждый кадр. Перерисовываем только когда значения заметно изменились.
+function fxDraw(dark, beatA, ledA, lampA, flashA) {
+  const c = FXE.c; if (!c) return;
+  const q = v => Math.round(clamp(v, 0, 1) * 50) / 50, led = MO.led.map(v => Math.round(v / 6) * 6);
+  const key = [q(dark), q(beatA), q(ledA), q(lampA), q(flashA), led].join();
+  if (key === FXE.key) return; FXE.key = key;
+  const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 500, 325);
+  if (!+q(dark) && !+q(beatA) && !+q(ledA) && !+q(lampA) && !+q(flashA)) { c.style.visibility = 'hidden'; return; }
+  c.style.visibility = '';
+  g.setTransform(.25, 0, 0, .25, 50, 50); // координаты сцены → canvas (слой начинается с −200)
+  const rad = (cx, cy, rx, ry, stops, a) => {
+    if (a <= 0) return;
+    g.save(); g.globalAlpha = a; g.translate(cx, cy); g.scale(1, ry / rx);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx); for (const [o, col] of stops) gr.addColorStop(o, col);
+    g.fillStyle = gr; g.fillRect(-rx * 2, -rx * 2, rx * 4, rx * 4); g.restore();
+  };
+  // тьма: эллипс 1200×715 с центром (960,554), за краем — цвет последней точки
+  if (dark > 0) {
+    g.save(); g.globalAlpha = dark; g.translate(960, 554); g.scale(1, 715 / 1200);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1200); gr.addColorStop(0, 'rgba(10,8,24,.25)'); gr.addColorStop(1, 'rgba(8,6,20,.8)');
+    g.fillStyle = gr; g.fillRect(-2400, -2400, 4800, 4800); g.restore();
+  }
+  rad(1120, 520, 420, 420, [[0, 'rgba(255,196,110,.22)'], [.7, 'rgba(255,196,110,0)']], clamp(lampA, 0, 1));
+  rad(1190, 400, 600, 260, [[0, `rgb(${led})`], [.7, `rgba(${led},0)`]], clamp(ledA, 0, 1));
+  rad(1000, 640, 550, 550, [[0, 'rgba(255,240,220,.16)'], [1, 'rgba(255,240,220,0)']], clamp(beatA, 0, 1));
+  if (flashA > 0) { g.globalAlpha = clamp(flashA, 0, 1); g.fillStyle = '#dfe6ff'; g.fillRect(-200, -200, 2000, 1300); g.globalAlpha = 1; }
 }
 function op(e, v) { if (!e) return; v = Math.round(clamp(v, 0, 1) * 100) / 100; if (e._op !== v) { if (!v !== !e._op) e.style.visibility = v ? '' : 'hidden'; e._op = v; e.style.opacity = v; } }
 function parallaxStep(dt) {
@@ -1142,7 +1185,7 @@ function frame(now) {
   playerStep(dt); scrFrame(dt); spkFrame(dt, now);
   if (extCat()) { try { RoomCat.step(dt, now); } catch (e) {} } else catStep(dt, now);
   if (insOpen) insFrame(dt, now);
-  clockStep();
+  clockStep(); fairyStep(now); fpsStep(now); mqStep();
   FR.dt = dt; FR.now = now; FR.bass = bass; FR.level = level; FR.beat = beat; FR.playing = isPlaying(); FR.kind = state.kind; FR.cat = CAT;
   emit('room-frame', FR);
   raf = requestAnimationFrame(frame);
@@ -1195,6 +1238,7 @@ function conStep(dt) {
 }
 // человечек-силуэт: x, y — ступни, s — масштаб, pose — {head, armL, armR, legs, guitar, jump}
 function fig(c, x, y, s, col, p) {
+  if (window.RoomStreet && RoomStreet.fig && RoomStreet.fig(c, x, y, s, col, p)) return;
   p = p || {};
   const j = p.jump || 0, by = y - j;
   c.save(); c.translate(x, by); c.scale(s, s);
@@ -1414,9 +1458,10 @@ const EVC = { coat: ['#c0392b', '#2e86de', '#27ae60', '#f39c12', '#8e44ad', '#16
 function evDraw(c) {
   const dark = MO.dark, col = dark > .4 ? '#0b0a10' : '#2a2630';
   for (const e of EV.list) {
-    const t = e.t, Y = 372, fade = Math.min(1, t * 1.5, (e.dur - t) * 1.5), b = bass, x = e.x, d = e.dir, wk = Math.sin(t * 8);
+    const t = e.t, Y = 362, fade = Math.min(1, t * 1.5, (e.dur - t) * 1.5), b = bass, x = e.x, d = e.dir, wk = Math.sin(t * 8);
     const cc = EVC.coat[(e.seed * 7 | 0) % EVC.coat.length];
     c.save(); c.globalAlpha = clamp(fade, 0, 1);
+    if (window.RoomStreet && RoomStreet.ev && RoomStreet.ev(c, e, Y, dark) === true) { c.restore(); continue; }
     const walk = (xx, s, o) => fig(c, xx, Y, s || .55, (o && o.col) || col, Object.assign({ legs: wk * 6, armL: wk * .5, armR: -wk * .5 }, o || {}));
     switch (e.k) {
       case 'dog': walk(x); c.fillStyle = col; c.fillRect(x + 18 * d, Y - 12, 20, 8); c.beginPath(); c.arc(x + 40 * d, Y - 14, 5, 0, 7); c.fill(); c.fillRect(x + 20 * d, Y - 5, 3, 5 + wk * 2); c.fillRect(x + 34 * d, Y - 5, 3, 5 - wk * 2);
@@ -1740,6 +1785,8 @@ function onDown(e) {
   if (hero) { e.preventDefault(); drag = { src: 'hero', k: hero.dataset.k, x0: e.clientX, y0: e.clientY, moved: false }; return; }
   if (t.closest('.rm-cat')) { if (extCat()) RoomCat.down && RoomCat.down(e); else catPoke(); return; }
   if (t.closest('.rm-pl')) {
+    const cdb = t.closest('[data-cd]');
+    if (cdb) { e.preventDefault(); cdBtn(cdb); return; }
     const key = t.closest('.bk');
     if (key) { e.preventDefault(); bbKey(+key.dataset.key, key); return; }
     if (state.kind !== 'vinyl') { e.preventDefault(); drag = { src: 'rot', x0: e.clientX, y0: e.clientY, moved: false, e0: e, r0: PROT.y, rx: PROT.x }; return; }
@@ -1797,7 +1844,7 @@ function dropTarget(x, y) {
   if (!el || !root.contains(el)) return null;
   if (drag && drag.src === 'stk') {
     const it = el.closest('.rm-it, .hero-hit');
-    if (it) { const f = (it.querySelector('.cv') || it).getBoundingClientRect(); return { t: 'cover', k: it.dataset.k, fx: clamp((x - f.left) / f.width, .08, .92), fy: clamp((y - f.top) / f.height, .08, .92) }; }
+    if (it) { const f = (it.querySelector('.cv') || it).getBoundingClientRect(); return { t: 'cover', k: it.dataset.k, cw: f.width, fx: clamp((x - f.left) / f.width, .08, .92), fy: clamp((y - f.top) / f.height, .08, .92) }; }
     const sf = stSurfAt(el, x, y); if (sf) return Object.assign({ t: 'surf' }, sf);
     if (el.closest('.rm-view')) { const [wx, wy] = toWorld(x, y); return { t: 'wall', x: wx, y: wy }; }
     return null;
@@ -1813,17 +1860,20 @@ function dropTarget(x, y) {
     let idx = 0; for (const it of its) { const r = (it.querySelector('.f-front') || it).getBoundingClientRect(); if (x > r.left + r.width / 2) idx = +it.dataset.i + 1; }
     return { t: 'shelf', si, idx };
   }
+  // цели модулей в WebGL (ящик стола и т.п.): Room3D.addDrop(id, mesh, {hover})
+  if (R3D.state === 'on' && window.Room3D && Room3D.dropAt) { const d3 = Room3D.dropAt(x, y); if (d3) return { t: 'ext', id: d3.id, el: null, d3 }; }
   const ex = el.closest('[data-room-drop]'); if (ex) return { t: 'ext', id: ex.dataset.roomDrop, el: ex };
   if (el.closest('.rm-pan')) return { t: 'pan' };
   return null;
 }
 function markDrop(t) {
   root.querySelectorAll('.drop').forEach(x => x.classList.remove('drop'));
+  if (window.Room3D && Room3D.dropHover) Room3D.dropHover(t && t.d3 ? t.d3.id : null);
   if (!t) return;
   if (t.t === 'player') elPlayer.classList.add('drop');
   else if (t.t === 'hero') elHero.classList.add('drop');
   else if (t.t === 'shelf') elShelves[t.si].classList.add('drop');
-  else if (t.t === 'ext') t.el.classList.add('drop');
+  else if (t.t === 'ext' && t.el) t.el.classList.add('drop');
 }
 function endDrag(t) {
   const d = drag; drag = null;
@@ -1834,9 +1884,9 @@ function endDrag(t) {
   if (d.el) d.el.classList.remove('lifted');
   if (d.src === 'sticker') { save(); return; }
   if (d.src === 'stk') {
-    if (t && t.t === 'cover') { const a = state.albumSt[t.k] = state.albumSt[t.k] || []; if (a.length >= 12) return toastR(trR('На обложке уже много наклеек')); a.push({ e: d.e, x: +t.fx.toFixed(3), y: +t.fy.toFixed(3) }); save(); renderShelves(); renderHero(); sfx('click'); return; }
-    if (t && t.t === 'wall') addStickerAt(d.e, [t.x, t.y]);
-    if (t && t.t === 'surf') { state.surfSt.push({ u: uid(), e: d.e, on: t.on, fi: t.fi, fx: +t.fx.toFixed(3), fy: +t.fy.toFixed(3), sz: Math.round(clamp(t.fw * .22, 34, 80)), r: Math.round(rnd(-10, 10)) }); if (state.surfSt.length > 120) state.surfSt.shift(); save(); renderSurfSt(); sfx('puff'); }
+    if (t && t.t === 'cover') { const a = state.albumSt[t.k] = state.albumSt[t.k] || []; if (a.length >= 12) return toastR(trR('На обложке уже много наклеек')); a.push({ e: d.e, x: +t.fx.toFixed(3), y: +t.fy.toFixed(3), s: +clamp(GHOST_PX / Math.max(20, t.cw), .12, .9).toFixed(3) }); save(); renderShelves(); renderHero(); sfx('click'); return; }
+    if (t && t.t === 'wall') addStickerAt(d.e, [t.x, t.y], GHOST_PX / fitK);
+    if (t && t.t === 'surf') { state.surfSt.push({ u: uid(), e: d.e, on: t.on, fi: t.fi, fx: +t.fx.toFixed(3), fy: +t.fy.toFixed(3), sz: Math.round(clamp(GHOST_PX / t.sc, 16, t.fw * .9)), r: Math.round(rnd(-10, 10)) }); if (state.surfSt.length > 120) state.surfSt.shift(); save(); renderSurfSt(); sfx('puff'); }
     return;
   }
   const k = d.k;
@@ -1878,13 +1928,13 @@ function endDrag(t) {
 // клавиши бумбокса: ⏺ — шутка, ⏪/⏩ — на 10 с, ▶ — играть, ⏹ — стоп, ⏏ — открыть/закрыть крышку кассетника
 function bbKey(i, el) {
   el.classList.remove('press'); void el.offsetWidth; el.classList.add('press'); setTimeout(() => el.classList.remove('press'), 220); sfx('key');
+  // ⏮ ⏪ ⏯ ⏩ ⏹ ⏭
   const a = mediaEl(), has = elPlayer.classList.contains('has') && curTrack();
-  if (i === 5) { elPlayer.classList.toggle('open'); sfx('clack'); return; }
-  if (!has) { if (i === 2 || i === 5) { openPan('lib'); toastR(trR('Выбери альбом и поставь его на проигрыватель')); } return; }
-  if (i === 2) { elPlayer.classList.remove('open'); if (!isPlaying()) toggle(); }
-  else if (i === 4) { if (isPlaying()) toggle(); }
+  if (!has) { if (i === 2) { openPan('lib'); toastR(trR('Выбери альбом и поставь его на проигрыватель')); } return; }
+  if (i === 2) { elPlayer.classList.remove('open'); toggle(); }
+  else if (i === 4) { if (isPlaying()) toggle(); try { if (a) a.currentTime = 0; } catch (e) {} }
+  else if (i === 0 || i === 5) trackSkip(i === 5 ? 1 : -1);
   else if ((i === 1 || i === 3) && a) { try { a.currentTime = clamp(a.currentTime + (i === 1 ? -10 : 10), 0, (a.duration || 1) - 1); } catch (e) {} sfx('whir'); }
-  else if (i === 0) toastR(trR('Запись с радио не поддерживается 🙂'));
 }
 function playerClick(e) {
   const r = playerMediaRec();
@@ -1902,9 +1952,11 @@ function selectSt(u) {
   selSt = u;
   elStk && elStk.querySelectorAll('.rm-st').forEach(el => el.classList.toggle('sel', el.dataset.u === u));
 }
-function addStickerAt(e, at) {
+// big — длинная сторона в единицах сцены (наклейка клеится того размера, какой видна при перетаскивании)
+const GHOST_PX = 90;
+function addStickerAt(e, at, big) {
   const p = at || (Math.random() < .6 ? [rnd(720, 1280), rnd(40, 110)] : [rnd(1400, 1440), rnd(150, 200)]);
-  const done = (w, h) => { const s = { u: uid(), e, x: Math.round(p[0]), y: Math.round(p[1]), w: Math.round(w), h: Math.round(h), r: Math.round(rnd(-8, 8)) }; state.stickers.push(s); if (state.stickers.length > 120) state.stickers.shift(); save(); renderStickers(); selectSt(s.u); sfx('click'); };
+  const done = (w, h) => { if (big) { const k = big / Math.max(w, h); w *= k; h *= k; } const s = { u: uid(), e, x: Math.round(p[0]), y: Math.round(p[1]), w: Math.round(w), h: Math.round(h), r: Math.round(rnd(-8, 8)) }; state.stickers.push(s); if (state.stickers.length > 120) state.stickers.shift(); save(); renderStickers(); selectSt(s.u); sfx('click'); };
   if (e.startsWith('img:')) { const im = new Image(); im.onload = () => { const r = im.naturalWidth / im.naturalHeight || 1; done(r >= 1 ? 170 : 170 * r, r >= 1 ? 170 / r : 170); }; im.onerror = () => done(150, 150); im.src = base() + e.slice(4); }
   else if (e.startsWith('alb:')) done(120, 120);
   else if (e.startsWith('emb:')) done(130, 98);
@@ -1912,6 +1964,15 @@ function addStickerAt(e, at) {
 }
 function delSticker(u) { const i = state.stickers.findIndex(s => s.u === u); if (i < 0) return; state.stickers.splice(i, 1); selSt = null; save(); renderStickers(); sfx('rustle'); }
 function onWheel(e) {
+  const ss = e.target.closest('.st-surf');
+  if (ss) {
+    e.preventDefault();
+    const s = (state.surfSt || []).find(o => o.u === ss.dataset.u); if (!s) return;
+    if (e.shiftKey) s.r = ((s.r || 0) + (e.deltaY > 0 ? 6 : -6)) % 360;
+    else s.sz = Math.round(clamp(s.sz * (e.deltaY > 0 ? .92 : 1.08), 12, 600));
+    ss.style.width = ss.style.height = s.sz + 'px'; ss.style.transform = `translate(-50%,-50%) rotate(${s.r || 0}deg)`;
+    save(); return;
+  }
   const el = e.target.closest('.rm-st'); if (!el) return;
   e.preventDefault();
   const s = state.stickers.find(o => o.u === el.dataset.u); if (!s) return;
@@ -1990,6 +2051,7 @@ function refreshPan() {
       ${extCat() && RoomCat.panel ? RoomCat.panel(state) : `<h4>${E('Кот')}</h4>${opt('cat', CATS)}`}
       <h4>${E('Лампа')}</h4><div class="pk-list"><button data-lamp="1" class="${state.lamp !== false ? 'on' : ''}">${E('💡 Лампа на тумбе')}</button><button data-lamp="0" class="${state.lamp === false ? 'on' : ''}">${E('Без лампы')}</button></div>
       <h4>${E('Окно')}</h4><div class="pk-list"><button data-win="1" class="${state.window ? 'on' : ''}">${E('🪟 Окно с улицей')}</button><button data-win="0" class="${state.window ? '' : 'on'}">${E('🖼 Постер вместо окна')}</button></div>
+      ${gfxPanel()}
       <p class="pan-tip">${E(trR('Погода за окном и подсветка меняются по жанру того, что играет: рок — гроза, электроника — неон, джаз — снег, поп — солнце.'))}</p>
       <button class="pan-wide warn" data-clear="1">${E('Снять все альбомы с полок')}</button>`;
     if (extCat() && RoomCat.bindPanel) RoomCat.bindPanel(p, () => save());
@@ -2001,6 +2063,8 @@ function refreshPan() {
         state.shelves = [[], []]; state.hero = null; save(); renderShelves(); renderHero(); refreshPan(); return;
       }
       if (b.dataset.win) { state.window = b.dataset.win === '1'; save(); renderAll(); refreshPan(); return; }
+      if (b.dataset.gfx) { r3dSet(b.dataset.gfx === '3d'); setTimeout(refreshPan, 600); return; }
+      if (b.dataset.q) { localStorage.setItem('room3dQ', b.dataset.q); if (window.Room3D && Room3D.ready) Room3D.setQuality(b.dataset.q); refreshPan(); return; }
       if (b.dataset.lamp) { state.lamp = b.dataset.lamp === '1'; save(); renderAll(); refreshPan(); return; }
       if (!b.dataset.set) return;
       state[b.dataset.set] = b.dataset.v; sfx('click'); save();
@@ -2405,7 +2469,7 @@ function scrStart(e) {
   if (!slot) return false;
   const r = slot.getBoundingClientRect();
   SCR.c = [r.left + r.width / 2, r.top + r.height / 2]; SCR.ratio = r.width / Math.max(1, r.height);
-  SCR.on = true; SPIN.held = true; SCR.v = 0; SCR.dir = 0;
+  SCR.on = true; SPIN.held = true; SCR.v = 0; SCR.dir = 0; SCR.sweep = 0; SCR.t0 = performance.now();
   SCR.wasPlaying = isPlaying();
   SCR.pos = a ? a.currentTime : 0; SCR.dur = a && a.duration || 1;
   SCR.lastA = scrAngle(e); SCR.lastT = performance.now();
@@ -2429,7 +2493,7 @@ function scrMove(e) {
   if (!SCR.gain && SCR.buf && SCR.bufId === (curTrack() || {}).id && scrCtx()) { SCR.gain = scrCtx().createGain(); SCR.gain.connect(window.mmOut); scrRev(SCR.pos); SCR.dir = 0; }
   const now = performance.now(), dt = Math.max(.004, (now - SCR.lastT) / 1000), a = scrAngle(e);
   let da = a - SCR.lastA; if (da > 180) da -= 360; if (da < -180) da += 360;
-  SCR.lastA = a; SCR.lastT = now;
+  SCR.lastA = a; SCR.lastT = now; SCR.sweep += da;
   SPIN.a = (SPIN.a + da + 360) % 360;
   const secs = da / 200; // 200° пластинки = 1 секунда музыки
   SCR.pos = clamp(SCR.pos + secs, 0, SCR.dur - .05); SCR.prog = SCR.pos / SCR.dur;
@@ -2450,8 +2514,13 @@ function scrEnd() {
   scrSource(0);
   if (SCR.gain) { SCR.gain.disconnect(); SCR.gain = null; }
   const a = SCR.el;
-  if (a) { try { a.currentTime = SCR.pos; } catch (e) {} a.muted = !!SCR.muted; }
+  // прокрутил пластинку почти на полный оборот (или резко крутанул) — следующий/предыдущий трек;
+  // короткое покачивание остаётся скретчем
+  const sw = SCR.sweep || 0, fast = Math.abs(sw) / Math.max(.05, (performance.now() - SCR.t0) / 1000);
+  const skip = Math.abs(sw) >= 320 || (Math.abs(sw) >= 150 && fast > 450) ? Math.sign(sw) : 0;
+  if (a) { if (!skip) { try { a.currentTime = SCR.pos; } catch (e) {} } a.muted = !!SCR.muted; }
   SCR.el = null;
+  if (skip) trackSkip(skip);
 }
 
 /* ---- искры по уровню альбома: из иглы, из кассетника или с диска ----
@@ -2504,6 +2573,103 @@ function spkFrame(dt, now) {
   if (SPK.p.length > 400) SPK.p.splice(0, SPK.p.length - 400);
 }
 
+/* ---- переключение треков прямо на проигрывателе ---- */
+function trackSkip(dir) {
+  if (!curTrack()) return;
+  const a = mediaEl();
+  try {
+    if (dir > 0) { if (typeof next === 'function') next(); }
+    else { try { if (a) a.currentTime = 0; } catch (e) {} if (typeof prev === 'function') prev(); }
+  } catch (e) { console.error(e); }
+  setTimeout(() => trackBubble(dir), 200);
+}
+function trackNo() { const t = curTrack(), r = playerMediaRec(); const n = t && r && r.ids ? r.ids.indexOf(t.id) + 1 : 0; return { t, n, of: r && r.ids ? r.ids.length : 0 }; }
+// всплывашка у проигрывателя: «⏭ 03 · Название»
+function trackBubble(dir) {
+  const { t, n } = trackNo(); if (!t || !elPlayer) return;
+  let b = root.querySelector('.rm-trk'); if (!b) { b = document.createElement('div'); b.className = 'rm-trk'; root.appendChild(b); }
+  const r = elPlayer.getBoundingClientRect(), rr = root.getBoundingClientRect();
+  b.textContent = (dir > 0 ? '⏭ ' : dir < 0 ? '⏮ ' : '') + (n ? String(n).padStart(2, '0') + ' · ' : '') + (t.title || '');
+  b.style.left = (r.left + r.width / 2 - rr.left) + 'px'; b.style.top = Math.max(60, r.top - rr.top - 10) + 'px';
+  b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+}
+function cdBtn(el) {
+  el.classList.add('press'); setTimeout(() => el.classList.remove('press'), 180); sfx('key');
+  const k = el.dataset.cd;
+  if (!(elPlayer.classList.contains('has') && curTrack())) { const r = playerMediaRec(); if (r) openInsert(r.k); else { openPan('lib'); toastR(trR('Выбери альбом и поставь его на проигрыватель')); } return; }
+  if (k === 'play') toggle(); else trackSkip(k === 'next' ? 1 : -1);
+}
+// бегущая строка на дисплее бумбокса и CD-плеера: номер и название трека
+const MQ = { key: '', els: null };
+function mqStep() {
+  if (!elPlayer) return;
+  if (!MQ.els || (MQ.els[0] && !MQ.els[0].isConnected) || (!MQ.els.length && MQ.pl !== elPlayer.firstElementChild)) { MQ.els = [...elPlayer.querySelectorAll('.pl-mq')]; MQ.pl = elPlayer.firstElementChild; MQ.key = ''; }
+  if (!MQ.els.length) return;
+  const { t, n } = trackNo(), has = elPlayer.classList.contains('has') && t;
+  const key = has ? t.id + '|' + n : '-';
+  if (key === MQ.key) return; MQ.key = key;
+  for (const m of MQ.els) {
+    const b = m.firstElementChild; if (!b) continue;
+    if (!b.dataset.def) b.dataset.def = b.textContent;
+    const txt = has ? (n ? n + '. ' : '') + (t.title || '') + (t.artist ? ' — ' + t.artist : '') : b.dataset.def;
+    b.textContent = txt; m.classList.toggle('run', !!has && txt.length > 14);
+    b.style.setProperty('--mqd', Math.max(6, txt.length * .35).toFixed(1) + 's');
+  }
+}
+
+/* ================= WebGL-слой (бета, по флагу): three.js + room3d.js ================= */
+// localStorage room3d: '1' — включено, '0' — выключено. Нет WebGL — тихо остаёмся на CSS.
+const R3D = { state: 'off', tried: false };
+function r3dWanted() { return localStorage.getItem('room3d') === '1'; }
+function r3dGLok() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
+function r3dCore() {
+  return {
+    root, view, consts: { SHELVES, SHELF_D, CAB, WIN, HERO, MAT, MEDIA_SIZE },
+    state: () => state, visible: () => visible, lowfx,
+    cam: () => ({ fitK, fitX, fitY, camX, par }),
+    wallTex, woodTex: woodGrain, winCanvas: () => (state.window ? elWin : null), wxDrawn: () => WX.drawn,
+    light: () => { const fx = { day: 0, evening: .38, night: .66 }[state.light]; return { dark: fx === undefined ? MO.dark : fx, pulse: lowfx() ? (isPlaying() ? .4 : 0) : pulse, led: MO.led, lampOn: state.lamp !== false }; },
+    shelfDrop: i => !!(elShelves[i] && elShelves[i].classList.contains('drop')),
+    shelfLayout, rec, covUrl, fmtOf
+  };
+}
+function r3dLoad(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = base() + src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+async function r3dInit() {
+  if (R3D.tried || !r3dWanted()) return;
+  R3D.tried = true;
+  if (!r3dGLok()) { R3D.state = 'nogl'; return; }
+  try {
+    if (!window.THREE) await r3dLoad('/three.min.js');
+    if (!window.Room3D) await r3dLoad('/room3d.js');
+    R3D.state = window.Room3D.mount(r3dCore()) ? 'on' : 'fail';
+  } catch (e) { console.warn('room3d', e); R3D.state = 'fail'; }
+  window.addEventListener('room3d-off', e => { if (!e.detail || e.detail.why !== 'user') R3D.state = 'fail'; });
+}
+
+// панель «Стиль» → «Графика»: переключатель CSS / WebGL, качество и счётчик кадров
+function gfxPanel() {
+  const on = R3D.state === 'on', q = localStorage.getItem('room3dQ') || 'auto';
+  const b = (attr, v, t, cur) => `<button data-${attr}="${v}" class="${cur ? 'on' : ''}">${E(trR(t))}</button>`;
+  return `<h4>${E(trR('Графика'))}</h4><div class="pk-list">${b('gfx', 'css', 'Обычная', !on)}${b('gfx', '3d', 'WebGL (бета)', on)}</div>
+    ${on ? `<div class="pk-list">${b('q', 'auto', 'Авто', q === 'auto')}${b('q', 'high', 'Высокое', q === 'high')}${b('q', 'low', 'Низкое', q === 'low')}</div>` : ''}
+    ${R3D.state === 'nogl' ? `<p class="pan-tip">${E(trR('WebGL недоступен на этом компьютере'))}</p>` : ''}
+    <p class="pan-tip gfx-fps"></p>`;
+}
+function r3dSet(on) {
+  localStorage.setItem('room3d', on ? '1' : '0');
+  if (on) { if (window.Room3D && Room3D.resume && Room3D.resume()) R3D.state = 'on'; else { R3D.tried = false; r3dInit(); } }
+  else { if (window.Room3D && Room3D.ready) Room3D.off('user'); R3D.state = 'off'; }
+}
+// счётчик кадров для панели «Стиль» (раз в полсекунды, только когда панель открыта)
+const FPS = { n: 0, t: 0, v: 0 };
+function fpsStep(now) {
+  FPS.n++;
+  if (now - FPS.t < 500) return;
+  FPS.v = Math.round(FPS.n * 1000 / (now - FPS.t)); FPS.n = 0; FPS.t = now;
+  if (pan !== 'style') return;
+  const e = root.querySelector('.gfx-fps'); if (e) e.textContent = trR('Кадров в секунду: {0}').replace('{0}', FPS.v) + (R3D.state === 'on' && window.Room3D ? ' · ' + ['низкое', 'среднее', 'высокое'].map(trR)[Room3D.level] : '');
+}
+
 /* ================= показ и связь с основным интерфейсом ================= */
 async function show(on) {
   if (on === visible) return;
@@ -2518,6 +2684,7 @@ async function show(on) {
     return;
   }
   if (!built) { build(); wxSetup(); texInit(); loadMods(); }
+  r3dInit();
   root.hidden = false; fit();
   if (!loaded) {
     stage.style.visibility = 'hidden';
@@ -2556,7 +2723,7 @@ window.Room = {
   audio: () => ({ bass, level, beat, playing: isPlaying(), an }),
   get visible() { return visible; },
   spin: () => ({ ang: SPIN.a * Math.PI / 180, v: SPIN.v, scratching: SCR.on }),
-  _scr: SCR,
+  _scr: SCR, r3d: () => R3D.state,
   _ev: (k, big) => { if (k) { EV.scene = k; EV.big = !!big; EV.list = []; CON.ev = k === 'concert'; spawnEv(k); } return { scene: EV.scene, big: EV.big, n: EV.list.length }; }
 };
 window.addEventListener('beforeunload', () => { if (dirty) { try { navigator.sendBeacon && navigator.sendBeacon(base() + '/api/room', new Blob([JSON.stringify(state)], { type: 'application/json' })); } catch (e) {} } });

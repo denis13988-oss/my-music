@@ -573,3 +573,34 @@ html.lowfx #room .fairy .bl, html.lowfx #room .leaves svg, html.lowfx #room .win
 .kc.tier { background:var(--tg); }
 .kc.tier .kc-lab { box-shadow:0 0 0 2px var(--tr, transparent); }
 .rm-spk { position:absolute; inset:0; pointer-events:none; z-index:6; }
+/* WebGL-слой: canvas под CSS-сценой, тяжёлые плоскости CSS прячет */
+.rm-gl { position:absolute; inset:0; width:100%; height:100%; display:block; }
+#room.r3d .rm-view { background:transparent; }
+#room.r3d .rm-wall, #room.r3d .rm-floor, #room.r3d .sh-shadow, #room.r3d .rm-shelf > .bx, #room.r3d .rm-shelf > .brk,
+#room.r3d .rm-cab > .bx, #room.r3d .rm-clock, #room.r3d .rm-win > canvas, #room.r3d .rm-win > .win-glass, #room.r3d .rm-win > .wf, #room.r3d .rm-win > .sill { display:none; }
+/* пока открыт уголок, анимации основного экрана под ним стоят: они пересчитывали стили всей страницы каждый кадр */
+body.rm-on #app *, body.rm-on #app *::before, body.rm-on #app *::after, body.rm-on #np, body.rm-on #np * { animation-play-state:paused !important; }
+.rm-fx > .fx-c { position:absolute; left:0; top:0; width:100%; height:100%; will-change:auto; }
+.bb-sp { transform-style:preserve-3d; }
+.bb-sp b, .bb-sp.one i { transform-origin:50% 50%; }
+.cv .mini img { width:var(--ms, 26px); height:var(--ms, 26px); }
+/* размер эмодзи-наклейки считается от её рамки (cqh): без контейнера браузер брал высоту окна — наклейка вырастала до 720px */
+.rm-st { container-type:size; }
+/* тонарм: царапины/пыль (текстура 300px) на гранях в 20px выглядели как дыры — у мелких деталей их нет */
+.rm-pl .ta .f::after, .rm-pl .ta .f::before, .ins-pl .ta .f::after, .ins-pl .ta .f::before { display:none; }
+/* бегущая строка: номер и название трека на шкале бумбокса и дисплее CD */
+.pl-mq { position:absolute; inset:0 8px; overflow:hidden; white-space:nowrap; text-align:center; }
+.pl-mq > b { display:inline-block; font-weight:700; }
+.pl-mq.run { text-align:left; }
+.pl-mq.run > b { padding-left:100%; animation:plMq var(--mqd, 8s) linear infinite; }
+@keyframes plMq { from { transform:translateX(0); } to { transform:translateX(-100%); } }
+html.lowfx .pl-mq.run > b { animation:none; padding-left:0; }
+.bb-dial .pl-mq { font:700 13px/56px monospace; letter-spacing:1px; color:#9fd8ff; text-shadow:0 0 6px rgba(120,200,255,.6); }
+.bb-dial.small .pl-mq { line-height:34px; font-size:11px; }
+.cd-disp { height:52px; top:16px; padding:0 10px; font:700 15px/24px monospace; overflow:hidden; }
+.cd-disp .cd-t { display:block; }
+.cd-disp .pl-mq { position:relative; display:block; inset:auto; height:22px; font:700 11px/22px monospace; color:#53ff9a; opacity:.9; }
+.cd-btns i.press { transform:translateY(3px); box-shadow:0 0 0 rgba(0,0,0,.45); }
+.rm-trk { position:absolute; z-index:8; transform:translate(-50%,-100%); padding:8px 14px; border-radius:20px; background:rgba(12,12,18,.85); color:#fff; font:600 14px/1.2 system-ui, sans-serif; white-space:nowrap; max-width:60%; overflow:hidden; text-overflow:ellipsis; pointer-events:none; opacity:0; }
+.rm-trk.on { animation:rmTrk 1.8s ease-out forwards; }
+@keyframes rmTrk { 0% { opacity:0; transform:translate(-50%,-80%); } 12% { opacity:1; transform:translate(-50%,-100%); } 75% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-115%); } }

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/version-1.5-ff7a1a?style=for-the-badge" alt="Version 1.5"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/version-1.5.1-ff7a1a?style=for-the-badge" alt="Version 1.5.1"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 8+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge" alt="GPL-3.0"></a>
@@ -36,6 +36,11 @@ No subscriptions, no ads, no cloud: your music and your data stay with you.
 | ![Light theme](docs/screenshots/theme-light-en.jpg) | ![AMOLED](docs/screenshots/theme-amoled-en.jpg) |
 | **Radio** | **Soulseek** |
 | ![Radio](docs/screenshots/radio-en.jpg) | ![Soulseek](docs/screenshots/slsk-en.jpg) |
+
+<p align="center">
+  <img src="docs/screenshots/phone-np-en.jpg" alt="Phone: now playing" width="300"><br>
+  <sub>Phone: now playing</sub>
+</p>
 
 <p align="center">
   <img src="docs/screenshots/room.gif" alt="The music corner comes alive with the music" width="640"><br>
@@ -138,6 +143,11 @@ The app runs locally. It only goes online for features you use: Soulseek (your a
 My Music includes a client for the [Soulseek](https://www.slsknet.org/) peer‑to‑peer network. The app does not host, provide or distribute any music itself: files are transferred directly between network users. **You are solely responsible for what you download and share, and for complying with copyright law and the laws of your country.** Use your own Soulseek account and follow the server rules.
 
 This project is not affiliated with Soulseek, Deezer, MusicBrainz or Microsoft.
+
+## 🙏 Third‑party code
+
+- [three.js](https://threejs.org/) (MIT) for the 3D mode of the music corner (beta, off by default), license: [pc/web/three.LICENSE.txt](pc/web/three.LICENSE.txt).
+- Go libraries listed in [pc/go.mod](pc/go.mod): dhowden/tag, getlantern/systray, jchv/go-webview2, huin/goupnp, skip2/go-qrcode.
 
 ## 📄 License
 

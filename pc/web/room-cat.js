@@ -335,6 +335,16 @@ function tailPath(base, a0, curl, amp, freq, low) {
   d += ` L${fx(last[0])} ${fx(last[1])}`;
   return { d, tip: `M${fx(pre[0])} ${fx(pre[1])} L${fx((pre[0] + last[0]) / 2 + (last[0] - pre[0]) * .25)} ${fx((pre[1] + last[1]) / 2 + (last[1] - pre[1]) * .25)} L${fx(last[0])} ${fx(last[1])}` };
 }
+function tailPts(base, a0, curl, amp, freq, low, out) {
+  const N = 9, L = 6.7; out.length = 0; out.push([base[0], base[1]]);
+  let a = a0, x = base[0], y = base[1];
+  for (let i = 0; i < N; i++) {
+    a += curl + (i >= N - 3 && a0 < -1.3 ? .2 : 0) + (low ? 0 : Math.sin(C.t * freq - i * .55) * amp * (.35 + i / N));
+    x += Math.cos(a) * L; y += Math.sin(a) * L; if (y > GROUND - 4) y = GROUND - 4;
+    out.push([x, y]);
+  }
+  return out;
+}
 function draw() {
   const q = C.q, P = C.P; if (!q.root) return;
   const by = P.by;
@@ -461,6 +471,7 @@ function toyMount() {
   C.toy = { el, x0: r[0], x1: r[1], y: r[2], z: r[3], x: old ? clamp(old.x, r[0], r[1]) : r[0] + (r[1] - r[0]) * .7, vx: 0, rot: old ? old.rot : 0 };
   el.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); toyKick(Math.random() < .5 ? -1 : 1, rnd(260, 420)); if (C.act !== 'sleep' && Math.random() < .8) C.until = 0, C.wantToy = 1; });
   toyPlace();
+  if (G3.ready) { toy3(); hideDom(true); }
 }
 function toyKick(dir, v) { if (!C.toy) return; C.toy.vx = dir * v; try { catSfx('click'); } catch (e) {} }
 function toyStep(dt) {
@@ -470,7 +481,7 @@ function toyStep(dt) {
     if (y.x < y.x0) { y.x = y.x0; y.vx = Math.abs(y.vx) * .6; }
     if (y.x > y.x1) { y.x = y.x1; y.vx = -Math.abs(y.vx) * .6; }
     y.rot += y.vx * dt * 4.4;
-    toyPlace();
+    toyPlace(); if (G3.ready) place3toy();
   }
 }
 function toyPlace() { const y = C.toy; if (!y) return; y.el.style.transform = `translate3d(${fx(y.x - 16)}px,${fx(y.y - 32)}px,${fx(y.z)}px)`; const g = y.el.querySelector('.rc-yarn'); if (g) g.setAttribute('transform', `rotate(${fx(y.rot)})`); }
@@ -532,7 +543,7 @@ function step(dt, now) {
   const playing = !!H.playing();
   C.quiet = playing ? 0 : C.quiet + dt;
   toyStep(dt);
-  if (C.toy && (C.toyChk = (C.toyChk || 0) + dt) > 1) { C.toyChk = 0; const s = toySrc(); if (s !== C.toySrc) { C.toySrc = s; const g = C.toy.el.querySelector('.rc-yarn'); const r = g && g.getAttribute('transform'); C.toy.el.innerHTML = toySvg(s); const g2 = C.toy.el.querySelector('.rc-yarn'); if (g2 && r) g2.setAttribute('transform', r); } }
+  if (C.toy && (C.toyChk = (C.toyChk || 0) + dt) > 1) { C.toyChk = 0; const s = toySrc(); if (s !== C.toySrc) { C.toySrc = s; const g = C.toy.el.querySelector('.rc-yarn'); const r = g && g.getAttribute('transform'); C.toy.el.innerHTML = toySvg(s); const g2 = C.toy.el.querySelector('.rc-yarn'); if (g2 && r) g2.setAttribute('transform', r); if (G3.ready) toy3(); } }
 
   // наушники: в тишине лежат рядом с котом; заиграла музыка — надевает лапой, стихла — снимает и кладёт рядом
   const wantPh = playing ? 1 : 0;
@@ -620,8 +631,9 @@ function step(dt, now) {
 
   // части кота перерисовываем 30 раз в секунду (на слабом компьютере 15), это незаметно глазу
   C.frameAcc += dt;
-  if (C.frameAcc < (lowfx() ? 1 / 15 : 1 / 30) - .002) { place(); return; }
+  if (C.frameAcc < (lowfx() ? 1 / 15 : 1 / 30) - .002) { if (G3.ready) place3d(); else place(); return; }
   C.frameAcc = 0;
+  if (G3.ready) { draw3d(); place3d(); return; }
   draw(); place();
 }
 function lookStep(dt) {
@@ -640,6 +652,202 @@ function lookStep(dt) {
   const a = 1 - Math.exp(-dt * 10);
   C.look[0] = lerp(C.look[0], tx, a); C.look[1] = lerp(C.look[1], ty, a);
 }
+
+
+/* ================= кот в WebGL (Room3D, уголок на three.js) =================
+   Тот же рисунок и те же позы, но части кота — плоские слои с текстурами (растеризуются из SVG один раз на окрас),
+   хвост — два InstancedMesh из кружков, клубок — настоящий шар. ~18 вызовов отрисовки.
+   Включается сам, когда у #room есть класс r3d и Room3D готов; при 'room3d-off' кот возвращается в DOM. */
+const G3 = { ready: false, building: '', key: '', W: null, S: null, n: {}, tail: null, toy: null, toyKey: '', mats: [], texs: [], geo: null };
+const r3on = () => !!(window.Room3D && Room3D.ready && C.root3 && C.root3.classList.contains('r3d'));
+const RAD = Math.PI / 180;
+function accColor() { try { return getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#e94560'; } catch (e) { return '#e94560'; } }
+// одна часть кота отдельной картинкой: прячем всё, кроме пути к нужному узлу
+function partSvg(full, sel, hideIn) {
+  const doc = new DOMParser().parseFromString(full, 'image/svg+xml'), svg = doc.documentElement;
+  const t = svg.querySelector(sel); if (!t) return null;
+  for (let n = t; n && n !== svg; n = n.parentNode) {
+    for (const s of n.parentNode.children) if (s !== n && s.tagName !== 'defs') s.setAttribute('display', 'none');
+    if (n.getAttribute('style')) n.removeAttribute('style');
+    n.removeAttribute('display');
+  }
+  for (const h of hideIn || []) for (const e of t.querySelectorAll(h)) e.setAttribute('display', 'none');
+  svg.setAttribute('width', VB_W * 2); svg.setAttribute('height', VB_H * 2);
+  if (!svg.getAttribute('xmlns')) svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  return new XMLSerializer().serializeToString(svg);
+}
+function svgTex(src) {
+  const T = Room3D.THREE, cv = document.createElement('canvas'); cv.width = VB_W * 2; cv.height = VB_H * 2;
+  const tex = Room3D.texCanvas(cv); tex.flipY = false; G3.texs.push(tex);
+  const p = new Promise(res => {
+    const im = new Image();
+    im.onload = () => { try { cv.getContext('2d').drawImage(im, 0, 0); tex.needsUpdate = true; } catch (e) {} res(); };
+    im.onerror = () => res();
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
+  });
+  void T;
+  return { tex, p };
+}
+const PARTS = [ // имя, селектор, что спрятать внутри
+  ['shadow', '.rc-shadow'], ['lf2', '.rc-lf2'], ['body', '.rc-body'], ['lf', '.rc-lf'],
+  ['head', '.rc-head', ['.rc-earl', '.rc-earr', '.rc-eo', '.rc-ec', '.rc-eh', '.rc-mo', '.rc-ph']],
+  ['earl', '.rc-earl'], ['earr', '.rc-earr'], ['eo', '.rc-eo'], ['ec', '.rc-ec'], ['eh', '.rc-eh'], ['mo', '.rc-mo'],
+  ['ph', '.rc-ph'], ['zz', '.rc-zz']
+];
+function dispose3() {
+  if (G3.W) { try { Room3D.remove(G3.W); } catch (e) {} }
+  for (const m of G3.mats) m.dispose(); for (const t of G3.texs) t.dispose();
+  if (G3.tail) { G3.tail.a.geometry.dispose(); }
+  G3.mats = []; G3.texs = []; G3.W = null; G3.n = {}; G3.tail = null; G3.ready = false; G3.key = '';
+}
+function build3d() {
+  if (!r3on() || !C.host) return;
+  const s = C.host.state() || {}, key = COATS[s.cat] ? s.cat : 'ginger';
+  if (key === 'none') { if (G3.W) G3.W.visible = false; toy3(); return; }
+  const acc = accColor(), k3 = [key, s.catCol || '', s.catPh || '', acc].join('|');
+  if (k3 === G3.key || k3 === G3.building) return;
+  G3.building = k3;
+  const T = Room3D.THREE;
+  const full = catSvg(key, s.catCol, 'r3' + Math.random().toString(36).slice(2, 6), { ph: isHex(s.catPh) ? s.catPh : acc });
+  const geo = G3.geo || (G3.geo = new T.PlaneGeometry(VB_W, VB_H));
+  const mats = [], texs = [], waits = [], meshes = {};
+  const old = { mats: G3.mats, texs: G3.texs }; G3.texs = texs;
+  PARTS.forEach(([name, sel, hide], i) => {
+    const src = partSvg(full, sel, hide); if (!src) return;
+    const { tex, p } = svgTex(src); waits.push(p);
+    const m = Room3D.mat({ map: tex, transparent: true, depthWrite: false, side: T.DoubleSide });
+    mats.push(m);
+    const mesh = new T.Mesh(geo, m); mesh.renderOrder = 10 + i; meshes[name] = mesh;
+  });
+  G3.texs = old.texs; // старые ещё живы до замены
+  const k = coatOf(key, s.catCol), pat = k.pat;
+  const tailC = pat === 'point' ? k.d : pat === 'calico' ? k.p1 : k.c, tipC = pat === 'tux' || pat === 'calico' ? tailC : pat === 'point' ? shade(k.d, .8) : k.lo;
+  Promise.all(waits).then(() => {
+    if (G3.building !== k3 || !r3on()) return;
+    // собрать новую фигуру и только потом убрать старую — без мигания
+    const oldW = G3.W, oldM = old.mats, oldT = old.texs;
+    const W = new T.Group(), S = new T.Group(); S.position.set(-80, 122, 0); S.scale.set(1, -1, 1); W.add(S);
+    const pv = (parent, px, py, mesh, z) => { const g = new T.Group(); g.position.set(px, py, 0); parent.add(g); if (mesh) { mesh.position.set(80 - px, 64 - py, z || 0); g.add(mesh); } return g; };
+    const n = {};
+    if (meshes.shadow) { meshes.shadow.position.set(80, 64, -2); S.add(meshes.shadow); n.shadow = meshes.shadow; }
+    n.rootG = pv(S, 40, 120); const I = new T.Group(); I.position.set(-40, -120, 0); n.rootG.add(I);
+    // хвост: обводка + заливка, кружки по точкам пути
+    const N = 19, cg = new T.CircleGeometry(1, 14);
+    const tO = new T.InstancedMesh(cg, Room3D.mat({ color: OL }), N), tF = new T.InstancedMesh(cg, Room3D.mat({ color: 0xffffff }), N);
+    mats.push(tO.material, tF.material);
+    const col = new T.Color();
+    for (let i = 0; i < N; i++) { col.set(i >= N - 3 ? tipC : pat === 'tabby' && i % 4 === 2 ? k.d : tailC); tF.setColorAt(i, col); }
+    tF.instanceColor.needsUpdate = true;
+    tO.renderOrder = 8; tF.renderOrder = 9; tO.frustumCulled = tF.frustumCulled = false;
+    const tailG = new T.Group(); tailG.add(tO); tailG.add(tF); I.add(tailG);
+    n.tail = { g: tailG, o: tO, f: tF, N, d: new T.Object3D(), pts: [] };
+    n.lf2 = pv(I, 98, 91, meshes.lf2, .4);
+    n.body = pv(I, 0, 120, meshes.body, .8);
+    n.lf = pv(I, 105, 91, meshes.lf, 1.2);
+    n.head = pv(I, 106, 78, null);
+    n.earl = pv(n.head, 100 - 106, 44 - 78, meshes.earl, 1.6); n.earl.children[0].position.set(80 - 100, 64 - 44, 1.6);
+    n.earr = pv(n.head, 124 - 106, 43 - 78, meshes.earr, 1.6); n.earr.children[0].position.set(80 - 124, 64 - 43, 1.6);
+    const hm = (m, z) => { if (!m) return null; m.position.set(80 - 106, 64 - 78, z); n.head.add(m); return m; };
+    n.headM = hm(meshes.head, 2); n.eo = hm(meshes.eo, 2.4); n.ec = hm(meshes.ec, 2.4); n.eh = hm(meshes.eh, 2.4); n.ph = hm(meshes.ph, 3.2);
+    n.mo = pv(n.head, 112 - 106, 70.5 - 78, null); if (meshes.mo) { meshes.mo.position.set(80 - 112, 64 - 70.5, 2.8); n.mo.add(meshes.mo); }
+    n.phl = pv(I, 112, 45, meshes.ph ? meshes.ph.clone() : null, 3.6);
+    if (n.phl.children[0]) n.phl.children[0].position.set(80 - 112, 64 - 45, 3.6);
+    n.zz = pv(S, 0, 0, meshes.zz, 4);
+    W.renderOrder = 10;
+    Room3D.add(W, { pick: { down: e => onDown(e), click: () => poke() } });
+    G3.W = W; G3.S = S; G3.n = n; G3.mats = mats; G3.texs = texs; G3.key = k3; G3.building = ''; G3.ready = true;
+    if (oldW) { try { Room3D.remove(oldW); } catch (e) {} for (const m of oldM) m.dispose(); for (const t of oldT) t.dispose(); }
+    G3.n.pawUp = null;
+    hideDom(true);
+    toy3();
+    draw3d(); place3d();
+  });
+}
+function hideDom(on) {
+  if (C.el) C.el.classList.toggle('rc-3d', !!on);
+  if (C.toy && C.toy.el) C.toy.el.classList.toggle('rc-3d', !!on);
+}
+// клубок шаром
+function yarnCanvas() {
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const g = cv.getContext('2d');
+  g.fillStyle = '#e94b7a'; g.fillRect(0, 0, 128, 64);
+  g.strokeStyle = '#ffb0c6'; g.lineWidth = 2.2;
+  for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(0, 6 + i * 7); g.bezierCurveTo(40, i * 7 - 6, 88, 14 + i * 7, 128, 6 + i * 7); g.stroke(); }
+  for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(i * 16, 0); g.lineTo(i * 16 + 10, 64); g.stroke(); }
+  return cv;
+}
+function toy3() {
+  if (!r3on()) return;
+  const T = Room3D.THREE, y = C.toy;
+  const src = y ? C.toySrc || '' : null;
+  if (!y || src === null) { if (G3.toy) G3.toy.visible = false; return; }
+  if (!G3.toy) {
+    G3.toy = new T.Mesh(new T.SphereGeometry(13, 18, 12), Room3D.mat({ color: 0xffffff }));
+    G3.yarnTex = Room3D.texCanvas(yarnCanvas());
+    Room3D.add(G3.toy, { pick: { click: () => { toyKick(Math.random() < .5 ? -1 : 1, rnd(260, 420)); if (C.act !== 'sleep' && Math.random() < .8) { C.until = 0; C.wantToy = 1; } } } });
+  }
+  G3.toy.visible = true;
+  if (G3.toyKey !== src) {
+    G3.toyKey = src;
+    const m = G3.toy.material;
+    if (src) Room3D.texUrl(src, t => { if (G3.toyKey === src) { m.map = t; m.needsUpdate = true; } });
+    else { m.map = G3.yarnTex; m.needsUpdate = true; }
+  }
+  place3toy();
+}
+function place3toy() { const y = C.toy, m = G3.toy; if (!y || !m) return; Room3D.at(m, y.x, y.y - 13, y.z); m.rotation.z = -y.x / 13; }
+function place3d() {
+  const W = G3.W; if (!W) return;
+  Room3D.at(W, C.x, C.y, C.z);
+  W.scale.set(.875 * C.face, .875, .875);
+}
+function draw3d() {
+  const n = G3.n, P = C.P; if (!n.rootG) return;
+  const by = P.by, jit = C.act === 'pet' && !lowfx() ? Math.sin(C.t * 60) * .35 : 0;
+  n.rootG.position.set(40 + jit, 120, 0); n.rootG.rotation.z = P.br * RAD;
+  n.body.position.set(0, 120 + by, 0); n.body.scale.set(1, P.bs, 1);
+  n.lf.position.set(105, 91 + by * .7, 0); n.lf.rotation.z = P.lf * RAD; n.lf.scale.set(1, P.lt, 1);
+  n.lf2.position.set(98, 91 + by * .7, 0); n.lf2.rotation.z = P.lf2 * RAD; n.lf2.scale.set(1, P.lt2, 1);
+  const pawUp = P.lf < -95; if (pawUp !== n.pawUp) { n.pawUp = pawUp; const m = n.lf.children[0]; if (m) { m.position.z = pawUp ? 3 : 1.2; m.renderOrder = pawUp ? 40 : 13; } }
+  n.head.position.set(106 + P.hx, 78 + P.hy + by * .8, 0); n.head.rotation.z = P.hr * RAD;
+  n.earl.rotation.z = P.e1 * RAD; n.earr.rotation.z = P.e2 * RAD;
+  // хвост
+  const front = C.act === 'sleep' && P.ta > -.5, tl = n.tail;
+  const pts = tailPts([40, 100 + by * (front ? 1.05 : .9)], P.ta, P.tc, P.tw, P.tf, lowfx(), tl.pts);
+  tl.g.position.z = front ? 1.4 : -.6;
+  const d = tl.d, M = pts.length;
+  for (let i = 0; i < tl.N; i++) {
+    const f = i / (tl.N - 1) * (M - 1), a = Math.floor(f), b = Math.min(M - 1, a + 1), u = f - a;
+    const x = pts[a][0] + (pts[b][0] - pts[a][0]) * u, y = pts[a][1] + (pts[b][1] - pts[a][1]) * u;
+    d.position.set(x, y, 0); d.scale.set(6.25, 6.25, 1); d.updateMatrix(); tl.o.setMatrixAt(i, d.matrix);
+    d.position.set(x, y, .1); d.scale.set(4, 4, 1); d.updateMatrix(); tl.f.setMatrixAt(i, d.matrix);
+  }
+  tl.o.instanceMatrix.needsUpdate = true; tl.f.instanceMatrix.needsUpdate = true;
+  // глаза и рот
+  let ey = C.eyes; if (ey === 'o' && (C.blink < .14 || P.eo < .4)) ey = 'c';
+  if (n.eo) n.eo.visible = ey === 'o'; if (n.ec) n.ec.visible = ey === 'c'; if (n.eh) n.eh.visible = ey === 'h';
+  const mo = P.mo > .04; n.mo.visible = mo; if (mo) n.mo.scale.set((3 + 1.6 * P.mo) / 4.2, (1.2 + 5 * P.mo) / 4, 1);
+  // наушники: на голове или лежат на полу
+  const ph = clamp(C.ph, 0, 1), onHead = ph > .995;
+  if (n.ph) n.ph.visible = onHead; n.phl.visible = !onHead;
+  if (!onHead) {
+    const e = ease(ph), tx = lerp(-32, P.hx, e), ty = lerp(64.5, P.hy + by * .8, e) - Math.sin(Math.PI * ph) * 16, s = lerp(.6, 1, e);
+    n.phl.position.set(112 + tx, 45 + ty, 0); n.phl.rotation.z = lerp(-6, P.hr, e) * RAD; n.phl.scale.set(s, s, 1);
+  }
+  n.zz.visible = C.act === 'sleep' && !lowfx(); if (n.zz.visible) n.zz.position.y = -Math.abs(Math.sin(C.t * 1.2)) * 6;
+  if (n.shadow) n.shadow.scale.x = C.jump && C.jump.t > C.jump.c && C.jump.t < 1 ? .65 : C.act === 'sleep' ? 1.13 : 1;
+}
+// гладить в 3D: луч по коту не чаще 15 раз в секунду, только пока мышь двигается
+let pet3T = 0, pet3P = null;
+window.addEventListener('pointermove', e => {
+  if (!G3.ready || !G3.W || !G3.W.visible) return;
+  const now = performance.now(); if (now - pet3T < 66) return; pet3T = now;
+  let h = null; try { h = Room3D.hitAt(e.clientX, e.clientY); } catch (x) {}
+  if (!h || h.p.obj !== G3.W) { pet3P = null; return; }
+  const last = C.ptr; C.ptr = pet3P || last; onMove(e); pet3P = { x: e.clientX, y: e.clientY, t: now };
+}, { passive: true });
+window.addEventListener('room3d-ready', () => { build3d(); });
+window.addEventListener('room3d-off', () => { dispose3(); if (G3.toy) { G3.toy = null; G3.toyKey = ''; } hideDom(false); });
 
 /* ================= мышь: клик и поглаживание ================= */
 let downAt = 0, downX = 0, downY = 0;
@@ -701,7 +909,8 @@ function render() {
   const H = C.host; if (!C.el || !H) return;
   const s = H.state() || {};
   const key = COATS[s.cat] ? s.cat : 'ginger';
-  if (key === 'none') { C.el.hidden = true; if (C.toy) { C.toy.el.remove(); C.toy = null; } return; }
+  if (key === 'none') { C.el.hidden = true; if (C.toy) { C.toy.el.remove(); C.toy = null; } if (G3.W) G3.W.visible = false; if (G3.toy) G3.toy.visible = false; return; }
+  if (G3.W) G3.W.visible = true;
   C.el.hidden = false;
   C.coat = key; C.col = s.catCol || '';
   C.el.innerHTML = `<div class="rc-in">${catSvg(key, s.catCol, C.pre, { ph: s.catPh })}</div><div class="rc-fx"></div>`;
@@ -720,12 +929,13 @@ function render() {
   if (!C.placed) { const p = spotPos(C.spot) || spotPos('home'); if (p) { C.x = p[0]; C.y = p[1]; C.z = p[2]; } C.placed = 1; }
   poseTargets(0); Object.assign(C.P, C.T);
   draw(); place();
+  if (r3on()) { build3d(); if (G3.ready) hideDom(true); }
 }
 function mount(el, host) {
   if (!el) return;
   C.host = host;
   if (C.el !== el) {
-    C.el = el;
+    C.el = el; C.root3 = el.closest('#room');
     el.classList.add('rc');
     el.addEventListener('pointermove', onMove, { passive: true });
     el.addEventListener('pointerup', onUp);

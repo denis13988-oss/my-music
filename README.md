@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F-1.5-ff7a1a?style=for-the-badge" alt="Версия 1.5"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F-1.5.1-ff7a1a?style=for-the-badge" alt="Версия 1.5.1"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 8+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-GPL--3.0-blue?style=for-the-badge" alt="GPL-3.0"></a>
@@ -36,6 +36,11 @@
 | ![Светлая тема](docs/screenshots/theme-light-ru.jpg) | ![AMOLED](docs/screenshots/theme-amoled-ru.jpg) |
 | **Радио** | **Soulseek** |
 | ![Радио](docs/screenshots/radio-ru.jpg) | ![Soulseek](docs/screenshots/slsk-ru.jpg) |
+
+<p align="center">
+  <img src="docs/screenshots/phone-np-ru.jpg" alt="Телефон: «Сейчас играет»" width="300"><br>
+  <sub>Телефон: «Сейчас играет»</sub>
+</p>
 
 <p align="center">
   <img src="docs/screenshots/room.gif" alt="Музыкальный уголок оживает под музыку" width="640"><br>
@@ -138,6 +143,11 @@ ANDROID_SDK=/путь/к/sdk ./android/build.sh
 «Моя музыка» содержит клиент пиринговой сети [Soulseek](https://www.slsknet.org/). Приложение само не хранит, не раздаёт и не предоставляет никакой музыки: файлы передаются напрямую между пользователями сети. **Вы сами отвечаете за то, что скачиваете и раздаёте, и за соблюдение авторских прав и законов своей страны.** Используйте свой аккаунт Soulseek и соблюдайте правила сервера.
 
 Проект не связан с Soulseek, Deezer, MusicBrainz или Microsoft.
+
+## 🙏 Сторонний код
+
+- [three.js](https://threejs.org/) (MIT) — 3D‑режим музыкального уголка (бета, по умолчанию выключен), лицензия: [pc/web/three.LICENSE.txt](pc/web/three.LICENSE.txt).
+- Go‑библиотеки из [pc/go.mod](pc/go.mod): dhowden/tag, getlantern/systray, jchv/go-webview2, huin/goupnp, skip2/go-qrcode.
 
 ## 📄 Лицензия
 

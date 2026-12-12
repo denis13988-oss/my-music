@@ -154,3 +154,12 @@ html.lowfx .dk-mini { transition:none; }
 .dk-copt { display:block; width:100%; text-align:left; background:rgba(255,255,255,.05); border:0; color:#eee; border-radius:7px; padding:8px 10px; margin:3px 0; cursor:pointer; font:inherit; }
 .dk-copt:hover { background:rgba(255,255,255,.12); }
 .dk-copt.on { background:var(--acc, #ff8a1f); color:#111; }
+
+/* WebGL-версия уголка: стол рисуется в 3D-сцене, свой DOM прячем (холсты продолжают рисоваться и идут текстурами) */
+#room.r3d .dk-root, #room.r3d .dk-glow { display:none !important; }
+/* шутер в полный экран: кнопка «играть» только для шутера; в игре курсор и панель не мешают */
+.dk-fbar .dk-fplay { display:none; }
+.dk-full.fps .dk-fbar .dk-fplay { display:inline-block; }
+.dk-full.play { cursor:none; }
+.dk-full.play .dk-fbar { opacity:0; pointer-events:none; }
+.dk-full.play .dk-fplay { background:rgba(255,210,74,.35); }

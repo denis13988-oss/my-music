@@ -115,6 +115,7 @@ public class PlayerService extends Service implements MediaPlayer.OnPreparedList
     @Override
     public void onCreate() {
         super.onCreate();
+        Crash.install(this);
         am = (AudioManager) getSystemService(AUDIO_SERVICE);
         NotificationManager nm = getSystemService(NotificationManager.class);
         NotificationChannel ch = new NotificationChannel(CHANNEL, Lang.t(this, Lang.CHANNEL), NotificationManager.IMPORTANCE_LOW);
@@ -162,15 +163,17 @@ public class PlayerService extends Service implements MediaPlayer.OnPreparedList
             queue = pendingQueue;
             pendingQueue = null;
             foreground();
-            playIndex(pendingIndex);
+            try { playIndex(pendingIndex); } catch (Throwable t) { Crash.note(t); }
             return START_NOT_STICKY;
         }
         foreground(); // сервис, запущенный как foreground, обязан быстро показать уведомление
-        if (A_TOGGLE.equals(a)) { if (isPlaying() || (wantPlay && !prepared)) pause(); else resume(); }
-        else if (A_NEXT.equals(a)) next();
-        else if (A_PREV.equals(a)) prev();
-        else if (A_STOP.equals(a) || queue.length() == 0) { stopForeground(true); stopSelf(); }
-        else update();
+        try {
+            if (A_TOGGLE.equals(a)) { if (isPlaying() || (wantPlay && !prepared)) pause(); else resume(); }
+            else if (A_NEXT.equals(a)) next();
+            else if (A_PREV.equals(a)) prev();
+            else if (A_STOP.equals(a) || queue.length() == 0) { stopForeground(true); stopSelf(); }
+            else update();
+        } catch (Throwable t) { Crash.note(t); }
         return START_NOT_STICKY;
     }
 

@@ -44,3 +44,5 @@ html.lowfx #room .rc-toy svg { filter:none; }
 .rc-toys button { display:flex; align-items:center; gap:5px; padding:6px 10px; border-radius:9px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.04); color:inherit; font:inherit; font-size:12px; cursor:pointer; }
 .rc-toys button:hover { background:rgba(255,255,255,.1); }
 .rc-toys button.on { border-color:var(--acc,#e94560); background:rgba(var(--acc-rgb,233,69,96),.16); }
+/* уголок на WebGL: кот и клубок рисуются в 3D, DOM-копии прячем */
+#room.r3d .rm-cat.rc-3d, #room.r3d .rc-toy.rc-3d { display:none !important; }

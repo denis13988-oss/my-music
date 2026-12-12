@@ -27,9 +27,12 @@ public class SyncJob extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters p) {
+        Crash.install(this);
         new Thread(() -> {
             try {
                 if (Conn.paired(this) && Sync.cfg(this).optBoolean("auto", true)) Sync.run(getApplicationContext(), false);
+            } catch (Throwable t) {
+                Crash.note(t);
             } finally {
                 jobFinished(p, false);
             }

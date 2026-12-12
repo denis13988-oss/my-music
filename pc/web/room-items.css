@@ -156,3 +156,80 @@ html.lowfx .ri-pv svg { filter:none; }
 .rm-shelf.ri-has .sh-empty { display:none; }
 /* растение на тумбе теперь объёмное (монстера из каталога), старое плоское прячем */
 #room .rm-world > .g3.pot, #room .rm-world > .rm-onc.leaves, #room .win-plant { display:none; }
+
+/* WebGL-уголок: предметы рисует three (r3d.js), DOM-слой прячем */
+#room.r3d.ri3d .ri-layer { display:none; }
+
+/* муха и мухоловка */
+.ri-fly { position:absolute; left:-4px; top:-3px; width:8px; height:6px; pointer-events:none; }
+.ri-fly::before { content:''; position:absolute; inset:0; border-radius:50%; background:#16161a; }
+.ri-fly b { position:absolute; top:-3px; width:6px; height:4px; border-radius:50%; background:rgba(210,225,255,.75); transform-origin:50% 100%; animation:riFlap .05s linear infinite alternate; }
+.ri-fly b:first-child { left:-2px; } .ri-fly b:last-child { right:-2px; }
+.ri-fly.sit b { animation:none; transform:scaleY(.5); }
+@keyframes riFlap { from { transform:scaleY(1); } to { transform:scaleY(.15); } }
+.a-snap.eat .ri-trap0 .ri-jl { transform:rotate(44deg); transition:transform .08s; }
+.a-snap.eat .ri-trap0 .ri-jr { transform:rotate(-44deg); transition:transform .08s; }
+.a-snap.eat .ri-trap0 { animation:riChew .5s ease-in-out 6 alternate; animation-play-state:running; transform-origin:50% 100%; }
+@keyframes riChew { from { transform:scale(1); } to { transform:scale(1.05,.96); } }
+
+/* костёр: пламя трепещет, искры летят вверх (только transform/opacity) */
+.ri-fire { transform-box:view-box; animation:riFire .8s steps(5) infinite alternate; }
+@keyframes riFire { 0% { transform:scale(1,1); } 50% { transform:scale(1.06,.9) skewX(3deg); } 100% { transform:scale(.95,1.1) skewX(-3deg); } }
+.ri-ember { animation:riEmber 2.4s linear infinite; }
+@keyframes riEmber { from { transform:translateY(24px); opacity:0; } 20% { opacity:1; } to { transform:translateY(-30px); opacity:0; } }
+html.lowfx .ri-fire, html.lowfx .ri-ember { animation:none; }
+.t-bonfire .ri-b::after { content:''; position:absolute; left:-30px; top:30px; width:156px; height:110px; border-radius:50%; background:radial-gradient(closest-side, rgba(255,140,40,.35), transparent); pointer-events:none; }
+
+/* фразы: десантник и ледяной король — глаза вспыхивают, над головой облачко */
+.ri-say { opacity:0; transition:opacity .15s; }
+.ri-it.say .ri-say { opacity:1; }
+.t-iceking.say .ri-glow { opacity:1 !important; }
+.t-iceking .ri-b::before { content:''; position:absolute; left:-40px; top:-20px; width:180px; height:190px; border-radius:50%; pointer-events:none; opacity:0;
+  background:radial-gradient(closest-side, transparent 55%, rgba(200,240,255,.55) 72%, rgba(160,220,255,.25) 85%, transparent); transform:scale(.4); }
+.t-iceking.say .ri-b::before { animation:riFrost 3.4s ease-out forwards; }
+@keyframes riFrost { 0% { opacity:0; transform:scale(.4); } 15% { opacity:1; } 100% { opacity:0; transform:scale(1.15); } }
+.ri-fxl { position:absolute; left:0; top:0; width:0; height:0; transform-style:preserve-3d; pointer-events:none; }
+.ri-bubble { position:absolute; left:-130px; top:-140px; width:260px; height:140px; } /* настоящий размер: у 0×0 слоя Chrome обрезает содержимое */
+.ri-bubble > span { position:absolute; left:50%; bottom:0; transform:translateX(-50%); width:max-content; max-width:230px; padding:8px 12px; border-radius:14px;
+  background:#fff; color:#1b1623; font:700 15px/1.25 system-ui, sans-serif; text-align:center; border:3px solid #1b1623; box-shadow:0 6px 14px rgba(0,0,0,.35);
+  animation:riPop .25s ease-out; }
+.ri-bubble > span::after { content:''; position:absolute; left:50%; bottom:-12px; margin-left:-8px; border:8px solid transparent; border-top:10px solid #1b1623; border-bottom:0; }
+.ri-bubble.ice > span { background:#e8f7ff; color:#0f2a44; border-color:#2c5a80; font-style:italic; }
+.ri-bubble.out > span { opacity:0; transition:opacity .45s; }
+@keyframes riPop { from { opacity:0; transform:translateX(-50%) translateY(8px) scale(.85); } to { opacity:1; transform:translateX(-50%) scale(1); } }
+/* кубик: поворот на каждом ходу, перемешивание */
+.ri-it.pk-tw .ri-sw { animation:riTw .32s ease-out; }
+.ri-it.pk-mix .ri-sw { animation:riMix .6s ease-in-out; }
+@keyframes riTw { from { transform:rotateY(-90deg); } to { transform:none; } }
+@keyframes riMix { 0% { transform:none; } 33% { transform:rotateX(180deg); } 66% { transform:rotateY(180deg) rotateX(180deg); } 100% { transform:none; } }
+/* бонг */
+.ri-it.hit .ri-bub { animation-duration:.45s !important; animation-play-state:running !important; }
+.ri-bud { position:absolute; left:-11px; top:-11px; width:22px; height:22px; } .ri-bud svg { display:block; }
+.ri-smoke { position:absolute; left:-40px; top:-40px; width:80px; height:80px; border-radius:50%; opacity:0; background:radial-gradient(closest-side, rgba(225,235,225,.7), rgba(200,215,200,.25) 60%, transparent); animation:riSmoke 5.5s ease-out forwards; }
+.ri-smoke { translate:0 0; }
+@keyframes riSmoke { 0% { opacity:0; translate:0 0; scale:.4; } 15% { opacity:.9; } 100% { opacity:0; translate:var(--dx) var(--dy); scale:3.2; } }
+.ri-haze { position:absolute; inset:0; z-index:6; pointer-events:none; background:rgba(60,200,80,.16); animation:riHazeIn 1.6s ease-out; transition:opacity 2.4s; overflow:hidden; }
+.ri-haze.out { opacity:0; }
+.ri-haze i { position:absolute; width:70%; height:60%; border-radius:50%; background:radial-gradient(closest-side, rgba(230,240,230,.4), transparent); animation:riDrift 9s ease-in-out infinite alternate; }
+.ri-haze i:nth-child(1) { left:-10%; top:30%; } .ri-haze i:nth-child(2) { left:40%; top:50%; animation-delay:-3s; } .ri-haze i:nth-child(3) { left:10%; top:-10%; animation-delay:-5s; } .ri-haze i:nth-child(4) { left:55%; top:0; animation-delay:-7s; }
+@keyframes riHazeIn { from { opacity:0; } to { opacity:1; } }
+@keyframes riDrift { from { transform:translateX(-8%) scale(1); } to { transform:translateX(10%) scale(1.25); } }
+.ri-rasta { position:absolute; overflow:hidden; transform:translateZ(1px); } /* сразу перед улицей, за рамой окна */
+.ri-rasta .rr { position:absolute; inset:0; transform:translateY(100%); animation:riRasta 30s ease-in-out forwards; }
+@keyframes riRasta { 0% { transform:translateY(100%); } 5%, 92% { transform:translateY(8%); } 100% { transform:translateY(100%); } }
+.ri-rasta .rr-arm { transform-origin:100px 132px; animation:riWave .5s ease-in-out infinite alternate; }
+@keyframes riWave { from { transform:rotate(-8deg); } to { transform:rotate(14deg); } }
+/* жучок в террариуме ползает по мху */
+.ri-beetle { animation:riCrawl 16s linear infinite; }
+.ri-bug { animation:riTurn 16s steps(1) infinite; }
+@keyframes riCrawl { 0% { transform:translate(30px,70px); } 45% { transform:translate(76px,72px); } 50% { transform:translate(76px,72px); } 95% { transform:translate(30px,70px); } 100% { transform:translate(30px,70px); } }
+@keyframes riTurn { 0% { transform:none; } 50% { transform:scaleX(-1); } }
+html.lowfx .ri-beetle, html.lowfx .ri-bug { animation:none; }
+.ri-layer:not(.play) .ri-beetle, .ri-layer:not(.play) .ri-bug { animation-play-state:running; }
+
+/* бонг: рамка из листьев конопли по краям экрана — вырастают и покачиваются (только transform) */
+.ri-leaf { position:absolute; width:170px; height:170px; margin:-85px 0 0 -85px; transform:rotate(var(--a)) scale(0); transform-origin:50% 50%;
+  animation:riLeafIn 1.6s cubic-bezier(.2,1.4,.4,1) forwards, riLeafSway 3.2s ease-in-out infinite alternate; }
+.ri-haze.low .ri-leaf { animation:riLeafIn 1.6s ease-out forwards; }
+@keyframes riLeafIn { from { transform:rotate(var(--a)) scale(0); } to { transform:rotate(var(--a)) scale(var(--s)); } }
+@keyframes riLeafSway { from { transform:rotate(calc(var(--a) - 7deg)) scale(var(--s)); } to { transform:rotate(calc(var(--a) + 7deg)) scale(calc(var(--s) * 1.06)); } }

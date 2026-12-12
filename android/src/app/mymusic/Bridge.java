@@ -30,10 +30,10 @@ public class Bridge {
     static String server(Context c) { return Conn.server(c); }
 
     @JavascriptInterface
-    public String getServer() { return server(ctx); }
+    public String getServer() { try { return server(ctx); } catch (Throwable t) { Crash.note(t); return ""; } }
 
     @JavascriptInterface
-    public void setServer(String url) { prefs(ctx).edit().putString("server", url == null ? "" : url.trim()).apply(); }
+    public void setServer(String url) { try { prefs(ctx).edit().putString("server", url == null ? "" : url.trim()).apply(); } catch (Throwable t) { Crash.note(t); } }
 
     /* ---------- подключение дома и вне дома ---------- */
     private volatile String connRes = "", pairRes = "";
@@ -41,21 +41,21 @@ public class Bridge {
 
     /** Проверить адреса и выбрать лучший; ответ — connResult(). */
     @JavascriptInterface
-    public void connStart() {
+    public void connStart() { try {
         connRes = "";
         new Thread(() -> connRes = Conn.probe(ctx).toString()).start();
-    }
+    } catch (Throwable t) { Crash.note(t); } }
 
     /** "" пока проверяем, иначе JSON состояния. */
     @JavascriptInterface
-    public String connResult() { return connRes; }
+    public String connResult() { try { return connRes; } catch (Throwable t) { Crash.note(t); return ""; } }
 
     @JavascriptInterface
-    public String connInfo() { return Conn.status(ctx).toString(); }
+    public String connInfo() { try { return Conn.status(ctx).toString(); } catch (Throwable t) { Crash.note(t); return "{}"; } }
 
     /** Привязка: код с экрана ПК и (необязательно) адрес ПК; ответ — pairResult(). */
     @JavascriptInterface
-    public void pairStart(String code, String addr) {
+    public void pairStart(String code, String addr) { try {
         pairRes = "";
         new Thread(() -> {
             java.util.List<String> lan = new java.util.ArrayList<>(), rem = new java.util.ArrayList<>();
@@ -68,64 +68,64 @@ public class Bridge {
             String r = Conn.pair(ctx, code, lan, rem, "");
             pairRes = "ok".equals(r) ? "ok" : "err:" + r;
         }).start();
-    }
+    } catch (Throwable t) { Crash.note(t); } }
 
     /** Привязка по ссылке из QR (mymusic://pair?...). */
     @JavascriptInterface
-    public void pairLink(String link) {
+    public void pairLink(String link) { try {
         pairRes = "";
         new Thread(() -> {
             String r = Conn.pairLink(ctx, link);
             pairRes = "ok".equals(r) ? "ok" : "err:" + r;
         }).start();
-    }
+    } catch (Throwable t) { Crash.note(t); } }
 
     @JavascriptInterface
-    public String pairResult() { return pairRes; }
+    public String pairResult() { try { return pairRes; } catch (Throwable t) { Crash.note(t); return ""; } }
 
     /* ---------- синхронизация (Sync.java) ---------- */
     @JavascriptInterface
-    public String syncState() { return Sync.state(ctx).toString(); }
+    public String syncState() { try { return Sync.state(ctx).toString(); } catch (Throwable t) { Crash.note(t); return "{}"; } }
 
     @JavascriptInterface
-    public void syncSet(String json) { Sync.setCfg(ctx, json); }
+    public void syncSet(String json) { try { Sync.setCfg(ctx, json); } catch (Throwable t) { Crash.note(t); } }
 
     @JavascriptInterface
-    public void syncStart() { Sync.startAsync(ctx, true); }
+    public void syncStart() { try { Sync.startAsync(ctx, true); } catch (Throwable t) { Crash.note(t); } }
 
     /** Автоматическая синхронизация (вернулся домой): молча, только по Wi-Fi. */
     @JavascriptInterface
-    public void syncAuto() { if (Sync.cfg(ctx).optBoolean("auto", true)) Sync.startAsync(ctx, false); }
+    public void syncAuto() { try { if (Sync.cfg(ctx).optBoolean("auto", true)) Sync.startAsync(ctx, false); } catch (Throwable t) { Crash.note(t); } }
 
     @JavascriptInterface
-    public void syncCancel() { Sync.cancel(); }
+    public void syncCancel() { try { Sync.cancel(); } catch (Throwable t) { Crash.note(t); } }
 
     /** ♥ без связи с ПК: отправится при следующей синхронизации. */
     @JavascriptInterface
-    public void favLater(String id, boolean on) { Sync.favLater(ctx, id, on); }
+    public void favLater(String id, boolean on) { try { Sync.favLater(ctx, id, on); } catch (Throwable t) { Crash.note(t); } }
 
     /** Разрешение читать музыку на телефоне (для загрузки её на ПК). */
     @JavascriptInterface
-    public void askAudioPerm() {
+    public void askAudioPerm() { try {
         MainActivity a = MainActivity.inst;
         if (a != null) a.runOnUiThread(a::askAudioPerm);
-    }
+    } catch (Throwable t) { Crash.note(t); } }
 
     @JavascriptInterface
-    public String takeLink() { String l = pendingLink; pendingLink = ""; return l; }
+    public String takeLink() { try { String l = pendingLink; pendingLink = ""; return l; } catch (Throwable t) { Crash.note(t); return ""; } }
 
     @JavascriptInterface
-    public void unpair() { Conn.unpair(ctx); }
+    public void unpair() { try { Conn.unpair(ctx); } catch (Throwable t) { Crash.note(t); } }
 
     /** Качество потока: auto | orig | 192 | 128 | 64. */
     @JavascriptInterface
-    public void setQuality(String q) {
+    public void setQuality(String q) { try {
         if (q != null && q.matches("auto|orig|192|128|96|64")) prefs(ctx).edit().putString("q", q).apply();
-    }
+    } catch (Throwable t) { Crash.note(t); } }
 
     /* ---------- поиск ПК в сети ---------- */
     @JavascriptInterface
-    public void discoverStart() {
+    public void discoverStart() { try {
         found = "";
         new Thread(() -> {
             String res = "none";
@@ -161,11 +161,11 @@ public class Bridge {
             } catch (Exception ignored) { }
             found = res;
         }).start();
-    }
+    } catch (Throwable t) { Crash.note(t); } }
 
     /** "" пока идёт поиск, "none" если не найден, иначе адрес. */
     @JavascriptInterface
-    public String discoverResult() { return found; }
+    public String discoverResult() { try { return found; } catch (Throwable t) { Crash.note(t); return ""; } }
 
     /* ---------- плеер ---------- */
     private void send(String action) {
@@ -174,7 +174,7 @@ public class Bridge {
     }
 
     @JavascriptInterface
-    public void play(String queueJson, int index) {
+    public void play(String queueJson, int index) { try {
         try {
             JSONArray q = new JSONArray(queueJson);
             if (q.length() == 0) return;
@@ -182,52 +182,52 @@ public class Bridge {
             PlayerService.pendingIndex = Math.max(0, Math.min(index, q.length() - 1));
             send(PlayerService.A_PLAY);
         } catch (Exception ignored) { }
-    }
+    } catch (Throwable t) { Crash.note(t); } }
 
     @JavascriptInterface
-    public void toggle() { if (PlayerService.inst != null) send(PlayerService.A_TOGGLE); }
+    public void toggle() { try { if (PlayerService.inst != null) send(PlayerService.A_TOGGLE); } catch (Throwable t) { Crash.note(t); } }
 
     @JavascriptInterface
-    public void next() { if (PlayerService.inst != null) send(PlayerService.A_NEXT); }
+    public void next() { try { if (PlayerService.inst != null) send(PlayerService.A_NEXT); } catch (Throwable t) { Crash.note(t); } }
 
     @JavascriptInterface
-    public void prev() { if (PlayerService.inst != null) send(PlayerService.A_PREV); }
+    public void prev() { try { if (PlayerService.inst != null) send(PlayerService.A_PREV); } catch (Throwable t) { Crash.note(t); } }
 
     @JavascriptInterface
-    public void seek(int ms) {
+    public void seek(int ms) { try {
         PlayerService s = PlayerService.inst;
         if (s != null) s.post(() -> s.seekTo(ms));
-    }
+    } catch (Throwable t) { Crash.note(t); } }
 
     @JavascriptInterface
-    public String state() {
+    public String state() { try {
         PlayerService s = PlayerService.inst;
         return s == null ? "{\"id\":null,\"pos\":0,\"dur\":0,\"playing\":false}" : s.stateJson();
-    }
+    } catch (Throwable t) { Crash.note(t); return "{}"; } }
 
     /* ---------- эквалайзер ---------- */
     @JavascriptInterface
-    public String eqInfo() { return Eq.info(ctx); }
+    public String eqInfo() { try { return Eq.info(ctx); } catch (Throwable t) { Crash.note(t); return "{}"; } }
 
     @JavascriptInterface
-    public void eqSetBand(int band, int millibel) {
+    public void eqSetBand(int band, int millibel) { try {
         prefs(ctx).edit().putInt("eq_l" + band, millibel).apply();
         applyEq();
-    }
+    } catch (Throwable t) { Crash.note(t); } }
 
     @JavascriptInterface
-    public void eqSetOn(boolean on) {
+    public void eqSetOn(boolean on) { try {
         prefs(ctx).edit().putBoolean("eq_on", on).apply();
         applyEq();
-    }
+    } catch (Throwable t) { Crash.note(t); } }
 
     /* ---------- звук: переходы и выравнивание громкости ---------- */
     @JavascriptInterface
-    public void sndSet(String json) {
+    public void sndSet(String json) { try {
         prefs(ctx).edit().putString("snd", json == null ? "{}" : json).apply();
         PlayerService s = PlayerService.inst;
         if (s != null) s.post(s::applySnd);
-    }
+    } catch (Throwable t) { Crash.note(t); } }
 
     private void applyEq() {
         PlayerService s = PlayerService.inst;
@@ -236,15 +236,21 @@ public class Bridge {
 
     /* ---------- загрузки ---------- */
     @JavascriptInterface
-    public void download(String id, String ext) { Downloads.start(ctx, server(ctx), id, ext); }
+    public void download(String id, String ext) { try { Downloads.start(ctx, server(ctx), id, ext); } catch (Throwable t) { Crash.note(t); } }
 
     @JavascriptInterface
-    public String downloads() { return Downloads.json(ctx); }
+    public String downloads() { try { return Downloads.json(ctx); } catch (Throwable t) { Crash.note(t); return "{}"; } }
 
     @JavascriptInterface
-    public void deleteDownload(String id) { Downloads.delete(ctx, id); }
+    public void deleteDownload(String id) { try { Downloads.delete(ctx, id); } catch (Throwable t) { Crash.note(t); } }
 
     /** Язык, выбранный в приложении ("" — как в системе): подписи уведомления плеера. */
     @JavascriptInterface
-    public void setLang(String l) { prefs(ctx).edit().putString("lang", l == null ? "" : l).apply(); }
+    public void setLang(String l) { try { prefs(ctx).edit().putString("lang", l == null ? "" : l).apply(); } catch (Throwable t) { Crash.note(t); } }
+
+    /* ---------- тактильный отклик (мобильный интерфейс) ---------- */
+    @JavascriptInterface
+    public void haptic() {
+        try { MainActivity a = MainActivity.inst; if (a != null) a.haptic(); } catch (Throwable ignored) { }
+    }
 }

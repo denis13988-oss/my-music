@@ -18,6 +18,19 @@ const HL = (d, o) => `<path d="${d}" fill="none" stroke="#fff" stroke-opacity="$
 const grad = (id, a, b, vert) => `<linearGradient id="${id}" x1="0" y1="0" x2="${vert ? 0 : 1}" y2="${vert ? 1 : 0}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
 let gid = 0;
 const G = () => 'rig' + (++gid);
+// объём для любого рисунка: по силуэту (маска из той же картинки) — блик сверху-слева, тень снизу-справа,
+// затемнение у основания и тонкий контровой свет. Рисуется один раз (статично), в WebGL запекается в атлас.
+function detail(m, W, H, o) {
+  if (!m) return m;
+  const mk = G(), lg = G(), ao = G(), rim = G(), k = (o && o.k) || 1;
+  const copy = m.replace(/<g class="ri-blade">[\s\S]*?<!--\/blade-->/, '').replace(/<g class="ri-say">[\s\S]*?<\/g>/, '').replace(/<g class="ri-beetle"[\s\S]*?<!--\/bug-->/, '')
+    .replace(/<defs>[\s\S]*?<\/defs>/g, '').replace(/\sclass="[^"]*"/g, '').replace(/\sid="[^"]*"/g, '');
+  return m + `<defs><mask id="${mk}" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="-40" y="-40" width="${W + 80}" height="${H + 80}">${copy}</mask>
+    <linearGradient id="${lg}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${(.26 * k).toFixed(2)}"/><stop offset=".38" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${(.34 * k).toFixed(2)}"/></linearGradient>
+    <linearGradient id="${ao}" x1="0" y1="0" x2="0" y2="1"><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${(.3 * k).toFixed(2)}"/></linearGradient>
+    <linearGradient id="${rim}" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#ffe9c8" stop-opacity="${(.22 * k).toFixed(2)}"/><stop offset=".12" stop-color="#ffe9c8" stop-opacity="0"/></linearGradient></defs>
+    <g mask="url(#${mk})" pointer-events="none"><rect x="-40" y="-40" width="${W + 80}" height="${H + 80}" fill="url(#${lg})"/><rect x="-40" y="-40" width="${W + 80}" height="${H + 80}" fill="url(#${ao})"/><rect x="-40" y="-40" width="${W + 80}" height="${H + 80}" fill="url(#${rim})"/></g>`;
+}
 
 // цветовые варианты (правый клик по предмету — следующий)
 const V = {
@@ -26,6 +39,9 @@ const V = {
   marine: [['#2c5ea8', '#f0c75e'], ['#8f1d21', '#d9d9d9'], ['#2f5d3a', '#c9b458'], ['#e8e3d3', '#2b2b2b'], ['#3b3b44', '#d4a017']],
   bobble: [['#e63946', '#1d1d1d'], ['#2a9d8f', '#f4a261'], ['#6a4c93', '#ffca3a']],
   lucky: [['#fbfaf5', '#d62828'], ['#f2c14e', '#d62828'], ['#1d1d1d', '#f2c14e']],
+  kidpom: [['#7b2cbf', '#2a9d8f', '#3d405b'], ['#e76f51', '#264653', '#2b2d42'], ['#ffbe0b', '#6a994e', '#5c4033']],
+  kidhood: [['#5a8f3e', '#3c6a28'], ['#2a9df4', '#1b5f99'], ['#9d4edd', '#5a189a']],
+  kidcap: [['#d62828', '#6a4c93', '#344e41'], ['#2b9348', '#f77f00', '#1d3557'], ['#3a86ff', '#adb5bd', '#495057']],
   dino: [['#57a773', '#2f6e4a'], ['#ef6f6c', '#a63d40'], ['#7d5ba6', '#4b3575']],
   bear: [['#ff6f91', '#ffc75f'], ['#00c9a7', '#845ec2'], ['#f9f871', '#ff9671']],
   wide: [['#1e1e24', '#3a3a44'], ['#e8e8ee', '#c7c7d1'], ['#2b4c9b', '#1b3270']],
@@ -119,7 +135,7 @@ const ITEMS = {
       <circle cx="40" cy="42" r="2" fill="${OL}"/><circle cx="48" cy="42" r="2" fill="${OL}"/><path d="M40 49 Q44 51 48 49" fill="none" stroke="${OL}" stroke-width="2"/>
       ${HL('M32 26 Q40 16 48 16', .25)}`; } },
 
-  marine: { cat: 'fig', name: 'Космодесантник', w: 110, h: 132, kind: 'fig', brk: false, mass: 1.4, nv: 5, layers: 8, cols: ['#2c5ea8', '#f0c75e', '#333'], base: v => ({ r: 34, h: 12, top: 'radial-gradient(circle at 40% 40%,#6b7a55,#3f4a32)', side: 'linear-gradient(90deg,#141414,#2a2a2a,#141414)' }),
+  marine: { cat: 'fig', name: 'Космодесантник', w: 110, h: 132, kind: 'fig', brk: false, mass: 1.4, nv: 5, layers: 8, poke: 'say', say: 'marine', eyes: [[48, 35], [62, 35]], eyeCol: '#ff2a2a', cols: ['#2c5ea8', '#f0c75e', '#333'], base: v => ({ r: 34, h: 12, top: 'radial-gradient(circle at 40% 40%,#6b7a55,#3f4a32)', side: 'linear-gradient(90deg,#141414,#2a2a2a,#141414)' }),
     svg(v) { const [a, t] = vv('marine', v), g = G(), d = '#1d1d22';
       return `<defs>${grad(g, a, '#0008', true)}</defs>
       <path d="M36 92 L30 128 L50 128 L54 98 L58 128 L78 128 L74 92 Z" fill="${a}" ${S3}/>
@@ -133,26 +149,59 @@ const ITEMS = {
       <path d="M14 62 L24 92 L36 88 L32 62 Z" fill="${a}" ${S3}/>
       <g class="ri-gun"><rect x="72" y="70" width="34" height="14" rx="3" fill="${d}" ${S3}/><rect x="98" y="66" width="10" height="6" fill="${d}" ${S2}/><rect x="80" y="82" width="8" height="12" fill="${d}" ${S2}/></g>
       <path d="M40 30 Q55 8 70 30 L70 46 Q55 54 40 46 Z" fill="${a}" ${S3}/>
-      <path d="M44 32 L53 36 L44 38 Z M66 32 L57 36 L66 38 Z" fill="#ff3b3b" stroke="none"/>
+      <path d="M44 32 L53 36 L44 38 Z M66 32 L57 36 L66 38 Z" fill="#ff3b3b" stroke="none"/><g class="ri-say"><circle cx="48" cy="35" r="9" fill="#ff2a2a" opacity=".35"/><circle cx="62" cy="35" r="9" fill="#ff2a2a" opacity=".35"/><path d="M44 32 L53 36 L44 38 Z M66 32 L57 36 L66 38 Z" fill="#fff2d0"/></g>
       <rect x="49" y="40" width="12" height="9" rx="2" fill="${d}" ${S2}/><path d="M52 42 V47 M55 42 V47 M58 42 V47" stroke="#888" stroke-width="1.2"/>
       ${HL('M14 36 Q20 30 28 31', .4)}${HL('M86 31 Q92 30 96 36', .3)}`; } },
 
-  robot: { cat: 'fig', name: 'Заводной робот', w: 76, h: 112, kind: 'fig', brk: false, mass: .9, anim: 'robot', cols: ['#9fb4c7', '#d64545', '#f2c14e'],
-    svg() { const g = G();
-      return `<defs>${grad(g, '#d7e3ee', '#8aa1b6')}</defs>
-      <line x1="38" y1="4" x2="38" y2="18" ${S3}/><circle class="ri-led" cx="38" cy="6" r="5" fill="#ff4d4d" ${S2}/>
-      <rect x="16" y="16" width="44" height="34" rx="6" fill="url(#${g})" ${S3}/>
-      <circle cx="29" cy="31" r="7" fill="#fff" ${S2}/><circle cx="47" cy="31" r="7" fill="#fff" ${S2}/>
-      <circle class="ri-eye" cx="29" cy="31" r="3" fill="${OL}"/><circle class="ri-eye" cx="47" cy="31" r="3" fill="${OL}"/>
-      <rect x="27" y="41" width="22" height="5" rx="1" fill="#555" ${S2}/><path d="M31 41 V46 M35 41 V46 M39 41 V46 M43 41 V46" stroke="#ccc" stroke-width="1"/>
-      <rect x="12" y="52" width="52" height="38" rx="5" fill="url(#${g})" ${S3}/>
-      <rect x="22" y="58" width="32" height="18" rx="3" fill="#2b2b33" ${S2}/>
-      <g class="ri-meter">${[0, 1, 2, 3, 4].map(i => `<rect x="${25 + i * 6}" y="${62}" width="4" height="10" fill="${['#7bd389', '#7bd389', '#ffd166', '#ffd166', '#ef476f'][i]}"/>`).join('')}</g>
-      <circle cx="26" cy="83" r="3" fill="#d64545" ${S2}/><circle cx="38" cy="83" r="3" fill="#f2c14e" ${S2}/><circle cx="50" cy="83" r="3" fill="#4ea8de" ${S2}/>
-      <path d="M12 58 L2 76 L8 80 L14 70" fill="#9fb4c7" ${S3}/><path d="M64 58 L74 76 L68 80 L62 70" fill="#9fb4c7" ${S3}/>
-      <rect x="18" y="90" width="14" height="14" fill="#7d8fa1" ${S3}/><rect x="44" y="90" width="14" height="14" fill="#7d8fa1" ${S3}/>
-      <rect x="14" y="102" width="22" height="8" rx="2" fill="#d64545" ${S3}/><rect x="40" y="102" width="22" height="8" rx="2" fill="#d64545" ${S3}/>
-      ${HL('M20 20 L28 20', .7)}`; } },
+  robot: { cat: 'fig', name: 'Картонный робот', w: 88, h: 120, kind: 'fig', brk: false, mass: .7, anim: 'robot', layers: 2, cols: ['#c9a06a', '#9a7442', '#c0c4cc'],
+    // самоделка из коробок: лицо нарисовано маркером, руки и ноги — гофрошланги, лампочка на проволоке
+    svg() { const cb = '#c9a06a', cd = '#a37c4a', hose = (x1, y1, x2, y2) => { const n = 6; let h = ''; for (let i = 0; i <= n; i++) { const t = i / n; h += `<ellipse cx="${(x1 + (x2 - x1) * t).toFixed(1)}" cy="${(y1 + (y2 - y1) * t).toFixed(1)}" rx="5.5" ry="4" fill="${i % 2 ? '#d5d9df' : '#aeb3bb'}" stroke="${OL}" stroke-width="1.4"/>`; } return h; };
+      return `<path d="M44 16 Q40 8 46 4" stroke="#8e939b" stroke-width="2" fill="none"/><circle class="ri-led" cx="46" cy="5" r="4.5" fill="#ffe066" ${S2}/>
+      ${hose(22, 60, 8, 86)}${hose(66, 60, 80, 84)}
+      <path d="M2 86 L8 92 L4 96 M14 86 L10 94" stroke="${OL}" stroke-width="2.4" fill="none"/><path d="M76 84 L84 88 L86 94 M80 92 L74 96" stroke="${OL}" stroke-width="2.4" fill="none"/>
+      ${hose(32, 98, 30, 112)}${hose(56, 98, 58, 112)}
+      <rect x="20" y="110" width="20" height="9" fill="${cd}" ${S3}/><rect x="48" y="110" width="20" height="9" fill="${cd}" ${S3}/>
+      <rect x="18" y="52" width="52" height="48" fill="${cb}" ${S3}/><path d="M18 60 H70 M44 52 V60" stroke="${cd}" stroke-width="2"/>
+      <path d="M24 66 H40 V84 H24 Z" fill="none" stroke="#1d1d22" stroke-width="2"/>
+      <g class="ri-meter">${[0, 1, 2].map(i => `<path d="M${27 + i * 5} 82 V${74 - i * 3}" stroke="${['#2b9348', '#f4a261', '#e63946'][i]}" stroke-width="3"/>`).join('')}</g>
+      <circle cx="54" cy="70" r="4" fill="#e63946" stroke="#1d1d22" stroke-width="1.6"/><circle cx="63" cy="70" r="4" fill="#3a86ff" stroke="#1d1d22" stroke-width="1.6"/>
+      <path d="M50 82 Q54 78 58 82 Q62 86 66 82" stroke="#1d1d22" stroke-width="1.8" fill="none"/><path d="M50 90 H66" stroke="#1d1d22" stroke-width="1.6" stroke-dasharray="3 2"/>
+      <path d="M14 14 L74 14 L76 52 L12 52 Z" fill="${cb}" ${S3}/><path d="M14 14 L8 6 L44 6 M74 14 L80 7 L46 6" fill="none" stroke="${OL}" stroke-width="2.2"/><path d="M14 14 L8 6 L40 6 L44 14 Z M74 14 L80 7 L48 6 L44 14 Z" fill="${cd}" ${S2}/>
+      <path d="M24 24 L36 28 L24 32 Z M64 24 L52 28 L64 32 Z" fill="#1d1d22"/><circle class="ri-eye" cx="27" cy="28" r="1.4" fill="#fff"/><circle class="ri-eye" cx="61" cy="28" r="1.4" fill="#fff"/>
+      <path d="M26 40 L32 44 L38 40 L44 44 L50 40 L56 44 L62 40" stroke="#1d1d22" stroke-width="2.4" fill="none" stroke-linejoin="round"/>
+      <path d="M66 18 l4 4 M18 46 l5 2" stroke="#7a5a33" stroke-width="1.5"/>`; } },
+
+  kidpom: { cat: 'fig', name: 'Школьник в шапке с помпоном', w: 64, h: 92, kind: 'fig', brk: false, mass: .5, nv: 3, layers: 2, anim: 'bobble', cols: ['#1f9e89', '#ff8c42'], base: v => figBase(64, 24, '#ece7df'),
+    // плоская бумажная вырезка: большая круглая голова, маленькое тело, варежки
+    svg(v) { const [hat, jk, pt] = vv('kidpom', v);
+      return `<path d="M18 74 H46 V86 H18 Z" fill="${pt}" ${S3}/><path d="M14 86 H30 V92 H14 Z M34 86 H50 V92 H34 Z" fill="#2b2b33" ${S2}/>
+      <path d="M14 52 Q32 46 50 52 L52 78 H12 Z" fill="${jk}" ${S3}/><path d="M32 52 V78" stroke="${OL}" stroke-width="1.6"/>${[58, 64, 70].map(y => `<circle cx="30" cy="${y}" r="1.4" fill="${OL}"/>`).join('')}
+      <circle cx="10" cy="68" r="5" fill="${hat}" ${S2}/><circle cx="54" cy="68" r="5" fill="${hat}" ${S2}/>
+      <g class="ri-head"><circle cx="32" cy="32" r="22" fill="#fbd7b6" ${S3}/>
+        <path d="M10 30 Q12 6 32 6 Q52 6 54 30 Z" fill="${hat}" ${S3}/><path d="M10 28 H54 V33 H10 Z" fill="${jk}" ${S2}/><circle cx="32" cy="5" r="5" fill="#f1f1f1" ${S2}/>
+        <ellipse cx="27" cy="40" rx="5" ry="5.5" fill="#fff" ${S2}/><ellipse cx="37" cy="40" rx="5" ry="5.5" fill="#fff" ${S2}/><circle cx="28" cy="40" r="1.4" fill="${OL}"/><circle cx="36" cy="40" r="1.4" fill="${OL}"/>
+        <path d="M28 49 H36" stroke="${OL}" stroke-width="1.8"/></g>`; } },
+
+  kidhood: { cat: 'fig', name: 'Школьник в капюшоне до глаз', w: 64, h: 92, kind: 'fig', brk: false, mass: .5, nv: 3, layers: 2, anim: 'bobble', cols: ['#5a8f3e', '#3c6a28'], base: v => figBase(64, 24, '#ece7df'),
+    svg(v) { const [pk, dk] = vv('kidhood', v);
+      return `<path d="M18 76 H46 V86 H18 Z" fill="${dk}" ${S3}/><path d="M14 86 H30 V92 H14 Z M34 86 H50 V92 H34 Z" fill="#2b2b33" ${S2}/>
+      <path d="M14 52 Q32 46 50 52 L52 80 H12 Z" fill="${pk}" ${S3}/><path d="M32 54 V80" stroke="${OL}" stroke-width="1.6"/><path d="M26 58 Q24 64 26 70" stroke="${dk}" stroke-width="2" fill="none"/>
+      <circle cx="10" cy="70" r="5" fill="${dk}" ${S2}/><circle cx="54" cy="70" r="5" fill="${dk}" ${S2}/>
+      <g class="ri-head"><circle cx="32" cy="32" r="23" fill="${pk}" ${S3}/>
+        <ellipse cx="32" cy="36" rx="13" ry="10" fill="#7a5a3a" ${S2}/><ellipse cx="32" cy="38" rx="9" ry="6.5" fill="#fbd7b6" ${S2}/>
+        <ellipse cx="28.5" cy="38" rx="3.4" ry="3.8" fill="#fff" stroke="${OL}" stroke-width="1"/><ellipse cx="35.5" cy="38" rx="3.4" ry="3.8" fill="#fff" stroke="${OL}" stroke-width="1"/><circle cx="29" cy="38.5" r="1.1" fill="${OL}"/><circle cx="35" cy="38.5" r="1.1" fill="${OL}"/>
+        <path d="M24 48 Q32 52 40 48" stroke="${dk}" stroke-width="2" fill="none"/><path d="M30 50 L28 58 M34 50 L36 58" stroke="#e9e4da" stroke-width="1.6"/></g>`; } },
+
+  kidcap: { cat: 'fig', name: 'Школьник в бейсболке', w: 66, h: 92, kind: 'fig', brk: false, mass: .5, nv: 3, layers: 2, anim: 'bobble', cols: ['#d62828', '#6a4c93'], base: v => figBase(66, 24, '#ece7df'),
+    svg(v) { const [cap, hd, pt] = vv('kidcap', v);
+      return `<path d="M18 74 H46 V86 H18 Z" fill="${pt}" ${S3}/><path d="M14 86 H30 V92 H14 Z M34 86 H50 V92 H34 Z" fill="#f1f1f1" ${S2}/>
+      <path d="M14 52 Q32 46 50 52 L52 78 H12 Z" fill="${hd}" ${S3}/><path d="M24 64 H40 V72 H24 Z" fill="none" stroke="${OL}" stroke-width="1.4"/><path d="M28 52 L28 60 M36 52 L36 60" stroke="#f1f1f1" stroke-width="1.4"/>
+      <circle cx="10" cy="68" r="5" fill="#fbd7b6" ${S2}/><circle cx="54" cy="68" r="5" fill="#fbd7b6" ${S2}/>
+      <g class="ri-head"><circle cx="32" cy="32" r="22" fill="#fbd7b6" ${S3}/>
+        <path d="M14 26 Q16 10 32 10 Q48 10 50 26 Z" fill="${cap}" ${S3}/><path d="M14 25 Q2 24 4 30 Q12 30 18 28 Z" fill="${cap}" ${S2}/><circle cx="32" cy="10" r="2" fill="${cap}" ${S2}/>
+        <path d="M44 14 Q50 18 52 24" stroke="#5a3a22" stroke-width="3" fill="none"/>
+        <ellipse cx="27" cy="38" rx="5" ry="5.5" fill="#fff" ${S2}/><ellipse cx="37" cy="38" rx="5" ry="5.5" fill="#fff" ${S2}/><circle cx="28" cy="38.5" r="1.4" fill="${OL}"/><circle cx="36" cy="38.5" r="1.4" fill="${OL}"/>
+        <path d="M27 47 Q32 51 37 47" stroke="${OL}" stroke-width="1.8" fill="none"/>${[[22, 44], [42, 44], [24, 46]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".9" fill="#c98a6a"/>`).join('')}</g>`; } },
 
   bobble: { cat: 'fig', name: 'Рокер-болванчик', w: 72, h: 124, kind: 'fig', brk: 'ceramic', mass: .8, nv: 3, anim: 'bobble', cols: ['#e63946', '#1d1d1d', '#f1c27d'],
     base: v => ({ r: 26, h: 14, top: '#2b2b33', side: 'linear-gradient(90deg,#111,#333,#111)' }),
@@ -185,7 +234,7 @@ const ITEMS = {
       <path d="M16 70 Q10 80 18 86" fill="${body}" ${S3}/>
       ${HL('M24 20 Q28 14 32 14', .5)}`; } },
 
-  dino: { cat: 'fig', name: 'Динозавр', w: 124, h: 100, kind: 'fig', brk: false, mass: 1, nv: 3, anim: 'roar', cols: ['#57a773', '#2f6e4a'],
+  dino: { cat: 'fig', name: 'Динозавр', w: 124, h: 100, kind: 'fig', brk: false, mass: 1, nv: 3, poke: 'color', anim: 'roar', cols: ['#57a773', '#2f6e4a'],
     svg(v) { const [a, b] = vv('dino', v);
       return `<path d="M4 70 Q30 64 44 54 L52 80 Q30 84 4 70 Z" fill="${a}" ${S3}/>
       <path d="M40 46 Q56 30 76 40 L84 60 Q80 84 60 86 L46 84 Z" fill="${a}" ${S3}/>
@@ -305,11 +354,12 @@ const ITEMS = {
       return c(2, '#2b6cb0', '', 8) + c(26, '#d62828', '<circle cx="58" cy="9" r="4" fill="#ffd166"/>', 2) + c(50, '#2a9d8f', '', 6); } },
 
   /* ---------------- растения ---------------- */
-  flytrap: { cat: 'plant', name: 'Венерина мухоловка', w: 104, h: 112, kind: 'pot', brk: 'ceramic', mass: 1, anim: 'snap', pot: { r: 30, h: 34, top: '#4a3020', side: 'linear-gradient(90deg,#3b6e8f,#5fa3c9,#3b6e8f)' }, cols: ['#5fa3c9', '#3b6e8f', '#4a3020', '#5aa469'],
-    svg(k) { const trap = (x, y, r, s, i) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><g class="ri-trap" style="--d:${i * .17}s">
+  flytrap: { cat: 'plant', name: 'Венерина мухоловка', w: 104, h: 112, kind: 'pot', brk: 'ceramic', mass: 1, anim: 'snap', poke: 'fly', mouth: [52, 40], pot: { r: 30, h: 34, top: '#4a3020', side: 'linear-gradient(90deg,#3b6e8f,#5fa3c9,#3b6e8f)' }, cols: ['#5fa3c9', '#3b6e8f', '#4a3020', '#5aa469'],
+    // eat — главная ловушка захлопнута (для WebGL-плитки; в CSS это делает класс .eat)
+    svg(k, k2, eat) { const trap = (x, y, r, s, i) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><g class="ri-trap${i ? '' : ' ri-trap0'}" style="--d:${i * .17}s">
         <path d="M0 30 Q2 16 0 4" fill="none" stroke="#5aa469" stroke-width="4"/>
-        <g class="ri-jl"><path d="M0 4 Q-20 2 -22 -14 Q-8 -14 0 4 Z" fill="#6bbf59" ${S2}/><path d="M0 2 Q-16 -2 -18 -12" fill="none" stroke="#d63c3c" stroke-width="4"/>${[0, 1, 2, 3, 4].map(j => `<path d="M${-6 - j * 3.5} ${-1 - j * 3} l-5 -5" stroke="#cfe8a8" stroke-width="1.4"/>`).join('')}</g>
-        <g class="ri-jr"><path d="M0 4 Q20 2 22 -14 Q8 -14 0 4 Z" fill="#6bbf59" ${S2}/><path d="M0 2 Q16 -2 18 -12" fill="none" stroke="#d63c3c" stroke-width="4"/>${[0, 1, 2, 3, 4].map(j => `<path d="M${6 + j * 3.5} ${-1 - j * 3} l5 -5" stroke="#cfe8a8" stroke-width="1.4"/>`).join('')}</g></g></g>`;
+        <g class="ri-jl"${eat && !i ? ' transform="rotate(44 0 4)"' : ''}><path d="M0 4 Q-20 2 -22 -14 Q-8 -14 0 4 Z" fill="#6bbf59" ${S2}/><path d="M0 2 Q-16 -2 -18 -12" fill="none" stroke="#d63c3c" stroke-width="4"/>${[0, 1, 2, 3, 4].map(j => `<path d="M${-6 - j * 3.5} ${-1 - j * 3} l-5 -5" stroke="#cfe8a8" stroke-width="1.4"/>`).join('')}</g>
+        <g class="ri-jr"${eat && !i ? ' transform="rotate(-44 0 4)"' : ''}><path d="M0 4 Q20 2 22 -14 Q8 -14 0 4 Z" fill="#6bbf59" ${S2}/><path d="M0 2 Q16 -2 18 -12" fill="none" stroke="#d63c3c" stroke-width="4"/>${[0, 1, 2, 3, 4].map(j => `<path d="M${6 + j * 3.5} ${-1 - j * 3} l5 -5" stroke="#cfe8a8" stroke-width="1.4"/>`).join('')}</g></g></g>`;
       // все ловушки растут из розетки листьев в земле горшка (низ рисунка = земля)
       const stem = (x, y) => `<path d="M52 112 Q${(52 + x) / 2} ${y + 22} ${x} ${y + 30}" stroke="#4f9a4f" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
       const pad = (a) => `<path d="M52 110 Q${52 + Math.cos(a) * 18} ${104 + Math.sin(a) * 3} ${52 + Math.cos(a) * 34} ${100 + Math.sin(a) * 4} Q${52 + Math.cos(a) * 20} ${110} 52 112 Z" fill="#6bbf59" ${S2}/>`;
@@ -320,7 +370,9 @@ const ITEMS = {
   monstera: { cat: 'plant', cross: true, name: 'Монстера', w: 132, h: 168, kind: 'pot', brk: 'ceramic', mass: 1.6, anim: 'sway', pot: { r: 34, h: 44, top: '#3d2a1c', side: 'linear-gradient(90deg,#b85c3c,#e28a5f,#b85c3c)' }, cols: ['#e28a5f', '#b85c3c', '#3d2a1c', '#3f8a54'],
     svg(k) { const leaf = (x, y, r, s, c) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 0 C-30 -4 -40 -40 -18 -60 C-6 -70 8 -70 18 -60 C40 -40 30 -4 0 0 Z" fill="${c}" ${S2}/>
         <path d="M0 0 L0 -62" stroke="#2f6e3f" stroke-width="2.5"/>${[-1, 1].map(d => [14, 28, 42].map(t => `<path d="M${d * 12} ${-t - 3} L${d * 30} ${-t - 8}" stroke="#1f4a2c" stroke-width="3" stroke-linecap="round"/>`).join('')).join('')}
-        <path d="M-8 -30 C-14 -38 -12 -48 -6 -52" stroke="#fff" stroke-opacity=".3" stroke-width="2.5" fill="none"/></g>`;
+        ${[-1, 1].map(d => [8, 20, 34, 48].map(t => `<path d="M0 ${-t} Q${d * 10} ${-t - 2} ${d * 22} ${-t - 7}" stroke="#2f6e3f" stroke-width=".9" fill="none" opacity=".8"/>`).join('')).join('')}
+        ${[-1, 1].map(d => [20, 36].map(t => `<ellipse cx="${d * 9}" cy="${-t}" rx="2.2" ry="1.4" fill="#173322" transform="rotate(${d * -18} ${d * 9} ${-t})"/>`).join('')).join('')}
+        <path d="M-8 -30 C-14 -38 -12 -48 -6 -52" stroke="#fff" stroke-opacity=".45" stroke-width="2.5" fill="none"/><path d="M10 -20 C16 -30 14 -40 8 -46" stroke="#fff" stroke-opacity=".18" stroke-width="2" fill="none"/></g>`;
       const st = (x2, y2) => `<path d="M66 160 Q${(66 + x2) / 2} ${(160 + y2) / 2 + 10} ${x2} ${y2}" stroke="#3f7d4f" stroke-width="4" fill="none"/>`;
       if (k) return st(30, 70) + st(104, 64) + leaf(30, 72, -40, .85, '#3f8a54') + leaf(104, 66, 42, .8, '#4f9a62');
       return st(66, 64) + st(26, 96) + st(108, 92) + st(48, 40) + leaf(26, 98, -58, .9, '#3f8a54') + leaf(108, 94, 56, .9, '#3f8a54') + leaf(48, 42, -18, 1, '#4f9a62') + leaf(86, 50, 24, .95, '#5aa86b'); } },
@@ -371,16 +423,25 @@ const ITEMS = {
       });
       // верхушка: молодые листья и соцветие
       leaves.push(fan(60, 18, 0, .55, '#5aa64c', 99, 1));
-      leaves.push(`<g><ellipse cx="60" cy="10" rx="5" ry="9" fill="#8cc46a" stroke="#2c5e27" stroke-width="1"/>${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${57 + i * 1.2} ${4 + (i % 3) * 3} l${i % 2 ? 3 : -3} -3" stroke="#e8a04a" stroke-width="1"/>`).join('')}</g>`);
+      // шишки: чашечки внахлёст, сахарные листики, рыжие пестики и блёстки трихом
+      const bud = (x, y, s, sd) => { let g = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(2)})">`;
+        for (let q = 0; q < 9; q++) { const yy = 12 - q * 2.8, xx = (H(sd + q) - .5) * 7, rr = 4.6 - q * .3; g += `<ellipse cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" rx="${rr.toFixed(1)}" ry="${(rr * 1.25).toFixed(1)}" fill="${q % 2 ? '#9ccf6e' : '#86bd5c'}" stroke="#2c5e27" stroke-width=".8"/>`; }
+        for (let q = 0; q < 4; q++) g += `<path d="M${q % 2 ? 4 : -4} ${10 - q * 5} q${q % 2 ? 6 : -6} -2 ${q % 2 ? 8 : -8} -7" fill="#5aa64c" stroke="#2c5e27" stroke-width=".7"/>`;
+        for (let q = 0; q < 10; q++) g += `<path d="M${((H(sd * 7 + q) - .5) * 8).toFixed(1)} ${(12 - q * 2.4).toFixed(1)} l${((H(sd * 3 + q) - .5) * 8).toFixed(1)} -3" stroke="${q % 3 ? '#e8963a' : '#f4c27a'}" stroke-width=".9" stroke-linecap="round"/>`;
+        for (let q = 0; q < 12; q++) g += `<circle cx="${((H(sd * 11 + q) - .5) * 9).toFixed(1)}" cy="${(14 - H(sd * 5 + q) * 26).toFixed(1)}" r=".7" fill="#fff" opacity=".85"/>`;
+        return g + '</g>'; };
+      leaves.push(bud(60, 8, 1.15, 3));
+      nodes.slice(2).forEach(([y, l, alt], i) => { for (const d of [-1, 1]) leaves.push(bud(60 + d * l * .55, y - l * .5 - 6, .55 - i * .08, 20 + i * 4 + d)); });
       return out.join('') + leaves.join('');
     } },
   sundew: { cat: 'plant', name: 'Росянка', w: 96, h: 104, kind: 'pot', brk: 'ceramic', mass: .9, anim: 'dew', pot: { r: 28, h: 30, top: '#3d2a1c', side: 'linear-gradient(90deg,#b5654a,#e08b6a,#b5654a)' }, cols: ['#e08b6a', '#b5654a', '#3d2a1c', '#c8414b'],
-    svg(k) { const leaf = (a, len, i) => { const rad = a * Math.PI / 180, x2 = 48 + Math.sin(rad) * len, y2 = 100 - Math.cos(rad) * len;
-        let h = `<path d="M48 100 Q${48 + Math.sin(rad) * len * .5} ${100 - Math.cos(rad) * len * .6} ${x2} ${y2}" stroke="#6fae4e" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+    // листья растут из земли в горшке (верх горшка y≈76), а не сквозь стенку
+    svg(k) { const Y0 = 77, leaf = (a, len, i) => { const rad = a * Math.PI / 180, x2 = 48 + Math.sin(rad) * len, y2 = Y0 - Math.cos(rad) * len;
+        let h = `<path d="M48 ${Y0} Q${48 + Math.sin(rad) * len * .5} ${Y0 - Math.cos(rad) * len * .6} ${x2} ${y2}" stroke="#6fae4e" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
         for (let j = 0; j < 7; j++) { const ang = rad + (j - 3) * .45, tx = x2 + Math.sin(ang) * 9, ty = y2 - Math.cos(ang) * 9;
           h += `<path d="M${x2.toFixed(1)} ${y2.toFixed(1)} L${tx.toFixed(1)} ${ty.toFixed(1)}" stroke="#c8414b" stroke-width="1.6"/><circle class="ri-dew" style="--d:${((i * 7 + j) * .13 % 2).toFixed(2)}s" cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="2.3" fill="#fff" fill-opacity=".85" stroke="#ff9aa2" stroke-width=".8"/>`; }
         return h + `<ellipse cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" rx="5.5" ry="7" transform="rotate(${a} ${x2.toFixed(1)} ${y2.toFixed(1)})" fill="#d9534f" ${S2}/>`; };
-      const L = k ? [[-50, 40], [-10, 56], [35, 46], [62, 34]] : [[-35, 52], [-8, 72], [18, 64], [46, 50], [-62, 36], [70, 34]];
+      const L = k ? [[-50, 34], [-10, 48], [35, 40], [62, 28]] : [[-35, 46], [-8, 62], [18, 56], [46, 44], [-62, 30], [70, 28]];
       return L.map(([a, l], i) => leaf(a, l, i)).join(''); } },
 
   cactus: { cat: 'plant', cross: true, name: 'Кактус', w: 76, h: 128, kind: 'pot', brk: 'ceramic', mass: 1.1, anim: 'bloom', pot: { r: 26, h: 36, top: '#cfb58a', side: 'linear-gradient(90deg,#d4d0c8,#f4f2ee,#d4d0c8)' }, cols: ['#f4f2ee', '#d4d0c8', '#cfb58a', '#4f9a62'],
@@ -401,7 +462,8 @@ const ITEMS = {
       return h + `<path d="M20 62 Q22 58 26 60" stroke="#e58fa1" stroke-width="2" fill="none"/>`; } },
 
   pitcher: { cat: 'plant', cross: true, name: 'Саррацения', w: 84, h: 134, kind: 'pot', brk: 'ceramic', mass: 1, anim: 'sway', pot: { r: 26, h: 32, top: '#3d2a1c', side: 'linear-gradient(90deg,#6b4b8a,#9b7bc0,#6b4b8a)' }, cols: ['#9b7bc0', '#6b4b8a', '#3d2a1c', '#a3c36a'],
-    svg(k) { const tube = (x, h, lean, i) => `<g transform="translate(${x} 132) rotate(${lean})"><path d="M-4 0 Q-6 ${-h * .5} -9 ${-h} L9 ${-h} Q6 ${-h * .5} 4 0 Z" fill="#a3c36a" ${S2}/>
+    // трубки растут из земли в горшке (верх горшка y≈102) и у основания помещаются в горшок
+    svg(k) { const tube = (x, h, lean, i) => `<g transform="translate(${42 + (x - 42) * .45} 103) rotate(${lean * .8}) scale(.78)"><path d="M-4 0 Q-6 ${-h * .5} -9 ${-h} L9 ${-h} Q6 ${-h * .5} 4 0 Z" fill="#a3c36a" ${S2}/>
         <path d="M-9 ${-h} Q0 ${-h - 4} 9 ${-h} Q10 ${-h - 14} -4 ${-h - 16} Q-12 ${-h - 10} -9 ${-h} Z" fill="#c94f4f" ${S2}/>
         ${[0.2, .4, .6, .8].map(t => `<path d="M-6 ${-h * t - 20} Q0 ${-h * t - 26} 6 ${-h * t - 20}" stroke="#a4303f" stroke-width="1.5" fill="none" opacity="${1 - t * .6}"/>`).join('')}</g>`;
       return k ? tube(26, 80, -14, 0) + tube(60, 70, 16, 1) : tube(42, 100, 0, 0) + tube(28, 86, -10, 1) + tube(58, 78, 12, 2) + tube(18, 60, -22, 3); } },
@@ -428,34 +490,43 @@ const ITEMS = {
         <path d="M92 97 q4 -7 10 -2 q2 3 -1 3 Z" fill="#8a8a84" stroke="#3a3a36" stroke-width="1"/>`;
     } },
   snake: { cat: 'plant', cross: true, name: 'Сансевиерия', w: 80, h: 136, kind: 'pot', brk: 'ceramic', mass: 1.2, pot: { r: 27, h: 40, top: '#3d2a1c', side: 'linear-gradient(90deg,#c9b79c,#ece0c8,#c9b79c)' }, cols: ['#ece0c8', '#c9b79c', '#3d2a1c', '#3f7d4f'],
-    svg(k) { const leaf = (x, h, lean, w) => `<g transform="translate(${x} 136) rotate(${lean})"><path d="M${-w} 0 Q${-w - 2} ${-h * .6} 0 ${-h} Q${w + 2} ${-h * .6} ${w} 0 Z" fill="#3f7d4f" ${S2}/>
+    svg(k) { const leaf = (x, h, lean, w) => `<g transform="translate(${40 + (x - 40) * .45} 97) rotate(${lean * .75}) scale(.74 .74)"><path d="M${-w} 0 Q${-w - 2} ${-h * .6} 0 ${-h} Q${w + 2} ${-h * .6} ${w} 0 Z" fill="#3f7d4f" ${S2}/>
         ${[.2, .38, .56, .74].map(t => `<path d="M${-w * .8} ${-h * t} Q0 ${-h * t - 6} ${w * .8} ${-h * t}" stroke="#a7c98a" stroke-width="2" fill="none"/>`).join('')}
         <path d="M${-w} 0 Q${-w - 2} ${-h * .6} 0 ${-h}" stroke="#e8d36a" stroke-width="2.5" fill="none"/></g>`;
       return k ? leaf(24, 90, -16, 8) + leaf(58, 84, 18, 8) : leaf(40, 128, 0, 10) + leaf(26, 104, -12, 9) + leaf(56, 110, 10, 9) + leaf(14, 80, -24, 7) + leaf(68, 86, 24, 7); } },
 
-  terra: { cat: 'plant', name: 'Террариум', w: 104, h: 104, kind: 'obj', brk: 'glass', mass: 1, cols: ['#cfefff', '#ffffff', '#6aa36f', '#7a5233'],
-    svg() { const g = G();
-      return `<defs><radialGradient id="${g}" cx=".3" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#cfefff" stop-opacity=".12"/><stop offset="1" stop-color="#9fd3ff" stop-opacity=".35"/></radialGradient></defs>
-        <path d="M14 70 Q10 96 52 100 Q94 96 90 70 Z" fill="#7a5233"/><path d="M14 72 Q30 62 52 66 Q74 62 90 72 Q78 80 52 80 Q26 80 14 72 Z" fill="#6aa36f"/>
-        <circle cx="34" cy="68" r="6" fill="#9a9a9a" ${S2}/><circle cx="72" cy="70" r="4" fill="#bdbdbd" ${S2}/>
-        <path d="M52 68 Q48 50 40 44 M52 68 Q56 48 66 42 M52 68 Q52 52 54 38 M52 68 Q44 58 34 56 M52 68 Q62 58 72 58" stroke="#8fb89a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-        <circle cx="68" cy="62" r="3" fill="#ff8fab"/>
-        <circle cx="52" cy="56" r="46" fill="url(#${g})" ${S3}/>
+  terra: { cat: 'plant', name: 'Террариум', w: 108, h: 108, kind: 'obj', brk: 'glass', mass: 1.1, anim: 'bug', bug: { x0: 30, x1: 76, y: 70 }, cols: ['#cfefff', '#ffffff', '#5e9e4c', '#7a5233'],
+    // стеклянный купол: дренаж из гальки, земля, мох, камни, папоротник, суккулент, грибок и жучок, который ползает по мху
+    svg() { const g = G(), mo = G();
+      return `<defs><radialGradient id="${g}" cx=".3" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#cfefff" stop-opacity=".1"/><stop offset="1" stop-color="#9fd3ff" stop-opacity=".35"/></radialGradient>
+        <radialGradient id="${mo}" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#8fcf5a"/><stop offset="1" stop-color="#3f7d34"/></radialGradient></defs>
+        <path d="M12 76 Q10 100 54 104 Q98 100 96 76 Z" fill="#8a8f96"/>
+        ${[[22, 94], [30, 99], [40, 101], [52, 102], [64, 101], [76, 98], [86, 92], [18, 86], [90, 84], [46, 97], [70, 95], [34, 93], [58, 96]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${2.2 + (i % 3) * .8}" fill="${['#b9bec4', '#d6d9dd', '#9aa0a8'][i % 3]}" stroke="#5c6168" stroke-width=".6"/>`).join('')}
+        <path d="M12 80 Q30 76 54 78 Q78 76 96 80 L95 88 Q54 92 13 88 Z" fill="#5b3a22"/>
+        <path d="M13 78 Q18 66 28 70 Q34 62 44 68 Q52 62 60 68 Q70 62 78 70 Q88 66 95 78 Q54 84 13 78 Z" fill="url(#${mo})" stroke="#2e5c26" stroke-width="1.2"/>
+        ${[[22, 72], [34, 68], [48, 70], [62, 68], [74, 71], [86, 74], [28, 76], [56, 75], [80, 77]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="#b6e388"/>`).join('')}
+        <path d="M66 76 Q66 64 76 62 Q88 64 86 76 Z" fill="#8c9199" ${S2}/><path d="M70 66 Q76 63 82 66" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none"/>
+        <path d="M20 78 Q22 70 30 70 Q36 72 34 78 Z" fill="#a3a8af" ${S2}/>
+        <g stroke="#3d7a3a" stroke-width="1.6" fill="none" stroke-linecap="round">${[[-38, 34], [-14, 40], [10, 38], [32, 30]].map(([a, l]) => { const r = a * Math.PI / 180, x2 = 46 + Math.sin(r) * l, y2 = 70 - Math.cos(r) * l; let h = `<path d="M46 70 Q${(46 + x2) / 2 + a / 8} ${(70 + y2) / 2} ${x2.toFixed(1)} ${y2.toFixed(1)}"/>`; for (let k = 1; k < 7; k++) { const t = k / 7, px = 46 + (x2 - 46) * t, py = 70 + (y2 - 70) * t; h += `<path d="M${px.toFixed(1)} ${py.toFixed(1)} l-5 -2 M${px.toFixed(1)} ${py.toFixed(1)} l5 -2" stroke="#5fae4e" stroke-width="1.8"/>`; } return h; }).join('')}</g>
+        <g transform="translate(62 70)">${[0, 60, 120, 180, 240, 300].map(a => `<ellipse cx="0" cy="-4" rx="2.6" ry="5" transform="rotate(${a})" fill="#9fd0b0" stroke="#4d8a66" stroke-width=".8"/>`).join('')}<circle r="2" fill="#cfe9d8"/></g>
+        <path d="M30 72 V66" stroke="#efe6d2" stroke-width="1.6"/><path d="M26 66 Q30 60 34 66 Z" fill="#e0483e" stroke="#7a1f1a" stroke-width=".8"/><circle cx="29" cy="64" r=".8" fill="#fff"/><circle cx="31.5" cy="65" r=".6" fill="#fff"/>
+        <g class="ri-beetle" transform="translate(30 70)"><g class="ri-bug"><ellipse cx="0" cy="0" rx="3.6" ry="2.4" fill="#1c3a2a" stroke="#0b1510" stroke-width=".7"/><path d="M0 -2.4 V2.4" stroke="#3ccf8e" stroke-width=".6"/><circle cx="3.6" cy="0" r="1.3" fill="#0b1510"/><path d="M-2 2 l-1.5 2 M0 2.4 v2 M2 2 l1.5 2 M-2 -2 l-1.5 -2 M0 -2.4 v-2 M2 -2 l1.5 -2" stroke="#0b1510" stroke-width=".6"/></g></g><!--/bug-->
+        <circle cx="54" cy="58" r="48" fill="url(#${g})" ${S3}/>
         <path d="M24 30 Q34 16 50 14" fill="none" stroke="#fff" stroke-width="5" stroke-opacity=".7" stroke-linecap="round"/>
-        <ellipse cx="52" cy="12" rx="18" ry="5" fill="#cfefff" fill-opacity=".4" ${S2}/>`; } },
+        <ellipse cx="54" cy="12" rx="18" ry="5" fill="#cfefff" fill-opacity=".4" ${S2}/>`; } },
 
   vase: { cat: 'plant', name: 'Ваза с тюльпанами', w: 84, h: 150, kind: 'obj', brk: 'glass', mass: .9, anim: 'sway', cols: ['#bde0fe', '#ffffff', '#ff4d6d', '#4f9a62'],
-    svg() { const g = G(), tul = (x, y, c, r) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 0 Q-12 -4 -11 -18 L-5 -12 L0 -22 L5 -12 L11 -18 Q12 -4 0 0 Z" fill="${c}" ${S2}/><path d="M-4 -6 Q-2 -14 0 -18" stroke="#fff" stroke-opacity=".5" stroke-width="2"/></g>`;
+    svg() { const g = G(), tul = (x, y, c, r) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 0 Q-12 -4 -11 -18 L-5 -12 L0 -22 L5 -12 L11 -18 Q12 -4 0 0 Z" fill="${c}" ${S2}/><path d="M-4 -6 Q-2 -14 0 -18" stroke="#fff" stroke-opacity=".7" stroke-width="2.4"/><path d="M-7 -4 Q-8 -10 -9 -15 M7 -4 Q8 -10 9 -15 M0 -2 V-17" stroke="#000" stroke-opacity=".18" stroke-width=".8" fill="none"/><path d="M0 0 Q-6 -8 -5 -16" stroke="#000" stroke-opacity=".15" stroke-width="2" fill="none"/></g>`;
       return `<defs>${grad(g, '#e3f2ff', '#9ccbf0')}</defs>
-        <path d="M42 96 Q36 60 22 38 M42 96 Q44 60 44 28 M42 96 Q50 62 64 40 M42 96 Q30 70 12 62" stroke="#4f9a62" stroke-width="3.5" fill="none"/>
-        <path d="M40 80 Q24 70 20 54 Q34 62 40 76 Z M46 76 Q60 62 70 62 Q62 76 48 82 Z" fill="#5fae6f" ${S2}/>
-        ${tul(22, 38, '#ff4d6d', -18)}${tul(44, 28, '#ffd166', 0)}${tul(64, 40, '#ff8fab', 16)}${tul(12, 62, '#c77dff', -30)}
+        <path d="M42 96 Q36 60 22 38 M42 96 Q44 60 44 28 M42 96 Q50 62 64 40 M42 96 Q30 70 12 62" stroke="#2fa84f" stroke-width="3.5" fill="none"/>
+        <path d="M40 80 Q24 70 20 54 Q34 62 40 76 Z M46 76 Q60 62 70 62 Q62 76 48 82 Z" fill="#3cc45f" ${S2}/>
+        ${tul(22, 38, '#ff1f4b', -18)}${tul(44, 28, '#ffc300', 0)}${tul(64, 40, '#ff5fa2', 16)}${tul(12, 62, '#b14dff', -30)}
         <path d="M30 92 Q26 84 30 80 H54 Q58 84 54 92 Q72 110 66 132 Q62 146 42 146 Q22 146 18 132 Q12 110 30 92 Z" fill="url(#${g})" fill-opacity=".75" ${S3}/>
         <path d="M22 124 Q24 112 30 104 Q42 98 54 104 Q60 112 62 124 Q60 140 42 142 Q24 140 22 124 Z" fill="#7fc8f8" fill-opacity=".45"/>
         <path d="M26 104 Q22 118 26 134" stroke="#fff" stroke-width="4" stroke-opacity=".7" fill="none" stroke-linecap="round"/>`; } },
 
   /* ---------------- приколы ---------------- */
-  bong: { cat: 'fun', name: 'Бонг', w: 70, h: 150, kind: 'obj', brk: 'glass', mass: .9, anim: 'bubble', layers: 2, cols: ['#bfe6ff', '#ffffff', '#7bd389'],
+  bong: { cat: 'fun', name: 'Бонг', w: 70, h: 150, kind: 'obj', brk: 'glass', mass: .9, anim: 'bubble', layers: 2, poke: 'bong', bowl: [62, 92], cols: ['#bfe6ff', '#ffffff', '#7bd389'],
     svg() { const g = G();
       let bub = ''; for (let i = 0; i < 7; i++) bub += `<circle class="ri-bub" style="--d:${(i * .37).toFixed(2)}s" cx="${26 + (i * 7) % 18}" cy="134" r="${1.5 + (i % 3)}" fill="#fff" fill-opacity=".8"/>`;
       return `<defs>${grad(g, '#e6f6ff', '#9ccbe8')}</defs>
@@ -496,18 +567,29 @@ const ITEMS = {
             <path d="M23 33 Q27 37 31 33" stroke="${OL}" stroke-width="1.6" fill="none"/></g>
         </g>`; } },
 
-  globe: { cat: 'fun', name: 'Снежный шар', w: 86, h: 100, kind: 'obj', brk: 'glass', mass: .9, poke: 'shake', anim: 'snow', cols: ['#cfefff', '#ffffff', '#8a4b2a'],
-    svg() { const g = G();
-      let flakes = ''; for (let i = 0; i < 16; i++) flakes += `<circle class="ri-flake" style="--x:${(Math.random() * 40 - 20).toFixed(0)}px;--d:${(Math.random() * 3).toFixed(2)}s;--t:${(2.4 + Math.random() * 2).toFixed(2)}s" cx="${(22 + Math.random() * 42).toFixed(1)}" cy="${(14 + Math.random() * 30).toFixed(1)}" r="${(1 + Math.random() * 1.4).toFixed(1)}" fill="#fff"/>`;
-      return `<defs><radialGradient id="${g}" cx=".3" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".55" stop-color="#bfe6ff" stop-opacity=".15"/><stop offset="1" stop-color="#7fb8ff" stop-opacity=".4"/></radialGradient></defs>
-        <path d="M10 98 L18 70 H68 L76 98 Z" fill="#8a4b2a" ${S3}/><path d="M22 84 H64" stroke="#f2c14e" stroke-width="3"/>
-        <circle cx="43" cy="40" r="36" fill="#cfefff" fill-opacity=".25"/>
-        <path d="M14 58 Q43 50 72 58 Q70 70 43 74 Q16 70 14 58 Z" fill="#fff"/>
-        <path d="M34 62 V48 L43 38 L52 48 V62 Z" fill="#e85d5d" ${S2}/><path d="M32 49 L43 36 L54 49" fill="none" stroke="#fff" stroke-width="3"/><rect x="40" y="52" width="6" height="10" fill="#7a4a2a"/><rect x="45" y="46" width="5" height="5" fill="#ffe66d"/>
-        <path d="M60 62 L64 46 L68 62 Z M24 62 L27 50 L30 62 Z" fill="#2d6a4f" ${S2}/>
+  globe: { cat: 'fun', name: 'Снежный шар-сувенир', w: 88, h: 104, kind: 'obj', brk: 'glass', mass: .9, poke: 'shake', anim: 'snow', cols: ['#cfefff', '#ffffff', '#6b5b4a'],
+    // ретро-сувенир из пустошей: весёлый человечек в синем комбинезоне с жёлтыми полосами показывает «класс»
+    svg() { const g = G(), mt = G();
+      let flakes = ''; for (let i = 0; i < 16; i++) flakes += `<circle class="ri-flake" style="--x:${(Math.random() * 40 - 20).toFixed(0)}px;--d:${(Math.random() * 3).toFixed(2)}s;--t:${(2.4 + Math.random() * 2).toFixed(2)}s" cx="${(22 + Math.random() * 44).toFixed(1)}" cy="${(14 + Math.random() * 30).toFixed(1)}" r="${(1 + Math.random() * 1.4).toFixed(1)}" fill="#fff"/>`;
+      return `<defs><radialGradient id="${g}" cx=".3" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".55" stop-color="#bfe6ff" stop-opacity=".12"/><stop offset="1" stop-color="#7fb8ff" stop-opacity=".4"/></radialGradient>${grad(mt, '#8c7a63', '#4e4234', true)}</defs>
+        <path d="M10 102 L18 72 H70 L78 102 Z" fill="url(#${mt})" ${S3}/>
+        <path d="M24 84 H64 V94 H24 Z" fill="#e8c547" ${S2}/><path d="M28 89 H60" stroke="#2f5fb3" stroke-width="2.5"/>
+        ${[[16, 98], [72, 98], [22, 76], [66, 76]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#c9b79c" stroke="${OL}" stroke-width=".6"/>`).join('')}
+        <path d="M14 96 l6 -2 M66 80 l4 3 M40 100 l5 -1" stroke="#a0522d" stroke-width="2" opacity=".7"/>
+        <circle cx="44" cy="40" r="36" fill="#cfefff" fill-opacity=".22"/>
+        <path d="M14 58 Q44 50 74 58 Q72 70 44 74 Q16 70 14 58 Z" fill="#f2efe6"/>
+        <path d="M18 58 L18 40 L24 36 L26 46 L30 44 L30 58 Z" fill="#7d7468" ${S2}/><path d="M66 58 L66 46 L72 50 L72 58 Z" fill="#7d7468" ${S2}/>
+        <path d="M37 66 L36 56 H41 L42 66 Z M46 66 L47 56 H52 L51 66 Z" fill="#2f5fb3" ${S2}/><path d="M35 66 H43 M45 66 H53" stroke="#3a2a1e" stroke-width="3"/>
+        <path d="M35 40 H53 L54 57 H34 Z" fill="#2f5fb3" ${S2}/><path d="M44 40 V57" stroke="#e8c547" stroke-width="3"/><path d="M36 41 L44 46 L52 41" fill="none" stroke="#e8c547" stroke-width="2.2"/>
+        <path d="M35 42 L30 52 L34 54 L38 46" fill="#2f5fb3" ${S2}/>
+        <path d="M53 42 L60 34 L57 31 L51 38" fill="#2f5fb3" ${S2}/><circle cx="59" cy="31" r="3.2" fill="#f1c9a5" ${S2}/><path d="M59 28 V22" stroke="${OL}" stroke-width="2.4" stroke-linecap="round"/><path d="M59 28 V22" stroke="#f1c9a5" stroke-width="1.2" stroke-linecap="round"/>
+        <circle cx="44" cy="31" r="9" fill="#f1c9a5" ${S2}/>
+        <path d="M35 29 Q36 20 45 21 Q52 21 53 27 Q48 24 44 26 Q40 23 35 29 Z" fill="#7a4a2a" ${S2}/>
+        <circle cx="41" cy="31" r="1.3" fill="${OL}"/><path d="M45.5 30.5 Q47 29.5 48.5 30.5" stroke="${OL}" stroke-width="1.2" fill="none"/>
+        <path d="M39 35 Q44 39 49 35" stroke="${OL}" stroke-width="1.4" fill="#fff"/><circle cx="38" cy="33.5" r="1.2" fill="#e8907a" opacity=".7"/><circle cx="50" cy="33.5" r="1.2" fill="#e8907a" opacity=".7"/>
         <g class="ri-snow">${flakes}</g>
-        <circle cx="43" cy="40" r="36" fill="url(#${g})" ${S3}/>
-        <path d="M20 22 Q28 10 40 8" fill="none" stroke="#fff" stroke-width="5" stroke-opacity=".75" stroke-linecap="round"/>`; } },
+        <circle cx="44" cy="40" r="36" fill="url(#${g})" ${S3}/>
+        <path d="M21 22 Q29 10 41 8" fill="none" stroke="#fff" stroke-width="5" stroke-opacity=".75" stroke-linecap="round"/>`; } },
 
   hourglass: { cat: 'fun', name: 'Песочные часы', w: 54, h: 106, kind: 'obj', brk: 'glass', mass: .7, poke: 'flip', anim: 'sand', cols: ['#e3f2ff', '#ffffff', '#e9c46a', '#8a4b2a'],
     svg() { return `<rect x="4" y="2" width="46" height="9" rx="3" fill="#8a4b2a" ${S3}/><rect x="4" y="95" width="46" height="9" rx="3" fill="#8a4b2a" ${S3}/>
@@ -521,7 +603,7 @@ const ITEMS = {
   cube: { cat: 'fun', name: 'Кубик-головоломка', w: 62, h: 62, kind: 'cube', brk: false, mass: .5, poke: 'twist', cols: ['#e63946', '#f1faee', '#ffd60a', '#06d6a0', '#118ab2', '#ff8800'] },
 
   /* ---------------- шлемы и бюсты (узнаваемые жанры, без чужих персонажей и эмблем) ---------------- */
-  ranger: { cat: 'head', name: 'Шлем пустынного рейнджера', w: 104, h: 116, kind: 'fig', brk: false, mass: 1.3, nv: 3, layers: 5, anim: 'glow', cols: ['#2c2a26', '#4a3a2c', '#c0392b'], base: v => figBase(104, 30, '#3a2e22'),
+  ranger: { cat: 'head', name: 'Шлем пустынного рейнджера', w: 104, h: 116, kind: 'fig', brk: false, mass: 1.3, nv: 3, glow3: v => [39, 65].map(x => ({ x, y: 56, w: 46, h: 46, col: vv('ranger', v)[0], k: 1 })), layers: 5, anim: 'glow', cols: ['#2c2a26', '#4a3a2c', '#c0392b'], base: v => figBase(104, 30, '#3a2e22'),
     svg(v) { const [lens, rim] = vv('ranger', v), g = G(), e = G();
       return `<defs>${grad(g, '#3a3732', '#121110', true)}<radialGradient id="${e}" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="${lens}"/><stop offset="1" stop-color="#2a0808"/></radialGradient></defs>
       <path d="M8 116 L18 88 Q52 76 86 88 L96 116 Z" fill="#4a3a2c" ${S3}/><path d="M30 116 L40 88 M74 116 L64 88" stroke="#2e241a" stroke-width="3"/>
@@ -530,14 +612,14 @@ const ITEMS = {
       ${[24, 34, 44].map(y => `<path d="M${22 - y / 12} ${y} Q52 ${y - 12} ${82 + y / 12} ${y}" stroke="#0a0a09" stroke-opacity=".55" stroke-width="2" fill="none"/>`).join('')}
       <path d="M26 44 Q52 36 78 44 L76 80 Q52 96 28 80 Z" fill="#1e1c19" ${S2}/>
       <circle cx="39" cy="56" r="12" fill="${rim}" ${S2}/><circle cx="65" cy="56" r="12" fill="${rim}" ${S2}/>
-      <g class="ri-glow"><circle cx="39" cy="56" r="8.5" fill="url(#${e})"/><circle cx="65" cy="56" r="8.5" fill="url(#${e})"/></g>
+      <g class="ri-glow"><circle cx="39" cy="56" r="17" fill="${lens}" opacity=".22"/><circle cx="65" cy="56" r="17" fill="${lens}" opacity=".22"/><circle cx="39" cy="56" r="8.5" fill="url(#${e})"/><circle cx="65" cy="56" r="8.5" fill="url(#${e})"/></g>
       <path d="M44 72 L60 72 L59 90 L45 90 Z" fill="#3a3631" ${S2}/><path d="M47 76 H57 M47 80 H57 M47 84 H57" stroke="#1b1916" stroke-width="1.5"/>
       <circle cx="52" cy="96" r="9" fill="#5b554b" ${S2}/><circle cx="52" cy="96" r="4" fill="#2a2723"/>
       <path d="M30 80 Q20 88 24 98" stroke="#2a2723" stroke-width="6" fill="none" stroke-dasharray="2.5 2"/><path d="M74 80 Q84 88 80 98" stroke="#2a2723" stroke-width="6" fill="none" stroke-dasharray="2.5 2"/>
       <path d="M58 20 l6 8 M66 30 l-5 2" stroke="#6b6356" stroke-width="1.5" fill="none"/>
       ${HL('M26 30 Q34 16 50 13', .28)}<circle cx="35" cy="52" r="2.5" fill="#fff" opacity=".8"/><circle cx="61" cy="52" r="2.5" fill="#fff" opacity=".8"/>`; } },
 
-  power: { cat: 'head', name: 'Шлем силовой брони', w: 116, h: 112, kind: 'fig', brk: false, mass: 1.8, nv: 3, layers: 6, anim: 'glow', cols: ['#6f7458', '#3e4232', '#ffb347'], base: v => figBase(116, 34, '#24242c'),
+  power: { cat: 'head', name: 'Шлем силовой брони', w: 116, h: 112, kind: 'fig', brk: false, mass: 1.8, nv: 3, glow3: v => [43, 73].map(x => ({ x, y: 53, w: 50, h: 40, col: vv('power', v)[2], k: 1 })), layers: 6, anim: 'glow', cols: ['#6f7458', '#3e4232', '#ffb347'], base: v => figBase(116, 34, '#24242c'),
     svg(v) { const [a, b, lamp] = vv('power', v), g = G();
       return `<defs>${grad(g, a, b, true)}</defs>
       <path d="M22 86 Q8 92 12 108 L104 108 Q108 92 94 86 Z" fill="#2e3128" ${S3}/>
@@ -545,7 +627,7 @@ const ITEMS = {
       <path d="M20 44 Q22 12 58 10 Q94 12 96 44 L100 84 Q58 102 16 84 Z" fill="url(#${g})" ${S3}/>
       <path d="M50 11 L66 11 L64 42 L52 42 Z" fill="${a}" stroke="${OL}" stroke-width="2"/><path d="M53 14 L55 40" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>
       <rect x="28" y="44" width="60" height="18" rx="7" fill="#15171a" ${S2}/>
-      <g class="ri-glow"><circle cx="43" cy="53" r="6.5" fill="${lamp}"/><circle cx="73" cy="53" r="6.5" fill="${lamp}"/><circle cx="43" cy="53" r="11" fill="${lamp}" opacity=".25"/><circle cx="73" cy="53" r="11" fill="${lamp}" opacity=".25"/></g>
+      <g class="ri-glow"><circle cx="43" cy="53" r="6.5" fill="${lamp}"/><circle cx="73" cy="53" r="6.5" fill="${lamp}"/><circle cx="43" cy="53" r="11" fill="${lamp}" opacity=".3"/><circle cx="73" cy="53" r="11" fill="${lamp}" opacity=".3"/><ellipse cx="58" cy="53" rx="40" ry="16" fill="${lamp}" opacity=".14"/></g>
       <path d="M44 66 L72 66 L68 90 L48 90 Z" fill="#2e3128" ${S2}/>${[52, 58, 64].map(x => `<path d="M${x} 70 V86" stroke="#0e0f0c" stroke-width="2.5"/>`).join('')}
       <rect x="76" y="20" width="16" height="11" rx="2" fill="#2a2c28" ${S2}/><circle cx="84" cy="25.5" r="3.5" fill="#fffbe0" class="ri-glow"/>
       ${[[24, 40], [92, 40], [22, 72], [94, 72], [36, 22], [80, 36]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#c8c8b8" stroke="${OL}" stroke-width="1"/>`).join('')}
@@ -569,20 +651,36 @@ const ITEMS = {
       </g>
       ${HL('M18 108 Q22 96 34 92', .35)}`; } },
 
-  hoplite: { cat: 'head', name: 'Бюст античного воина', w: 92, h: 140, kind: 'fig', brk: 'ceramic', mass: 1.5, layers: 4, cols: ['#e9e4d8', '#c5bba6', '#b8322f'], base: v => figBase(92, 28, '#2b2b33'),
-    svg() { const g = G(), h = G();
-      return `<defs>${grad(g, '#f3efe6', '#c5bba6')}${grad(h, '#d8b062', '#8a6424')}</defs>
-      <rect x="28" y="120" width="36" height="20" rx="2" fill="url(#${g})" ${S3}/><path d="M24 120 H68" stroke="${OL}" stroke-width="3"/>
-      <path d="M6 120 Q10 94 46 90 Q82 94 86 120 Z" fill="url(#${g})" ${S3}/><path d="M60 92 Q74 104 76 120" stroke="#b8322f" stroke-width="6" fill="none"/>
-      <rect x="38" y="76" width="16" height="18" fill="#d6cfbf" ${S2}/>
-      <path d="M44 4 Q20 6 18 24 Q34 16 46 20 Q60 14 76 22 Q72 4 44 4 Z" fill="#b8322f" ${S2}/>
-      ${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${24 + i * 9} ${20 - (i % 2) * 2} l-2 8" stroke="#7d1f1d" stroke-width="1.5"/>`).join('')}
-      <path d="M20 40 Q22 20 46 20 Q70 20 72 40 L72 70 Q64 80 58 74 L56 52 Q46 48 36 52 L34 74 Q28 80 20 70 Z" fill="url(#${h})" ${S3}/>
-      <path d="M36 52 Q46 48 56 52 L56 60 Q46 58 36 60 Z" fill="#1b1623"/><path d="M44 58 L44 78 L48 78 L48 58 Z" fill="url(#${h})" ${S2}/>
-      <path d="M40 80 Q46 86 52 80" stroke="#8a7f6a" stroke-width="2" fill="none"/><path d="M36 76 Q46 92 56 76" fill="#e2dccf" stroke="${OL}" stroke-width="2"/>
-      ${HL('M26 36 Q30 26 42 24', .45)}`; } },
+  hoplite: { cat: 'head', name: 'Бюст античного воина', w: 100, h: 148, kind: 'fig', brk: 'ceramic', mass: 1.6, layers: 4, cols: ['#f1ede4', '#cfc7b6', '#a39b8a'], base: v => figBase(100, 30, '#2b2b33'),
+    // мраморный бюст: коринфский шлем сдвинут на макушку, гребень, кудрявая борода, плащ с застёжкой
+    svg() { const m = G(), d = G(), c = G(), sh = '#8f8675', vein = '#b9b1a0';
+      return `<defs><linearGradient id="${m}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf9f4"/><stop offset=".55" stop-color="#e6e0d3"/><stop offset="1" stop-color="#bfb6a3"/></linearGradient>
+        <linearGradient id="${d}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ece7dc"/><stop offset="1" stop-color="#b8af9c"/></linearGradient>
+        <radialGradient id="${c}" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#fffdf8"/><stop offset=".6" stop-color="#e4ddcf"/><stop offset="1" stop-color="#b3aa96"/></radialGradient></defs>
+      <path d="M30 132 H70 L74 140 V148 H26 V140 Z" fill="url(#${d})" ${S3}/><path d="M28 140 H72" stroke="${sh}" stroke-width="1.5"/>
+      <path d="M4 132 Q6 104 30 98 Q50 94 70 98 Q94 104 96 132 Z" fill="url(#${m})" ${S3}/>
+      <path d="M8 130 Q16 108 40 100 Q30 114 34 132 M40 100 Q52 112 50 132 M58 98 Q70 110 66 132" stroke="${sh}" stroke-opacity=".55" stroke-width="1.8" fill="none"/>
+      <path d="M62 98 Q82 104 92 126" stroke="${sh}" stroke-opacity=".45" stroke-width="1.6" fill="none"/>
+      <circle cx="72" cy="104" r="5" fill="url(#${c})" ${S2}/><circle cx="72" cy="104" r="2" fill="none" stroke="${sh}" stroke-width="1"/>
+      <path d="M38 80 Q36 92 32 100 Q48 106 66 100 Q62 92 60 80 Z" fill="url(#${m})" ${S2}/>
+      <path d="M42 86 Q46 96 44 102 M56 86 Q53 95 55 101" stroke="${sh}" stroke-opacity=".45" stroke-width="1.3" fill="none"/>
+      <path d="M30 52 Q30 34 49 32 Q68 34 68 52 L67 66 Q64 82 49 86 Q34 82 31 66 Z" fill="url(#${c})" ${S3}/>
+      <path d="M31 66 Q30 84 40 92 Q49 97 58 92 Q68 84 67 66 Q62 76 56 74 Q49 78 42 74 Q36 76 31 66 Z" fill="url(#${m})" ${S2}/>
+      ${[[36, 80], [42, 86], [49, 89], [56, 86], [62, 80], [39, 73], [59, 73], [46, 82], [53, 82]].map(([x, y]) => `<path d="M${x - 3} ${y} q3 -4 6 0 q-1 3 -3 2" fill="none" stroke="${sh}" stroke-width="1.3"/>`).join('')}
+      <path d="M41 69 Q45 66 49 68 Q53 66 57 69 Q53 71 49 70 Q45 71 41 69 Z" fill="#d9d2c3" stroke="${sh}" stroke-width="1.2"/>
+      <path d="M44 74 Q49 76 54 74" stroke="${sh}" stroke-width="1.4" fill="none"/>
+      <path d="M49 50 L47 62 Q49 64 52 62" stroke="${sh}" stroke-width="1.5" fill="none"/>
+      <path d="M37 50 Q41 47 45 50 M53 50 Q57 47 61 50" stroke="${sh}" stroke-width="1.8" fill="none"/>
+      <path d="M38 54 Q41 52 44 54 Q41 56 38 54 Z M54 54 Q57 52 60 54 Q57 56 54 54 Z" fill="#cfc7b6" stroke="${sh}" stroke-width="1"/>
+      <path d="M28 46 Q26 20 49 14 Q72 20 70 46 L66 44 Q66 30 60 26 L56 40 L42 40 L38 26 Q32 30 32 44 Z" fill="url(#${m})" ${S3}/>
+      <path d="M38 28 Q42 34 44 38 L40 38 Z M60 28 Q56 34 54 38 L58 38 Z" fill="#6f6758"/>
+      <path d="M47 18 V38 M51 18 V38" stroke="${sh}" stroke-opacity=".5" stroke-width="1.3"/>
+      <path d="M30 18 Q38 -6 76 6 Q84 10 82 20 Q72 12 60 14 Q46 8 32 22 Z" fill="url(#${d})" ${S3}/>
+      ${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<path d="M${36 + i * 5.5} ${12 - Math.sin(i / 7 * Math.PI) * 9} l1 ${8 + (i % 2) * 2}" stroke="${sh}" stroke-opacity=".6" stroke-width="1.2"/>`).join('')}
+      <path d="M14 116 Q24 112 30 118 M70 122 Q80 116 88 124" stroke="${vein}" stroke-width=".9" fill="none"/>
+      ${HL('M34 40 Q36 28 46 22', .55)}${HL('M12 120 Q16 108 26 102', .45)}`; } },
 
-  iceking: { cat: 'head', name: 'Бюст ледяного короля', w: 100, h: 142, kind: 'fig', brk: 'ceramic', mass: 1.7, layers: 5, anim: 'glow', cols: ['#bfe6ff', '#2c3a52', '#e8f6ff'], base: v => figBase(100, 30, '#1c2433'),
+  iceking: { cat: 'head', name: 'Бюст ледяного короля', w: 100, h: 142, kind: 'fig', brk: 'ceramic', mass: 1.7, layers: 5, poke: 'say', say: 'iceking', frost: 1, eyes: [[41, 50], [59, 50]], eyeCol: '#9fe8ff', anim: 'glow', cols: ['#bfe6ff', '#2c3a52', '#e8f6ff'], base: v => figBase(100, 30, '#1c2433'),
     svg() { const g = G(), c = G();
       return `<defs>${grad(g, '#4a5a78', '#1c2433', true)}${grad(c, '#e8f6ff', '#6fb4e8', true)}</defs>
       <rect x="32" y="122" width="36" height="20" rx="2" fill="#2c3a52" ${S3}/>
@@ -641,6 +739,154 @@ const ITEMS = {
         <rect x="16" y="96" width="32" height="8" fill="#555" ${S2}/>
         ${HL('M20 40 Q20 30 24 22', .6)}`; } }
 };
+/* ---------- ещё фигурки: тёмное фэнтези (в духе «соулс»-игр) и современный спецназ ----------
+   Всё своё: без конкретных персонажей, эмблем и названий. Вставляется в каталог перед ITEM_KEYS (см. build.sh). */
+Object.assign(V, {
+  shroom: [['#e3262f', '#fff4e6', '#f3e3c6'], ['#2fa84f', '#fff4e6', '#f3e3c6'], ['#f2a516', '#fff4e6', '#f3e3c6'], ['#7b3fc4', '#ffe7f7', '#f0dcc8']],
+  dkgreat: [['#8d9097', '#4a2f2a', '#b08d57'], ['#5c5f66', '#2c2f3a', '#9a9aa2'], ['#7a6a55', '#3a3a2a', '#c9a36b']],
+  dkshield: [['#9a9ca3', '#5a2328', '#c9a36b'], ['#6b6f78', '#24333f', '#b8bcc4'], ['#8a7b62', '#3b3324', '#d4b06a']],
+  dkwand: [['#26232b', '#ff9a3c', '#8c8f96'], ['#2b3040', '#7fd3ff', '#a9adb5'], ['#3a2626', '#ff4a4a', '#8c8f96']],
+  ops: [['#b59b6b', '#8a7350', '#9c8660', '#c8b58a'], ['#5b6b45', '#3f4a30', '#4d5a3a', '#7c8a5c'], ['#2a2c30', '#1b1c20', '#25272b', '#4a4d55'], ['#7d828a', '#555a62', '#6a6f77', '#9ca1a9']]
+});
+
+// общие детали спецназа: шлем с креплением ПНВ, балаклава, разгрузка с подсумками
+const opsHelmet = (x, y, h, c, nvg) => `<path d="M${x - 15} ${y + 4} Q${x} ${y - 16} ${x + 15} ${y + 4} L${x + 16} ${y + 10} L${x - 16} ${y + 10} Z" fill="${h}" ${S3}/>
+  <rect x="${x - 4}" y="${y - 9}" width="8" height="6" rx="1.5" fill="#1d1d22" ${S2}/>
+  ${nvg === 'down' ? `<rect x="${x - 9}" y="${y + 9}" width="8" height="10" rx="2" fill="#1d1d22" ${S2}/><rect x="${x + 1}" y="${y + 9}" width="8" height="10" rx="2" fill="#1d1d22" ${S2}/><circle class="ri-glow" cx="${x - 5}" cy="${y + 17}" r="2.6" fill="#7dff7a"/><circle class="ri-glow" cx="${x + 5}" cy="${y + 17}" r="2.6" fill="#7dff7a"/>`
+    : `<rect x="${x - 8}" y="${y - 6}" width="16" height="6" rx="2" fill="#1d1d22" ${S2}/>`}
+  <path d="M${x - 16} ${y + 8} H${x + 16}" stroke="${c}" stroke-width="2"/>`;
+const opsFace = (x, y, bal) => `<path d="M${x - 11} ${y + 10} Q${x - 12} ${y + 28} ${x} ${y + 30} Q${x + 12} ${y + 28} ${x + 11} ${y + 10} Z" fill="${bal}" ${S3}/>
+  <rect x="${x - 8}" y="${y + 13}" width="16" height="6" rx="3" fill="#d9a882"/><circle cx="${x - 4}" cy="${y + 16}" r="1.4" fill="${OL}"/><circle cx="${x + 4}" cy="${y + 16}" r="1.4" fill="${OL}"/>`;
+const opsRifle = (x1, y1, x2, y2, col) => { // винтовка вдоль отрезка: приклад → ствол
+  const a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, L = Math.hypot(x2 - x1, y2 - y1);
+  return `<g transform="translate(${x1} ${y1}) rotate(${a.toFixed(1)})"><path d="M0 -4 L14 -5 L16 4 L2 6 Z" fill="${col}" ${S2}/>
+    <rect x="14" y="-5" width="${L * .45}" height="9" rx="2" fill="#2a2b30" ${S2}/><rect x="${14 + L * .45}" y="-3" width="${L * .38}" height="6" rx="1.5" fill="#3a3b42" ${S2}/>
+    <rect x="${L * .83}" y="-1.6" width="${L * .17 + 4}" height="3.2" fill="#1b1c20" ${S2}/>
+    <rect x="${L * .3}" y="-11" width="${L * .22}" height="6" rx="2" fill="#1b1c20" ${S2}/><circle cx="${L * .3 + 2}" cy="-8" r="2" fill="#7fb8ff"/>
+    <path d="M${L * .38} 4 L${L * .36} 15 L${L * .44} 15 L${L * .46} 4 Z" fill="#1b1c20" ${S2}/><path d="M${L * .2} 4 L${L * .18} 12 L${L * .25} 12 L${L * .27} 4 Z" fill="#2a2b30" ${S2}/></g>`;
+};
+const opsVest = (x, y, w, h, v, p) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${v}" ${S3}/>
+  ${[0, 1, 2].map(i => `<rect x="${x + 3 + i * (w - 6) / 3}" y="${y + h * .52}" width="${(w - 6) / 3 - 2}" height="${h * .4}" rx="2" fill="${p}" ${S2}/>`).join('')}
+  <path d="M${x + 4} ${y + 5} H${x + w - 4}" stroke="${OL}" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+
+Object.assign(ITEMS, {
+  dkgreat: { cat: 'fig', name: 'Павший рыцарь с двуручником', w: 124, h: 142, kind: 'fig', brk: false, mass: 1.5, nv: 3, layers: 6, anim: 'cape', cols: ['#8d9097', '#4a2f2a', '#b08d57'], base: v => ({ r: 34, h: 11, top: 'radial-gradient(circle at 40% 40%,#5d5a52,#2f2d28)', side: 'linear-gradient(90deg,#141414,#2a2a2a,#141414)' }),
+    // замах большим мечом из-за плеча, рваный плащ, потёртые латы
+    svg(v) { const [a, c, t] = vv('dkgreat', v), g = G(), s = G();
+      return `<defs>${grad(g, '#d9dbe0', a, true)}${grad(s, '#eef0f3', '#8d9097')}</defs>
+      <g class="ri-cape"><path d="M42 48 L80 48 L90 128 L84 120 L78 132 L70 122 L62 134 L54 121 L46 131 L40 119 L32 126 Z" fill="${c}" ${S3}/></g>
+      <path d="M48 94 L28 136 L44 138 L58 102 Z" fill="${a}" ${S3}/><path d="M68 94 L90 134 L104 130 L78 96 Z" fill="${a}" ${S3}/>
+      <path d="M30 128 L44 130 M92 126 L102 124" stroke="${OL}" stroke-width="2"/>
+      <path d="M44 50 L80 50 L76 96 L48 96 Z" fill="url(#${g})" ${S3}/>
+      <path d="M50 60 L74 60 M50 70 L74 70 M50 80 L72 80" stroke="${OL}" stroke-width="1.6" opacity=".55"/>
+      <rect x="44" y="86" width="36" height="8" rx="2" fill="#3a2a1e" ${S2}/><rect x="58" y="85" width="8" height="10" rx="1" fill="${t}" ${S2}/>
+      <path d="M40 46 Q34 52 38 62 L48 58 Z M84 46 Q90 52 86 62 L76 58 Z" fill="${a}" ${S3}/>
+      <path d="M78 54 L92 40 L98 32 L92 28 L84 38 L72 50 Z" fill="${a}" ${S3}/><path d="M46 56 L66 44 L84 34 L80 28 L62 36 L42 50 Z" fill="${a}" ${S3}/>
+      <g transform="translate(88 30) rotate(-38)"><rect x="-4" y="-2" width="8" height="16" rx="2" fill="#3a2a1e" ${S2}/><circle cx="0" cy="17" r="3.5" fill="${t}" ${S2}/>
+        <rect x="-15" y="-6" width="30" height="6" rx="2" fill="${t}" ${S2}/><path d="M-6 -6 L-5 -92 L0 -100 L5 -92 L6 -6 Z" fill="url(#${s})" ${S3}/><path d="M0 -10 V-90" stroke="#6d7078" stroke-width="1.4"/></g>
+      <path d="M50 22 Q62 8 74 22 L76 48 Q62 54 48 48 Z" fill="url(#${g})" ${S3}/><path d="M52 32 H72" stroke="${OL}" stroke-width="3.5"/><path d="M62 34 V46" stroke="${OL}" stroke-width="1.5" stroke-dasharray="2 2"/>
+      ${HL('M54 22 Q60 14 66 14', .5)}${HL('M48 60 Q50 74 50 88', .25)}`; } },
+
+  dkshield: { cat: 'fig', name: 'Рыцарь со щитом в защите', w: 116, h: 136, kind: 'fig', brk: false, mass: 1.5, nv: 3, layers: 6, anim: 'cape', cols: ['#9a9ca3', '#5a2328', '#c9a36b'], base: v => ({ r: 33, h: 11, top: 'radial-gradient(circle at 40% 40%,#5d5a52,#2f2d28)', side: 'linear-gradient(90deg,#141414,#2a2a2a,#141414)' }),
+    // присел в стойке: щит впереди, меч выставлен вперёд
+    svg(v) { const [a, c, t] = vv('dkshield', v), g = G(), s = G();
+      return `<defs>${grad(g, '#e2e4e8', a, true)}${grad(s, '#f2f3f5', '#8d9097')}</defs>
+      <g class="ri-cape"><path d="M50 46 L82 46 L94 118 L86 112 L80 124 L72 114 L64 126 L58 114 L50 122 Z" fill="${c}" ${S3}/></g>
+      <path d="M56 92 L40 112 L44 132 L58 132 L56 114 L66 100 Z" fill="${a}" ${S3}/><path d="M74 92 L96 108 L92 132 L106 132 L108 104 L84 90 Z" fill="${a}" ${S3}/>
+      <path d="M54 50 L84 50 L82 96 L56 96 Z" fill="url(#${g})" ${S3}/>
+      <path d="M84 56 L100 70 L108 66 L112 72 L102 78 L84 68 Z" fill="${a}" ${S3}/>
+      <g transform="translate(104 68) rotate(8)"><rect x="-3" y="-2" width="7" height="14" rx="2" fill="#3a2a1e" ${S2}/><circle cx="0.5" cy="14" r="3" fill="${t}" ${S2}/>
+        <rect x="-11" y="-6" width="23" height="5" rx="2" fill="${t}" ${S2}/><path d="M-4 -6 L-3 -58 L0.5 -64 L4 -58 L5 -6 Z" fill="url(#${s})" ${S3}/><path d="M0.5 -10 V-56" stroke="#6d7078" stroke-width="1.2"/></g>
+      <path d="M8 46 L50 46 L50 82 Q48 110 29 124 Q10 110 8 82 Z" fill="${a}" ${S3}/>
+      <path d="M13 51 L45 51 L45 82 Q44 104 29 116 Q14 104 13 82 Z" fill="${c}" ${S2}/>
+      <circle cx="29" cy="76" r="7" fill="${t}" ${S2}/>${HL('M14 54 Q14 80 20 98', .35)}
+      <path d="M56 20 Q68 6 80 20 L82 46 Q68 52 54 46 Z" fill="url(#${g})" ${S3}/>
+      <path d="M58 30 L80 30 L80 36 L58 36 Z" fill="${OL}"/><path d="M68 8 L68 -2 Q74 4 70 10" fill="${c}" ${S2}/>
+      ${HL('M60 20 Q66 12 72 12', .5)}`; } },
+
+  dkwand: { cat: 'fig', name: 'Тёмный странник с косой', w: 120, h: 146, kind: 'fig', brk: false, mass: 1.2, nv: 3, layers: 5, anim: 'glow', cols: ['#26232b', '#ff9a3c', '#8c8f96'], base: v => ({ r: 32, h: 10, top: 'radial-gradient(circle at 40% 40%,#3f3a36,#1f1c1a)', side: 'linear-gradient(90deg,#141414,#2a2a2a,#141414)' }),
+    // в капюшоне, глаза тлеют, большая коса в выпаде
+    svg(v) { const [r, e, m] = vv('dkwand', v), s = G();
+      return `<defs>${grad(s, '#f0f1f4', m)}</defs>
+      <path d="M92 142 L84 18" stroke="#4a3626" stroke-width="5" stroke-linecap="round"/><path d="M92 142 L84 18" stroke="${OL}" stroke-width="1" opacity=".5"/>
+      <path d="M84 18 Q54 4 22 22 Q48 18 72 30 L84 26 Z" fill="url(#${s})" ${S3}/><rect x="80" y="18" width="10" height="12" rx="2" fill="#2a2b30" ${S2}/>
+      <path d="M40 40 Q58 30 76 40 L92 132 Q80 138 66 134 Q52 138 40 134 Q34 138 22 132 Z" fill="${r}" ${S3}/>
+      <path d="M38 132 L44 124 L50 134 L58 124 L64 136 L72 124 L80 134" fill="none" stroke="${OL}" stroke-width="2"/>
+      <path d="M46 64 L60 100 M70 64 L64 102" stroke="#000" stroke-opacity=".35" stroke-width="3"/>
+      <path d="M72 52 L88 60 L90 70 L84 72 L70 64 Z" fill="${r}" ${S3}/><circle cx="87" cy="70" r="4.5" fill="#d7c2a5" ${S2}/>
+      <path d="M44 52 L58 74 L80 86 L84 80 L64 66 L52 48 Z" fill="${r}" ${S3}/><circle cx="85" cy="84" r="4.5" fill="#d7c2a5" ${S2}/>
+      <path d="M38 40 Q46 6 64 10 Q80 14 80 42 Q60 54 38 40 Z" fill="${r}" ${S3}/>
+      <path d="M46 36 Q58 22 72 36 Q60 44 46 36 Z" fill="#050507"/>
+      <circle class="ri-glow" cx="54" cy="34" r="2.4" fill="${e}"/><circle class="ri-glow" cx="64" cy="34" r="2.4" fill="${e}"/>
+      ${HL('M44 30 Q48 18 58 14', .25)}`; } },
+
+  bonfire: { cat: 'fig', name: 'Костёр с мечом', w: 96, h: 116, kind: 'fig', brk: false, mass: 1.6, layers: 3, anim: 'fire', glow3: { x: 48, y: 92, w: 150, h: 120, col: '#ff8a2a', k: .7 }, cols: ['#ff8a2a', '#5a5048', '#2a2420'],
+    // кострище из углей и камней, в нём витой меч; огонь трепещет
+    svg() { const s = G(), f = G();
+      return `<defs>${grad(s, '#c9ccd2', '#5c5f66')}<linearGradient id="${f}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff4a1a"/><stop offset=".55" stop-color="#ffa030"/><stop offset="1" stop-color="#ffe27a"/></linearGradient></defs>
+      <ellipse cx="48" cy="108" rx="44" ry="8" fill="#2a2420" ${S3}/>
+      ${[[10, 104], [22, 110], [38, 112], [58, 112], [74, 110], [86, 104]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="${7 + (i % 2) * 2}" ry="5" fill="${i % 2 ? '#6b625a' : '#5a5048'}" ${S2}/>`).join('')}
+      <path d="M22 104 Q48 88 74 104 Q48 110 22 104 Z" fill="#3a2c24" ${S2}/>
+      <path d="M28 102 L62 94 M36 96 L70 104" stroke="#2a1d16" stroke-width="6" stroke-linecap="round"/><path d="M28 102 L62 94 M36 96 L70 104" stroke="${OL}" stroke-width="1" opacity=".6"/>
+      <g class="ri-fire" style="transform-origin:48px 102px"><path d="M30 102 Q26 82 38 70 Q36 84 44 88 Q42 66 52 52 Q54 72 62 78 Q66 70 64 62 Q76 80 66 102 Z" fill="url(#${f})" opacity=".95"/>
+        <path d="M40 102 Q38 90 46 84 Q46 92 52 94 Q54 84 58 80 Q62 92 56 102 Z" fill="#fff3b0" opacity=".9"/></g>
+      <path d="M46 104 L45 30 L48 24 L51 30 L50 104 Z" fill="url(#${s})" ${S2}/>
+      <path d="M45 40 Q52 44 45 48 Q52 52 45 56 Q52 60 45 64 Q52 68 45 72" fill="none" stroke="#3a3b42" stroke-width="1.6"/>
+      <rect x="36" y="20" width="24" height="5" rx="2" fill="#5c5f66" ${S2}/><rect x="45" y="6" width="6" height="15" rx="1.5" fill="#3a2a1e" ${S2}/><circle cx="48" cy="5" r="3.5" fill="#5c5f66" ${S2}/>
+      <circle class="ri-ember" cx="40" cy="60" r="1.6" fill="#ffd27a"/><circle class="ri-ember" cx="58" cy="48" r="1.3" fill="#ffd27a" style="animation-delay:-.9s"/><circle class="ri-ember" cx="50" cy="40" r="1.1" fill="#ffb347" style="animation-delay:-1.7s"/>`; } },
+
+  opsaim: { cat: 'fig', name: 'Спецназовец: прицеливается', w: 128, h: 138, kind: 'fig', brk: false, mass: 1.2, nv: 4, layers: 5, cols: ['#b59b6b', '#8a7350', '#2a2b30'], base: v => figBase(128, 34, '#3a3a33'),
+    svg(v) { const [u, ve, h, p] = vv('ops', v);
+      return `<path d="M46 92 L34 134 L50 136 L58 100 Z" fill="${u}" ${S3}/><path d="M62 92 L80 132 L94 128 L74 94 Z" fill="${u}" ${S3}/>
+      <path d="M32 130 L50 132 L50 138 L30 138 Z M80 128 L96 124 L98 132 L82 136 Z" fill="#1d1d22" ${S2}/>
+      <path d="M44 48 L74 48 L76 96 L44 96 Z" fill="${u}" ${S3}/>${opsVest(42, 52, 34, 36, ve, p)}
+      <rect x="42" y="88" width="34" height="6" rx="2" fill="#1d1d22" ${S2}/>
+      <path d="M70 54 L92 64 L96 58 L74 48 Z" fill="${u}" ${S3}/>
+      ${opsRifle(56, 58, 126, 56, ve)}
+      <path d="M46 54 L62 66 L66 60 L52 48 Z" fill="${u}" ${S3}/><circle cx="96" cy="62" r="4" fill="#1d1d22" ${S2}/><circle cx="64" cy="64" r="4" fill="#1d1d22" ${S2}/>
+      ${opsFace(58, 22, '#1d1d22')}${opsHelmet(58, 22, h, ve, 'up')}`; } },
+
+  opsready: { cat: 'fig', name: 'Спецназовец: оружие у груди', w: 104, h: 138, kind: 'fig', brk: false, mass: 1.2, nv: 4, layers: 5, anim: 'glow', cols: ['#b59b6b', '#8a7350', '#2a2b30'], base: v => figBase(104, 32, '#3a3a33'),
+    svg(v) { const [u, ve, h, p] = vv('ops', v);
+      return `<path d="M38 92 L34 134 L50 134 L52 98 Z" fill="${u}" ${S3}/><path d="M56 98 L58 134 L74 134 L70 92 Z" fill="${u}" ${S3}/>
+      <path d="M32 128 L50 128 L50 136 L30 136 Z M56 128 L74 128 L76 136 L56 136 Z" fill="#1d1d22" ${S2}/>
+      <rect x="40" y="108" width="10" height="10" rx="2" fill="${p}" ${S2}/>
+      <path d="M34 48 L70 48 L72 96 L32 96 Z" fill="${u}" ${S3}/>${opsVest(32, 52, 40, 38, ve, p)}
+      <rect x="32" y="88" width="40" height="6" rx="2" fill="#1d1d22" ${S2}/>
+      <path d="M32 50 L20 76 L30 84 L38 62 Z M72 50 L82 72 L74 80 L66 62 Z" fill="${u}" ${S3}/>
+      ${opsRifle(22, 94, 86, 48, ve)}
+      <circle cx="31" cy="82" r="4.5" fill="#1d1d22" ${S2}/><circle cx="74" cy="76" r="4.5" fill="#1d1d22" ${S2}/>
+      ${opsFace(52, 20, '#1d1d22')}${opsHelmet(52, 20, h, ve, 'down')}`; } },
+
+  opsknee: { cat: 'fig', name: 'Спецназовец на колене', w: 124, h: 112, kind: 'fig', brk: false, mass: 1.2, nv: 4, layers: 5, cols: ['#b59b6b', '#8a7350', '#2a2b30'], base: v => figBase(124, 34, '#3a3a33'),
+    svg(v) { const [u, ve, h, p] = vv('ops', v);
+      return `<path d="M40 76 L26 104 L28 110 L62 110 L62 102 L44 100 L52 80 Z" fill="${u}" ${S3}/>
+      <path d="M56 76 L84 80 L82 110 L70 110 L70 90 L54 88 Z" fill="${u}" ${S3}/>
+      <path d="M20 104 L30 104 L30 110 L18 110 Z M68 104 L86 104 L88 110 L68 110 Z" fill="#1d1d22" ${S2}/><circle cx="58" cy="104" r="5" fill="#1d1d22" ${S2}/>
+      <path d="M38 34 L66 34 L64 80 L38 80 Z" fill="${u}" ${S3}/>${opsVest(36, 38, 32, 34, ve, p)}
+      <rect x="36" y="72" width="32" height="6" rx="2" fill="#1d1d22" ${S2}/>
+      <path d="M62 40 L84 50 L88 44 L66 34 Z" fill="${u}" ${S3}/>
+      ${opsRifle(50, 44, 122, 42, ve)}
+      <path d="M40 40 L56 52 L60 46 L46 34 Z" fill="${u}" ${S3}/><circle cx="88" cy="48" r="4" fill="#1d1d22" ${S2}/><circle cx="58" cy="50" r="4" fill="#1d1d22" ${S2}/>
+      ${opsFace(52, 8, '#1d1d22')}${opsHelmet(52, 8, h, ve, 'up')}`; } },
+  shroom: { cat: 'fig', name: 'Грибок-статуэтка', w: 92, h: 104, kind: 'fig', brk: 'ceramic', mass: .8, nv: 4, layers: 4, det: { k: .8 }, cols: ['#e3262f', '#fff4e6', '#f3e3c6'], base: v => ({ r: 30, h: 9, top: 'radial-gradient(circle at 40% 40%,#4a4a55,#1d1d24)', side: 'linear-gradient(90deg,#16161b,#3a3a44,#16161b)' }),
+    // глянцевая коллекционная виниловая фигурка: пухлая шляпка в пятнах, толстая светлая ножка (без лица и знаков)
+    svg(v) { const [cap, spot, stem] = vv('shroom', v), cg = G(), sg = G(), gl = G();
+      return `<defs><radialGradient id="${cg}" cx=".35" cy=".25" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".12" stop-color="${cap}"/><stop offset=".8" stop-color="${cap}"/><stop offset="1" stop-color="#5a0a10" stop-opacity=".35"/></radialGradient>
+        <linearGradient id="${sg}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9c39c"/><stop offset=".35" stop-color="${stem}"/><stop offset=".6" stop-color="#fffaf0"/><stop offset="1" stop-color="#c9b089"/></linearGradient>
+        <radialGradient id="${gl}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+      <path d="M26 60 Q22 84 28 100 Q46 106 64 100 Q70 84 66 60 Z" fill="url(#${sg})" ${S3}/>
+      <path d="M32 66 Q30 84 34 98" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M58 64 Q62 82 58 98" stroke="#a88f68" stroke-opacity=".5" stroke-width="2" fill="none"/>
+      <path d="M14 58 Q46 72 78 58 Q70 66 46 68 Q22 66 14 58 Z" fill="#cdb48a" ${S2}/>
+      ${[20, 28, 36, 44, 52, 60, 68].map(x => `<path d="M${x} ${60 + Math.sin((x - 14) / 64 * Math.PI) * 6} L${46 + (x - 46) * .55} 66" stroke="#a08560" stroke-width=".9" opacity=".7"/>`).join('')}
+      <path d="M4 56 Q2 10 46 6 Q90 10 88 56 Q86 64 76 62 Q46 72 16 62 Q6 64 4 56 Z" fill="url(#${cg})" ${S3}/>
+      <ellipse cx="46" cy="22" rx="13" ry="10" fill="${spot}" ${S2}/><ellipse cx="18" cy="38" rx="8" ry="10" fill="${spot}" ${S2} transform="rotate(-20 18 38)"/><ellipse cx="74" cy="38" rx="8" ry="10" fill="${spot}" ${S2} transform="rotate(20 74 38)"/>
+      <ellipse cx="30" cy="52" rx="5" ry="4" fill="${spot}" ${S2}/><ellipse cx="62" cy="52" rx="5" ry="4" fill="${spot}" ${S2}/><ellipse cx="46" cy="44" rx="4" ry="3" fill="${spot}" ${S2}/>
+      <ellipse cx="28" cy="20" rx="12" ry="6" fill="url(#${gl})" transform="rotate(-30 28 20)"/><ellipse cx="60" cy="14" rx="5" ry="2.5" fill="url(#${gl})" opacity=".8"/>
+      <path d="M12 46 Q10 28 22 18" stroke="#fff" stroke-opacity=".6" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse cx="38" cy="84" rx="3" ry="6" fill="url(#${gl})" opacity=".6"/>`; } },
+});
 const ITEM_KEYS = Object.keys(ITEMS);
 /* ================= движок: поверхности, физика, разбивание, звук, перетаскивание ================= */
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -650,7 +896,18 @@ const E = s => (typeof esc === 'function' ? esc(s) : String(s).replace(/[&<>"']/
 const trR = s => { try { return typeof I18N !== 'undefined' && I18N.tr ? I18N.tr(s) : s; } catch (e) { return s; } };
 const toastR = m => { if (typeof toast === 'function') toast(m); };
 const lowfx = () => !!window.LOWFX || document.documentElement.classList.contains('lowfx');
-const MAXN = 48;
+// лимит только ради скорости: живых предметов (разбитые и упавшие не считаются) до 150 — это ~3 полные сцены;
+// разбитых храним не больше 40 (для «Вернуть всё»), самые старые забываются
+const MAXN = 150;
+const alive = () => B.filter(b => b.st !== 'broken' && b.st !== 'floor').length;
+// предмет не на полке/столе/тумбе/подоконнике (разбился или упал на пол) — его больше нет в сцене: возвращается в панель
+function reap() {
+  if (!B.some(b => b.st === 'broken' || b.st === 'floor')) return;
+  for (const b of B) if (b.st === 'broken' || b.st === 'floor') { catOff(b); hide(b); if (b.fly) flyEnd(b); }
+  B = B.filter(b => b.st !== 'broken' && b.st !== 'floor');
+  persist(); panelSoon();
+}
+const pruneDead = reap;
 const GRAV = 2600;           // px/с²
 const FRICT = 1500;          // трение скольжения по полке, px/с²
 const BREAK_V = { glass: 760, ceramic: 900, screen: 1350 };
@@ -725,15 +982,15 @@ function defOf(t, v) {
 function mkBody(o) {
   const def = defOf(o.t, o.v); if (!def) return null;
   return { u: o.u || uid(), t: o.t, v: o.v | 0, def, s: o.s || null, x: +o.x || 0, y: 0, z: 0, a: 0, vx: 0, vy: 0, vz: 0, w: 0,
-    st: o.st === 'broken' || o.st === 'floor' ? o.st : 'rest', crack: !!o.crack, hs: o.hs || o.s, hx: isFinite(o.hx) ? +o.hx : +o.x, on: !!o.on, zs: typeof o.z === 'number' && isFinite(o.z) ? o.z : null, el: null, bounces: 0, settleA: 0, wob: 0, past: false, poke: 0 };
+    st: o.st === 'broken' || o.st === 'floor' ? o.st : 'rest', crack: !!o.crack, hs: o.hs || o.s, hx: isFinite(o.hx) ? +o.hx : +o.x, on: !!o.on, cs: o.cs > 0 ? Math.min(6, o.cs | 0) : 0, zs: typeof o.z === 'number' && isFinite(o.z) ? o.z : null, el: null, bounces: 0, settleA: 0, wob: 0, past: false, poke: 0 };
 }
-function bodyOut(b) { return { u: b.u, t: b.t, v: b.v, s: b.st === 'rest' ? b.s : b.hs, x: Math.round(b.st === 'rest' ? b.x : b.hx), st: b.st === 'broken' || b.st === 'floor' ? b.st : 'ok', crack: b.crack ? 1 : 0, hs: b.hs, hx: Math.round(b.hx), z: b.zs != null ? Math.round(b.zs) : undefined, on: b.on ? 1 : undefined }; }
+function bodyOut(b) { return { u: b.u, t: b.t, v: b.v, s: b.st === 'rest' ? b.s : b.hs, x: Math.round(b.st === 'rest' ? b.x : b.hx), st: b.st === 'broken' || b.st === 'floor' ? b.st : 'ok', crack: b.crack ? 1 : 0, hs: b.hs, hx: Math.round(b.hx), z: b.zs != null ? Math.round(b.zs) : undefined, on: b.on ? 1 : undefined, cs: b.cs || undefined }; }
 let saveT = 0;
 function persist() {
   if (!C || !C.state) return;
   clearTimeout(saveT);
   saveT = setTimeout(() => {
-    C.state.items3 = B.filter(b => b.st !== 'drag' || b.s).map(bodyOut);
+    C.state.items3 = B.filter(b => (b.st !== 'drag' || b.s) && b.st !== 'broken' && b.st !== 'floor').map(bodyOut);
     try { (window.Room && Room.save ? Room.save : C.save)(); } catch (e) {}
   }, 250);
 }
@@ -766,7 +1023,9 @@ function loadBodies() {
   if (!Array.isArray(C.state.items3)) { C.state.items3 = seed(); C.state.items3v = 2; persist(); }
   migrate();
   const arr = C.state.items3;
-  B = arr.slice(0, MAXN).map(mkBody).filter(Boolean);
+  // разбитые и упавшие на пол в сцене не существуют: чистим и старые сохранения («призраки» занимали лимит)
+  B = arr.map(mkBody).filter(b => b && b.st !== 'broken' && b.st !== 'floor').slice(0, MAXN);
+  if (B.length !== arr.length) persist();
   for (const b of B) { const s = surf(b.s); if (s) b.y = s.y - b.def.h / 2, b.z = clampZ(s, b.zs); }
 }
 
@@ -811,6 +1070,27 @@ function autoPlace(b, prefer) {
     }
   }
   return false;
+}
+// места нет совсем: ставим всё равно — спереди на самую свободную поверхность, без толкания с соседями (b.ovl),
+// пока его не возьмут в руки. Ничего не пропадает и ничего не отказываем.
+function placeAny(b, prefer) {
+  if (autoPlace(b, prefer)) { b.ovl = false; return true; }
+  let best = null;
+  for (const s of surfList()) {
+    if (s.id === 'ptop' || b.def.h > clearance(s) + 6) continue;
+    const [za, zc] = zRange(s), z = zc, w = cw(b);
+    const occ = blocks(s, z, dpOf(b)).sort((p, q) => p[0] - q[0]);
+    let x0 = s.x, gaps = [];
+    for (const [l, r] of occ) { if (l - x0 >= w + 4) gaps.push([x0, l]); x0 = Math.max(x0, r); }
+    if (s.x + s.w - x0 >= w + 4) gaps.push([x0, s.x + s.w]);
+    if (!gaps.length) continue;
+    const n = B.filter(o => o !== b && o.s === s.id && o.st === 'rest').length, room = gaps.reduce((a, [l, r]) => a + r - l, 0) / (n + 1);
+    if (!best || room > best.room) best = { s, z, gaps, room };
+  }
+  if (!best) return false;
+  const [l, r] = best.gaps[Math.floor(Math.random() * best.gaps.length)], w = cw(b), s = best.s;
+  b.s = s.id; b.x = rnd(l + w / 2 + 2, r - w / 2 - 2); b.y = s.y - b.def.h / 2; b.z = b.zs = best.z; b.a = 0; b.vx = b.vy = b.w = 0; b.st = 'rest'; b.hs = s.id; b.hx = b.x; b.ovl = true;
+  return true;
 }
 // высота над поверхностью до следующей полки
 function clearance(s) {
@@ -857,7 +1137,7 @@ function stepFall(b, dt) {
     }
   }
   b.ft = (b.ft || 0) + dt;
-  if (b.ft > 6 && b.y < 1180) { b.ft = 0; if (!autoPlace(b)) { b.st = 'floor'; hide(b); } persist(); return; } // страховка: не висеть в падении вечно
+  if (b.ft > 6 && b.y < 1180) { b.ft = 0; if (!placeAny(b)) { b.st = 'floor'; hide(b); } persist(); return; } // страховка: не висеть в падении вечно
   if (b.y > 1180) { // упал на пол за кадром
     if (b.def.brk && b.def.brk !== 'screen') { b.st = 'broken'; snd('break', b.def, .55); } else { b.st = 'floor'; snd('thud', b.def, .5); if (b.def.brk === 'screen' && Math.random() < .5) b.crack = true; }
     hide(b); persist(); panelSoon();
@@ -871,7 +1151,7 @@ function impact(b, s) {
     b.y = s.y - halfH(b) - 1; b.vy = -Math.max(90, Math.abs(v) * .3); b.w = -b.w * .5 + rnd(-1.5, 1.5);
     const mid = s.x + s.w / 2; b.vx = (b.x >= mid ? 1 : -1) * 300; b.offTop = true; // соскакивает к ближнему краю, без разгона
     if (v > 260) snd(v > 500 ? 'thud' : 'tap', b.def, Math.min(1, v / 1100));
-    if (++b.bounces > 18) { if (!autoPlace(b)) { b.st = 'floor'; hide(b); } persist(); }
+    if (++b.bounces > 18) { if (!placeAny(b)) { b.st = 'floor'; hide(b); } persist(); }
     return;
   }
   if (b.offTop) { b.offTop = false; b.vx *= .12; } // соскочил с проигрывателя — рядом и остаётся
@@ -887,7 +1167,7 @@ function impact(b, s) {
   if (!free) { // ударился о занятое место (альбомы, тумба с проигрывателем): отскок и дальше вниз
     b.y = s.y - halfH(b) - 1; b.vy = -Math.abs(v) * .3; b.w = -b.w * .6 + rnd(-2, 2);
     { const bl = blocks(s, zl, dp).find(([a, c]) => b.x > a && b.x < c); if (bl) b.vx = (b.x - (bl[0] + bl[1]) / 2 > 0 ? 1 : -1) * Math.max(160, Math.abs(b.vx)); }
-    if (++b.bounces > 6) { if (!autoPlace(b)) { b.st = 'floor'; hide(b); } persist(); }
+    if (++b.bounces > 6) { if (!placeAny(b)) { b.st = 'floor'; hide(b); } persist(); }
     snd('thud', b.def, Math.min(1, v / 1200));
     return;
   }
@@ -910,7 +1190,7 @@ function stepRest(b, dt) {
     b.vx = Math.abs(b.vx) <= f ? 0 : b.vx - Math.sign(b.vx) * f;
     if (!b.vx) { b.hx = b.x; b.thrown = false; persist(); catOn(b); }
   }
-  if (b.x < s.x || b.x > s.x + s.w) { if (b.thrown) tip(b, b.x < s.x ? -1 : 1); else { b.vx = 0; if (autoPlace(b)) { if (b.el) { b.trs = ''; place(b); } } else { b.st = 'floor'; hide(b); } persist(); } }
+  if (b.x < s.x || b.x > s.x + s.w) { if (b.thrown) tip(b, b.x < s.x ? -1 : 1); else { b.vx = 0; if (placeAny(b)) { if (b.el) { b.trs = ''; place(b); } } else { b.st = 'floor'; hide(b); } persist(); } }
 }
 // столкновения стоящих на одной поверхности (по оси x) и с занятыми местами
 function solve(sid) {
@@ -922,6 +1202,7 @@ function solve(sid) {
       const a = arr[i], c = arr[j], ov = (a.x + cw(a) / 2) - (c.x - cw(c) / 2);
       if (ov <= 0) continue;
       if (!zHit(a, c)) continue; // разная глубина: один стоит перед другим
+      if ((a.ovl || c.ovl) && a.st !== 'drag' && c.st !== 'drag') continue; // поставлен «внахлёст», когда места не было
       const ka = a.st === 'drag' ? 0 : 1, kc = c.st === 'drag' ? 0 : 1, ma = a.def.mass || 1, mc = c.def.mass || 1;
       const wa = ka ? (kc ? mc / (ma + mc) : 1) : 0, wc = kc ? (ka ? ma / (ma + mc) : 1) : 0;
       a.x -= ov * wa; c.x += ov * wc;
@@ -944,12 +1225,12 @@ function solve(sid) {
   // не помещаются рядом (тесно): последнего тихо переносим на свободное место
   for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++) {
     const a = arr[i], c = arr[j];
-    if (a.st !== 'rest' || c.st !== 'rest' || !zHit(a, c)) continue;
-    if (Math.abs(a.x - c.x) < (cw(a) + cw(c)) / 2 - 8) { const m = c.vx ? a : c; m.vx = 0; m.hs = null; if (autoPlace(m)) { if (m.el) { m.trs = ''; place(m); } } else { m.st = 'floor'; hide(m); } persist(); }
+    if (a.st !== 'rest' || c.st !== 'rest' || a.ovl || c.ovl || !zHit(a, c)) continue;
+    if (Math.abs(a.x - c.x) < (cw(a) + cw(c)) / 2 - 8) { const m = c.vx ? a : c; m.vx = 0; m.hs = null; if (placeAny(m)) { if (m.el) { m.trs = ''; place(m); } } else { m.st = 'floor'; hide(m); } persist(); }
   }
   // кого выдавили за край — падает
   for (const b of arr) if (b.st === 'rest' && (b.x < s.x || b.x > s.x + s.w)) {
-    if (!b.thrown) { b.vx = 0; if (autoPlace(b)) { if (b.el) { b.trs = ''; place(b); } } else { b.st = 'floor'; hide(b); } persist(); continue; } // выдавило без броска (полка/окно поменялись) — тихо на свободное место
+    if (!b.thrown) { b.vx = 0; if (placeAny(b)) { if (b.el) { b.trs = ''; place(b); } } else { b.st = 'floor'; hide(b); } persist(); continue; } // выдавило без броска (полка/окно поменялись) — тихо на свободное место
     b.vx = b.vx || (b.x < s.x ? -60 : 60); tip(b);
   }
 }
@@ -970,7 +1251,7 @@ function sanity(dt) {
     if (s && b.x - half * .4 >= s.x - 2 && b.x + half * .4 <= s.x + s.w + 2 && Math.abs(b.y - (s.y - b.def.h / 2)) < 2) continue;
     if (s && b.hs === s.id) b.hx = clamp(b.hx, s.x + half, s.x + s.w - half);
     b.vx = b.vy = b.w = 0; b.a = 0;
-    if (autoPlace(b)) { if (b.el) { b.trs = ''; place(b); } else show(b); } else { b.st = 'floor'; hide(b); }
+    if (placeAny(b)) { if (b.el) { b.trs = ''; place(b); } else show(b); } else { b.st = 'floor'; hide(b); }
     ch = true;
   }
   if (ch) persist();
@@ -1016,7 +1297,7 @@ function addShard(x, y, z, w, h, col, pts, glass, s, kind) {
   el.style.cssText = `width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;background:${col};clip-path:polygon(${pts})`;
   layer && layer.appendChild(el);
   const sp = kind === 'soil' ? 260 : 520;
-  SH.push({ el, x, y, z, w: w, h: h, vx: rnd(-sp, sp), vy: rnd(-520, -160), vz: rnd(-60, 160), a: rnd(0, 6), va: rnd(-14, 14), rx: rnd(0, 80), t: 0, rest: false, s: s.id });
+  SH.push({ el, col, glass, x, y, z, w: w, h: h, vx: rnd(-sp, sp), vy: rnd(-520, -160), vz: rnd(-60, 160), a: rnd(0, 6), va: rnd(-14, 14), rx: rnd(0, 80), t: 0, rest: false, s: s.id });
 }
 function shardStep(dt) {
   if (!SH.length) return;
@@ -1038,6 +1319,7 @@ function shardStep(dt) {
     }
     const life = 14, fade = p.t > life - 1.5 ? Math.max(0, (life - p.t) / 1.5) : 1;
     if (p.t >= life) { p.el.remove(); SH.splice(i, 1); continue; }
+    if (G3) continue;
     p.el.style.transform = `translate3d(${p.x.toFixed(1)}px,${(p.y - p.h).toFixed(1)}px,${p.z.toFixed(1)}px) rotateX(${p.rx.toFixed(0)}deg) rotateZ(${p.a.toFixed(2)}rad)`;
     if (fade < 1) p.el.style.opacity = fade.toFixed(2);
   }
@@ -1132,6 +1414,23 @@ function snd(kind, def, k) {
       g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16 * V, t + .05); g.gain.exponentialRampToValueAtTime(.0001, t + (on ? .55 : .4));
       o.connect(f); o2.connect(f); f.connect(g); g.connect(axOut); o.start(t); o2.start(t); o.stop(t + .6); o2.stop(t + .6);
       nz(t, .25, 'bandpass', on ? 1200 : 700, 1, .05 * V, .01, .2);
+    } else if (kind === 'buzz') { // муха: тихое жужжание с «приближением»
+      const o = ax.createOscillator(), l = ax.createOscillator(), lg = ax.createGain(), g = ax.createGain(), f = ax.createBiquadFilter(), d = 3.6;
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(190, t); l.frequency.value = 9; lg.gain.value = 22; l.connect(lg); lg.connect(o.frequency);
+      f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 1.2;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.035 * V, t + .6); g.gain.setValueAtTime(.05 * V, t + d - .8); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(f); f.connect(g); g.connect(axOut); o.start(t); l.start(t); o.stop(t + d + .05); l.stop(t + d + .05);
+    } else if (kind === 'solved') { // кубик собран: короткое арпеджио
+      [523, 659, 784, 1047].forEach((fq, i) => { const o = ax.createOscillator(), g = ax.createGain(), t0 = t + i * .08; o.type = 'triangle'; o.frequency.value = fq; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.12 * V, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .35); o.connect(g); g.connect(axOut); o.start(t0); o.stop(t0 + .4); });
+    } else if (kind === 'gurgle') { // бонг булькает
+      for (let i = 0; i < 9; i++) nz(t + i * .09 + Math.random() * .04, .05, 'bandpass', 300 + Math.random() * 500, 4, .22 * V, .005, .05);
+    } else if (kind === 'shout') { // боевой клич: короткий рык-усилитель
+      nz(t, .35, 'bandpass', 220, 2, .18 * V, .02, .3);
+    } else if (kind === 'frost') { // иней: звон и шелест
+      [1568, 2093, 2637].forEach((fq, i) => { const o = ax.createOscillator(), g = ax.createGain(), t0 = t + i * .06; o.type = 'sine'; o.frequency.value = fq; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.06 * V, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + .6); o.connect(g); g.connect(axOut); o.start(t0); o.stop(t0 + .65); });
+      nz(t, .6, 'highpass', 5000, 1, .05 * V, .05, .5);
+    } else if (kind === 'snap') { // ловушка захлопнулась
+      nz(t, .05, 'lowpass', 900, 1, .35 * V, .002, .04); nz(t + .01, .03, 'bandpass', 2400, 2, .12 * V, .001, .02);
     } else if (kind === 'twist') {
       for (let i = 0; i < 3; i++) nz(t + i * .05, .03, 'bandpass', 2800, 3, .2 * V, .001, .025);
     }
@@ -1168,7 +1467,7 @@ function puck(r, h, top, side, n, innerTop) {
   for (let i = 0; i < n; i++) s += `<i style="left:${(r - sw / 2).toFixed(1)}px;top:${r}px;width:${sw.toFixed(1)}px;height:${h}px;background:${side};transform:rotateZ(${(i / n * 360).toFixed(1)}deg) translateY(${r - .5}px) rotateX(90deg) rotateY(180deg)"></i>`; // наружу лицом: видна передняя половина горшка
   return `<div class="pk" style="width:${2 * r}px;height:${2 * r}px">${s}<div class="pk-top" style="background:${top};transform:translateZ(${h}px)">${innerTop || ''}</div></div>`;
 }
-const svgOf = (def, v, k, cls) => `<svg class="${cls || ''}" width="${def.w}" height="${def.h}" viewBox="0 0 ${def.w} ${def.h}" overflow="visible">${def.svg(k ? 1 : v, k)}</svg>`;
+const svgOf = (def, v, k, cls) => `<svg class="${cls || ''}" width="${def.w}" height="${def.h}" viewBox="0 0 ${def.w} ${def.h}" overflow="visible">${k || def.flat || lowfx() ? def.svg(k ? 1 : v, k) : detail(def.svg(v, k), def.w, def.h, def.det)}</svg>`;
 // толщина фигурки: тёмные копии силуэта за лицевой стороной (через <use>, дёшево)
 function ensureSym(def, v) {
   const id = `ri-sy-${def.t}-${v}`;
@@ -1181,13 +1480,19 @@ function ensureSym(def, v) {
   }
   return id;
 }
-function cubeHtml(def) {
-  const S = def.w, cols = def.cols, face = (seed) => `<div class="cb-g">${Array.from({ length: 9 }, (_, i) => `<i style="background:${cols[(seed * 3 + i * 7 + (i > 4 ? seed : 0)) % 6]}"></i>`).join('')}</div>`;
+// кубик-головоломка: cs — шаг сборки 0…CUBE_N (CUBE_N — собран). Каждая наклейка «встаёт на место» на своём шаге
+const CUBE_N = 6;
+function cubeCol(def, f, i, cs) {
+  const cols = def.cols, h = ((f * 9 + i) * 37 % 23) / 23;
+  return i === 4 || h < (cs || 0) / CUBE_N ? cols[f] : cols[(f * 3 + i * 7 + (i > 4 ? f : 0) + 1) % 6];
+}
+function cubeHtml(def, cs) {
+  const S = def.w, face = (f) => `<div class="cb-g">${Array.from({ length: 9 }, (_, i) => `<i style="background:${cubeCol(def, f, i, cs)}"></i>`).join('')}</div>`;
   return `<div class="ri-cube" style="width:${S}px;height:${S}px;transform:translate3d(0,0,${-S / 2}px)">${box(S, S, S, { all: 'background:#141418', html: { front: face(0), top: face(1), left: face(2), right: face(3), back: face(4), bottom: face(5) } })}</div>`;
 }
 const htmlCache = {};
 function bodyHtml(b) {
-  const def = b.def, v = b.v % (def.nv || 1), key = def.t + ':' + v + (lowfx() ? ':l' : '');
+  const def = b.def, v = b.v % (def.nv || 1), key = def.t + ':' + v + (lowfx() ? ':l' : '') + (def.kind === 'cube' ? ':c' + (b.cs || 0) : '');
   if (htmlCache[key]) return htmlCache[key];
   const W = def.w, H = def.h, low = lowfx();
   let base = '', sw = '';
@@ -1212,7 +1517,7 @@ function bodyHtml(b) {
     // боковые листья — две перекрещенные плоскости, ужатые, чтобы стебли не вылезали из горшка
     if (!low && def.cross) sw = `<div class="ri-x" style="transform:rotateY(58deg) scaleX(.6)">${svgOf(def, v, 1, 'ri-fr ri-bk')}</div><div class="ri-x" style="transform:rotateY(-58deg) scaleX(.6)">${svgOf(def, v, 1, 'ri-fr ri-bk ri-mir')}</div>` + sw;
   } else if (def.kind === 'cube') {
-    sw = cubeHtml(def);
+    sw = cubeHtml(def, b.cs);
   }
   if (def.poke === 'saber') { const col = (V[def.t] && vv(def.t, v)[1]) || '#5ce1ff'; base += `<i class="ri-sglow" style="left:${W * .75 - 70}px;top:-30px;background:radial-gradient(ellipse at 50% 45%, ${col}aa, ${col}44 38%, transparent 70%)"></i>`; }
   const html = `${shadow}${base}<div class="ri-sw">${sw}</div>`;
@@ -1236,7 +1541,7 @@ function shade(c) { const n = parseInt(c.slice(1), 16), f = .7; return '#' + [(n
 function mkEl(b) {
   b.varsOn = false;
   const def = b.def, el = document.createElement('div');
-  el.className = `ri-it k-${def.kind} t-${def.t}${def.anim ? ' a-' + def.anim : ''}${b.on ? ' on' : ''}`;
+  el.className = `ri-it k-${def.kind} t-${def.t}${def.anim ? ' a-' + def.anim : ''}${b.on ? ' on' : ''}${b.eat ? ' eat' : ''}`;
   el.dataset.u = b.u;
   el.title = trR(def.name);
   el.innerHTML = `<div class="ri-b" style="width:${def.w}px;height:${def.h}px;transform:translate(${-def.w / 2}px,${-def.h / 2}px)">${bodyHtml(b)}</div>`;
@@ -1249,6 +1554,8 @@ function place(b) {
   const wob = b.wob > 0 && !lowfx() ? Math.sin(b.wob * 22) * b.wob * .09 * Math.sign(b.settleA || 1) : 0;
   let lift = b.st === 'drag' ? -4 : 0;
   if (b.drop > 0) { b.drop = Math.max(0, b.drop - .045); lift -= 70 * b.drop * b.drop; }
+  b.rY = b.y + lift; b.rA = b.a + wob; // для WebGL-слоя
+  if (G3) { b.trs = ''; return; }
   const tr = `translate3d(${b.x.toFixed(1)}px,${(b.y + lift).toFixed(1)}px,${b.z.toFixed(1)}px) rotateZ(${(b.a + wob).toFixed(3)}rad)`;
   if (tr !== b.trs) { b.trs = tr; b.el.style.transform = tr; }
 }
@@ -1307,6 +1614,7 @@ function music(dt) {
   const amp = playing ? clamp(.35 + lvS * 1.6, 0, 1) : 0;
   swPh += dt * 1000 / period;
   const swing = Math.sin(swPh * Math.PI) * amp;
+  if (G3) return; // WebGL рисует сам (r3d.js), DOM спрятан — стили не трогаем
   if (lowfx()) { if (varKey !== 'low') { varKey = 'low'; layer.style.cssText = '--nod:0;--sw:0;--lv:0;--b:0;--snap:0'; layer.classList.remove('play'); perKey = 0; } return; }
   // переменные музыки пишем только фигуркам с анимацией частей, только изменившиеся и не чаще ~15 раз в секунду
   if (layer.classList.contains('play') !== playing) layer.classList.toggle('play', playing);
@@ -1345,7 +1653,10 @@ function depthAt(e, S, oy, h) {
 }
 function onWheel(e) { // колесо над предметом — ближе / дальше
   const it = e.target.closest && e.target.closest('.ri-it'); if (!it) return;
-  const b = B.find(x => x.u === it.dataset.u); if (!b || !b.s || !(b.st === 'rest' || b.st === 'drag')) return;
+  wheelOn(B.find(x => x.u === it.dataset.u), e);
+}
+function wheelOn(b, e) {
+  if (!b || !b.s || !(b.st === 'rest' || b.st === 'drag')) return;
   const s = surf(b.s); if (!s) return;
   e.preventDefault(); e.stopPropagation();
   const z0 = b.z; b.z = clampZ(s, b.z + (e.deltaY < 0 ? -1 : 1) * Math.min(40, Math.abs(e.deltaY) * .25 + 8)); b.zs = b.z;
@@ -1358,15 +1669,30 @@ function onDown(e) {
   if (!it) { if (e.target.closest('.ri-sh')) { e.stopPropagation(); sweep(); } return; }
   if (e.button !== 0) return;
   const b = B.find(x => x.u === it.dataset.u); if (!b) return; // падающий тоже можно поймать
-  e.preventDefault(); e.stopPropagation();
-  actx();
+  grab(b, e);
+}
+function grab(b, e) {
+  e.preventDefault(); e.stopPropagation(); actx();
+  if (drag) endDrag(); // прошлое перетаскивание не закрылось — закрываем, иначе новое не начнётся
   startDrag(b, e, false);
 }
+// аварийно завершить перетаскивание (потеря фокуса окна, уход из уголка, старый drag)
+function endDrag() {
+  if (!drag) return;
+  window.removeEventListener('pointermove', onMove, true); window.removeEventListener('pointerup', onUp, true); window.removeEventListener('pointercancel', onUp, true);
+  document.body.classList.remove('ri-dragging');
+  const b = drag.b; drag = null;
+  if (b.el) b.el.classList.remove('held', 'to-box');
+  if (b.s && surf(b.s)) { b.st = 'rest'; b.vx = 0; } else if (!placeAny(b)) { b.st = 'floor'; hide(b); }
+  if (b.el) { b.trs = ''; place(b); }
+  persist();
+}
+window.addEventListener('blur', () => { if (drag) endDrag(); });
 function startDrag(b, e, fromPan) {
   const [px, py] = ptr(e, b.z || 90);
   drag = { b, ox: fromPan ? 0 : px - b.x, oy: fromPan ? b.def.h * .2 : py - b.y, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: fromPan, vx: 0, vy: 0, lx: px, ly: py, lt: performance.now(), snapped: !fromPan && b.st === 'rest', fromPan, pid: e.pointerId };
   if (b.st === 'rest') catOff(b);
-  b.st = 'drag'; b.vx = b.vy = 0; b.w = 0; b.ft = 0; b.drop = 0;
+  b.st = 'drag'; b.vx = b.vy = 0; b.w = 0; b.ft = 0; b.drop = 0; b.ovl = false;
   if (!fromPan) snd('pick', b.def, .6);
   document.body.classList.add('ri-dragging');
   if (b.el) b.el.classList.add('held');
@@ -1377,6 +1703,7 @@ function startDrag(b, e, fromPan) {
 function onMove(e) {
   if (!drag) return;
   e.stopPropagation();
+  if (e.pointerType === 'mouse' && e.buttons === 0) { onUp(e); return; } // отпускание мыши потерялось (за окном, другой слой) — не держим предмет
   const b = drag.b;
   if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5) return;
   drag.moved = true;
@@ -1443,7 +1770,11 @@ function onUp(e) {
 function onCtx(e) {
   const it = e.target.closest('.ri-it'); if (!it) return;
   e.preventDefault(); e.stopPropagation();
-  const b = B.find(x => x.u === it.dataset.u); if (!b || !b.def.nv) return;
+  nextVariant(B.find(x => x.u === it.dataset.u));
+}
+function remk(b) { const was = b.el; b.el = null; mkEl(b); if (was) was.replaceWith(b.el); b.trs = ''; place(b); }
+function nextVariant(b) {
+  if (!b || !b.def.nv) return;
   b.v = (b.v + 1) % b.def.nv; b.def = defOf(b.t, b.v); const was = b.el; b.el = null; mkEl(b); if (was) was.replaceWith(b.el); b.trs = ''; place(b);
   if (b.def.vn) toastR(trR(b.def.vn[b.v % b.def.nv]));
   snd('twist', b.def, .5); persist();
@@ -1453,15 +1784,170 @@ function poke(b) {
   if (p === 'squeak') { snd('squeak', b.def); if (el) { el.classList.remove('pk-sq'); void el.offsetWidth; el.classList.add('pk-sq'); } return; }
   if (p === 'shake') { snd('shake', b.def); if (el) { el.classList.remove('pk-sh'); void el.offsetWidth; el.classList.add('pk-sh'); setTimeout(() => el.classList.remove('pk-sh'), 4000); } return; }
   if (p === 'saber') { b.on = !b.on; if (el) el.classList.toggle('on', b.on); snd(b.on ? 'ignite' : 'retract', b.def, FR.playing ? .35 : 1); persist(); return; }
+  if (p === 'fly') { summonFly(b); return; } // клик по мухоловке — прилетает муха
   if (p === 'flip') { snd('flip', b.def); if (el) el.classList.toggle('pk-fl'); return; }
-  if (p === 'twist') { snd('twist', b.def); if (el) { const c = el.querySelector('.ri-cube'); b.poke = (b.poke || 0) + 1; if (c) c.style.transform = `translate3d(0,0,${-b.def.w / 2}px) rotateY(${b.poke * 90}deg) rotateX(${(b.poke % 2) * 90}deg)`; } return; }
+  if (p === 'twist') { // каждый клик — ход к сборке; собранный кубик следующим кликом снова перемешивается
+    const was = b.cs || 0; b.cs = was >= CUBE_N ? 0 : was + 1;
+    snd('twist', b.def); if (b.cs === CUBE_N) setTimeout(() => snd('solved', b.def), 260);
+    remk(b); if (b.el) b.el.classList.add(b.cs ? 'pk-tw' : 'pk-mix'); persist(); return;
+  }
+  if (p === 'color') { nextVariant(b); return; } // динозавр: цвет по левому клику
+  if (p === 'say') { say(b); return; }
+  if (p === 'bong') { bongHit(b); return; }
   // по умолчанию: подпрыгнуть
   if (b.st === 'rest') { b.st = 'fall'; b.vy = -380; b.w = rnd(-1.2, 1.2); b.bounces = 2; b.past = false; snd('tap', b.def, .4); }
 }
 
+/* ---------- эффекты поверх сцены: облачко с фразой, летящая шишка, растаман в окне, дым ----------
+   Отдельный слой .ri-fx в мире уголка (не прячется в WebGL-режиме) и .ri-haze на весь вид. */
+let fxEl = null;
+function fxLayer() {
+  if (fxEl && fxEl.isConnected) return fxEl;
+  if (!C || !C.world) return null;
+  fxEl = document.createElement('div'); fxEl.className = 'ri-fxl'; C.world.appendChild(fxEl); return fxEl;
+}
+const SAY = {
+  marine: ['Сталь, вера и громкость!', 'Ересь не пройдёт на эту полку!', 'Кровь для баса! Черепа для трона звука!', 'Без страха. Без жалости. Без пропусков треков!', 'Сожги сомнения, сделай погромче!', 'В тёмном будущем есть только война… и плейлисты!'],
+  iceking: ['Корона холодна, как долг перед отцом…', 'Отец, твой трон теперь мой.', 'Всё живое однажды замёрзнет.', 'Мой клинок голоден, а музыка — лёд.', 'Север помнит каждую клятву.', 'Склонись перед троном изо льда.']
+};
+const VOICE = { marine: { pitch: .55, rate: .92 }, iceking: { pitch: .35, rate: .8 } };
+function say(b) {
+  const list = SAY[b.def.say]; if (!list) return;
+  b.sayI = ((b.sayI == null ? Math.random() * list.length | 0 : b.sayI) + 1) % list.length;
+  const text = trR(list[b.sayI]);
+  b.say = true; clearTimeout(b.sayTm); b.sayTm = setTimeout(() => { b.say = false; if (b.el) b.el.classList.remove('say'); }, 3600);
+  if (b.el) { b.el.classList.remove('say'); void b.el.offsetWidth; b.el.classList.add('say'); }
+  const fx = fxLayer();
+  if (fx) {
+    if (b.bub && b.bub.isConnected) b.bub.remove();
+    const el = document.createElement('div'); el.className = 'ri-bubble' + (b.def.frost ? ' ice' : '');
+    el.style.transform = `translate3d(${b.x.toFixed(0)}px,${(b.y - b.def.h / 2 - 8).toFixed(0)}px,${Math.max(b.z + 20, 175).toFixed(0)}px)`; // перед полкой сверху
+    el.innerHTML = `<span>${E(text)}</span>`; fx.appendChild(el); b.bub = el;
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 500); }, 3200);
+  }
+  if (FR.playing) return; // во время музыки молча
+  snd(b.def.frost ? 'frost' : 'shout', b.def, .7);
+  try {
+    const ss = window.speechSynthesis; if (!ss) return;
+    ss.cancel();
+    const u = new SpeechSynthesisUtterance(text), lg = (typeof I18N !== 'undefined' && I18N.lang) || 'ru', vc = VOICE[b.def.say] || {};
+    u.lang = { uk: 'uk-UA', en: 'en-US', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', pt: 'pt-BR', pl: 'pl-PL', tr: 'tr-TR', zh: 'zh-CN', ja: 'ja-JP' }[lg] || 'ru-RU';
+    const v = ss.getVoices().find(x => x.lang && x.lang.toLowerCase().startsWith(u.lang.slice(0, 2))); if (v) u.voice = v;
+    u.pitch = vc.pitch || .6; u.rate = vc.rate || .9; u.volume = Math.min(1, vol());
+    ss.speak(u);
+  } catch (e) {}
+}
+// бонг: от куста конопли к чаше летит шишка, бонг булькает, по комнате дым, экран зеленеет, в окне машет растаман
+let bongBusy = 0;
+function bongHit(b) {
+  const hemp = B.filter(o => o.t === 'hemp' && o.st === 'rest').sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x))[0];
+  if (!hemp) { toastR(trR('Бонг пустой: поставь в уголок коноплю')); snd('tap', b.def, .4); return; }
+  if (performance.now() < bongBusy) return;
+  bongBusy = performance.now() + BONG_MS;
+  const fx = fxLayer(); if (!fx) return;
+  const [bx, by] = b.def.bowl, x1 = b.x - b.def.w / 2 + bx, y1 = b.y - b.def.h / 2 + by, z1 = b.z + 4;
+  const x0 = hemp.x, y0 = hemp.y - hemp.def.h * .2, z0 = hemp.z + 6;
+  const bud = document.createElement('i'); bud.className = 'ri-bud'; bud.innerHTML = '<svg width="22" height="22" viewBox="-11 -11 22 22"><path d="M0 -9 Q7 -3 4 6 Q0 10 -4 6 Q-7 -3 0 -9 Z" fill="#6fae3c" stroke="#2f5d1e" stroke-width="1.5"/><path d="M-3 -2 l6 3 M-3 3 l6 -2" stroke="#c48f3a" stroke-width="1.4"/></svg>';
+  fx.appendChild(bud);
+  const t0 = performance.now(), dur = 850, peak = Math.min(y0, y1) - 110;
+  const step = () => {
+    const k = Math.min(1, (performance.now() - t0) / dur), x = x0 + (x1 - x0) * k, y = (1 - k) * (1 - k) * y0 + 2 * k * (1 - k) * peak + k * k * y1, z = z0 + (z1 - z0) * k;
+    bud.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px) rotate(${(k * 540).toFixed(0)}deg)`;
+    if (k < 1) requestAnimationFrame(step); else { bud.remove(); bongGo(b); }
+  };
+  requestAnimationFrame(step);
+  snd('pick', hemp.def, .4);
+}
+const BONG_MS = 30000; // весь эффект ~30 с (Денис)
+const LEAF = '<svg viewBox="-60 -110 120 120" width="100%" height="100%" overflow="visible">' + [-70, -42, -18, 0, 18, 42, 70].map((a, i) => { const L = [44, 70, 92, 104, 92, 70, 44][i]; return `<path transform="rotate(${a})" d="M0 0 Q${L * .12} ${-L * .45} 0 ${-L} Q${-L * .12} ${-L * .45} 0 0 Z" fill="#3f9a3a" stroke="#1f5a1c" stroke-width="2"/><path transform="rotate(${a})" d="M0 -4 V${-L + 6}" stroke="#8fd27a" stroke-width="1.4"/>`; }).join('') + '<path d="M0 0 V14" stroke="#2f6e28" stroke-width="4"/></svg>';
+function bongGo(b) {
+  try { window.dispatchEvent(new CustomEvent('room-bong', { detail: { dur: BONG_MS } })); } catch (e) {} // часы стола мигают «4:20»
+  if (!FR.playing) snd('gurgle', b.def, .8);
+  if (b.el) { b.el.classList.remove('hit'); void b.el.offsetWidth; b.el.classList.add('hit'); setTimeout(() => b.el && b.el.classList.remove('hit'), 3500); }
+  const fx = fxLayer(), root = C && C.root, view = root && root.querySelector('.rm-view'), low = lowfx();
+  // дым из бонга: сначала клуб, потом струйки всё время эффекта
+  const puff = (n, gap) => { if (!fx || !b.el) return; for (let i = 0; i < n; i++) {
+    const s = document.createElement('i'); s.className = 'ri-smoke';
+    s.style.cssText = `--dx:${(Math.random() * 180 - 90).toFixed(0)}px;--dy:${(-160 - Math.random() * 140).toFixed(0)}px;animation-delay:${(i * gap).toFixed(2)}s;transform:translate3d(${b.x.toFixed(0)}px,${(b.y - b.def.h / 2).toFixed(0)}px,${(b.z + 10).toFixed(0)}px)`;
+    fx.appendChild(s); setTimeout(() => s.remove(), 6000 + i * gap * 1000);
+  } };
+  puff(low ? 3 : 7, .35);
+  let k = 0; const tm = setInterval(() => { if (++k * 3000 > BONG_MS - 6000) { clearInterval(tm); return; } puff(low ? 1 : 2, .6); }, 3000);
+  // туман, зелёный оттенок и рамка из листьев по краям экрана
+  if (view) {
+    const hz = document.createElement('div'); hz.className = 'ri-haze' + (low ? ' low' : '');
+    let h = low ? '' : '<i></i><i></i><i></i><i></i>';
+    const spots = low ? [[0, 0, 135], [100, 0, -135], [0, 100, 45], [100, 100, -45]]
+      : [[0, 0, 135], [18, 0, 170], [42, 0, 185], [64, 0, 175], [84, 0, 195], [100, 0, -135], [100, 30, -100], [100, 62, -80], [100, 100, -45], [78, 100, -10], [52, 100, 5], [26, 100, 12], [0, 100, 45], [0, 66, 80], [0, 32, 100]];
+    spots.forEach(([x, y, a], i) => { h += `<b class="ri-leaf" style="left:${x}%;top:${y}%;--a:${a}deg;--s:${(.8 + (i * 37 % 10) / 20).toFixed(2)};animation-delay:${(i * .12).toFixed(2)}s,${(1.4 + i * .12).toFixed(2)}s">${LEAF}</b>`; });
+    hz.innerHTML = h;
+    view.appendChild(hz); setTimeout(() => hz.classList.add('out'), BONG_MS - 2500); setTimeout(() => hz.remove(), BONG_MS);
+  }
+  // в окне появляется расслабленный растаман, машет и курит
+  const W = C && C.WIN; if (fx && W && !(C.state && C.state.window === false)) {
+    const r = document.createElement('div'); r.className = 'ri-rasta';
+    r.style.cssText = `left:${W.x + W.w * .52}px;top:${W.y + W.h * .2}px;width:${W.w * .44}px;height:${W.h * .72}px`;
+    r.innerHTML = RASTA; fx.appendChild(r); setTimeout(() => r.remove(), BONG_MS);
+  }
+}
+const RASTA = `<div class="rr"><svg viewBox="0 0 120 170" width="100%" height="100%" preserveAspectRatio="xMidYMax meet" overflow="visible">
+  <path d="M10 170 Q14 120 60 116 Q106 120 110 170 Z" fill="#3a5f2a" stroke="${OL}" stroke-width="3"/><path d="M60 118 V170" stroke="#e8c547" stroke-width="5"/><path d="M48 120 L60 140 L72 120" fill="none" stroke="#d62828" stroke-width="4"/>
+  <g class="rr-arm"><path d="M100 132 Q118 100 112 76" stroke="#6b4226" stroke-width="13" fill="none" stroke-linecap="round"/><circle cx="112" cy="72" r="9" fill="#6b4226" stroke="${OL}" stroke-width="2"/></g>
+  ${[[-26, 58], [-20, 64], [-12, 68], [12, 68], [20, 64], [26, 58]].map(([dx, l]) => `<path d="M${60 + dx} 52 q${dx / 6} ${l / 2} ${dx / 4} ${l}" stroke="#2a1b10" stroke-width="7" fill="none" stroke-linecap="round"/>`).join('')}
+  <ellipse cx="60" cy="74" rx="26" ry="30" fill="#6b4226" stroke="${OL}" stroke-width="3"/>
+  <path d="M46 72 Q51 68 56 72 M64 72 Q69 68 74 72" stroke="${OL}" stroke-width="3" fill="none"/><path d="M48 86 Q60 98 72 86" stroke="${OL}" stroke-width="3" fill="#fff"/>
+  <path d="M40 84 Q46 96 60 102 Q74 96 80 84 Q72 98 60 98 Q48 98 40 84 Z" fill="#2a1b10"/>
+  <path d="M30 56 Q30 18 60 16 Q92 18 92 56 Q60 46 30 56 Z" fill="#d62828" stroke="${OL}" stroke-width="3"/><path d="M31 46 Q60 34 91 46 L91 52 Q60 41 31 52 Z" fill="#e8c547"/><path d="M33 36 Q60 24 88 36 L89 42 Q60 31 32 42 Z" fill="#2b9348"/>
+  <g class="rr-smoke"><circle cx="86" cy="60" r="6" fill="#fff" opacity=".5"/><circle cx="94" cy="48" r="8" fill="#fff" opacity=".35"/><circle cx="100" cy="34" r="10" fill="#fff" opacity=".2"/></g>
+</svg></div>`;
+
+/* ---------- муха для мухоловки: раз в несколько минут или по клику ----------
+   Прилетает по спирали, садится в главную ловушку, та захлопывается и «жуёт», через 7–10 с раскрывается.
+   Во время музыки без звука. В кадре — одна точка (CSS: один элемент; WebGL: два квада). */
+const FLIES = new Set();
+function flyMouth(b) { const m = b.def.mouth; return [b.x - b.def.w / 2 + m[0], (b.rY != null ? b.rY : b.y) - b.def.h / 2 + m[1], b.z + 3]; }
+function summonFly(b) {
+  if (!b || !b.def.mouth || b.fly || b.eat || b.st !== 'rest') return false;
+  const side = Math.random() < .5 ? -1 : 1;
+  b.fly = { t: 0, ph: 'in', dur: rnd(3, 4.2), sx: side * rnd(170, 250), sy: -rnd(80, 160), sz: rnd(20, 80), a: rnd(0, 6), x: 0, y: 0, z: 0, el: null };
+  FLIES.add(b);
+  if (!FR.playing) snd('buzz', b.def, .6);
+  return true;
+}
+function setEat(b, on) { b.eat = on; if (b.el) b.el.classList.toggle('eat', on); }
+function flyEnd(b) { const f = b.fly; if (f && f.el) f.el.remove(); b.fly = null; FLIES.delete(b); }
+function flyStep(dt) {
+  for (const b of B) {
+    if (!b.def.mouth) continue;
+    if (b.eat) { b.eatT -= dt; if (b.eatT <= 0 || b.st !== 'rest') setEat(b, false); continue; }
+    if (b.st !== 'rest' || b.fly) continue;
+    if (b.flyT == null) b.flyT = rnd(60, 240);
+    b.flyT -= dt; if (b.flyT <= 0) { b.flyT = rnd(150, 360); summonFly(b); }
+  }
+  for (const b of FLIES) {
+    const f = b.fly;
+    if (!f || b.st !== 'rest' || !b.el) { flyEnd(b); continue; }
+    f.t += dt;
+    const [mx, my, mz] = flyMouth(b);
+    if (f.ph === 'in') {
+      const k = Math.min(1, f.t / f.dur), r = (1 - k) * (1 - k), an = f.a + k * 10;
+      f.x = mx + f.sx * r + Math.cos(an) * 46 * r; f.y = my + f.sy * r + Math.sin(an * 1.3) * 26 * r - Math.sin(k * Math.PI) * 8; f.z = mz + f.sz * r;
+      if (k >= 1) { f.ph = 'sit'; f.t = 0; }
+    } else {
+      f.x = mx + Math.sin(f.t * 31) * .5; f.y = my - 1; f.z = mz;
+      if (f.t > 1.4) { setEat(b, true); b.eatT = rnd(7, 10); if (!FR.playing) snd('snap', b.def, .7); flyEnd(b); continue; }
+    }
+    if (G3) continue; // WebGL рисует муху сам (r3d.js)
+    if (!f.el) { f.el = document.createElement('i'); f.el.className = 'ri-fly'; f.el.innerHTML = '<b></b><b></b>'; layer && layer.appendChild(f.el); }
+    f.el.classList.toggle('sit', f.ph !== 'in');
+    f.el.style.transform = `translate3d(${f.x.toFixed(1)}px,${f.y.toFixed(1)}px,${f.z.toFixed(1)}px)`;
+  }
+}
+
 /* ---------- добавление и удаление ---------- */
 function addItem(t, v, e) {
-  if (B.length >= MAXN) { toastR(trR('Больше предметов не помещается: убери что-нибудь')); return null; }
+  pruneDead();
+  if (alive() >= MAXN) { toastR(trR('Больше предметов не помещается: убери что-нибудь')); return null; }
   const def = ITEMS[t]; if (!def) return null;
   const b = mkBody({ t, v: v || 0 });
   B.push(b);
@@ -1470,7 +1956,7 @@ function addItem(t, v, e) {
     show(b); startDrag(b, e, true);
     return b;
   }
-  if (!autoPlace(b)) { B.pop(); toastR(trR('Нет свободного места: подвинь альбомы или предметы')); return null; }
+  if (!placeAny(b)) { B.pop(); toastR(trR('Нет свободного места: подвинь альбомы или предметы')); return null; }
   b.drop = 1; b.wob = .6; b.settleA = .2; // опускается сверху на своё место
   show(b); snd('place', def, .5); catOn(b); persist(); panelSoon();
   return b;
@@ -1486,7 +1972,7 @@ function restoreAll() {
   for (const b of B) {
     if (b.st !== 'broken' && b.st !== 'floor') continue;
     b.crack = false;
-    if (autoPlace(b, b.hs)) { b.drop = 1; b.wob = .6; b.settleA = .2; b.el = null; show(b); catOn(b); n++; } else fail++;
+    if (placeAny(b, b.hs)) { b.drop = 1; b.wob = .6; b.settleA = .2; b.el = null; show(b); catOn(b); n++; } else fail++;
   }
   if (n) snd('place', ITEMS.hero, .6);
   if (fail) toastR(trR('Не всё поместилось: освободи место на полках'));
@@ -1519,7 +2005,6 @@ function renderPanel() {
       return `<div class="ri-tile" data-t="${k}" title="${E(trR(d.name))}"><div class="ri-pv">${prevCache[k]}</div><b>${E(trR(d.name))}</b>${d.brk === 'glass' || d.brk === 'ceramic' ? `<i class="ri-frag" title="${E(trR('Хрупкое'))}">💔</i>` : ''}</div>`; }).join('')}</div>
     <div class="ri-stat">${E(trR('В уголке: {0}').replace('{0}', onScene))}${broken ? ' · ' + E(trR('разбито: {0}').replace('{0}', broken)) : ''}${fell ? ' · ' + E(trR('на полу: {0}').replace('{0}', fell)) : ''}</div>
     ${lost.length ? `<button class="pan-wide" data-act="restore">${E(trR('↺ Вернуть всё на места'))}</button>` : ''}
-    ${SH.length ? `<button class="pan-wide" data-act="sweep">${E(trR('🧹 Подмести осколки'))}</button>` : ''}
     ${B.length ? `<button class="pan-wide warn" data-act="clear">${E(trR('Убрать все предметы'))}</button>` : ''}`;
   const g = panEl.querySelector('.ri-grid'); if (g) g.scrollTop = keepScroll;
 }
@@ -1528,7 +2013,7 @@ function bindPanel() {
     const t = e.target.closest('.ri-tile'); if (!t || e.button !== 0) return;
     e.preventDefault(); actx();
     const sx = e.clientX, sy = e.clientY, tk = t.dataset.t;
-    const mv = ev => { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) { cleanup(); addItem(tk, 0, ev); } };
+    const mv = ev => { if (ev.pointerType === 'mouse' && ev.buttons === 0) { cleanup(); return; } if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) { cleanup(); addItem(tk, 0, ev); } };
     const up = () => { cleanup(); addItem(tk, 0); };
     const cleanup = () => { window.removeEventListener('pointermove', mv, true); window.removeEventListener('pointerup', up, true); };
     window.addEventListener('pointermove', mv, true); window.addEventListener('pointerup', up, true);
@@ -1567,6 +2052,8 @@ window.addEventListener('room-render', e => {
   sanT = 1; sanity(0); // сразу после загрузки/перерисовки: застрявших — на место
   for (const id of new Set(B.filter(b => b.st === 'rest').map(b => b.s))) solve(id);
   if (panEl && !panEl.isConnected) { panEl = null; if (panOpen) togglePanel(true); }
+  if (G3 && G3.root !== C.root) g3Off();
+  if (window.Room3D && Room3D.ready) { if (G3) g3Cls(true); else g3Init(Room3D); }
 });
 window.addEventListener('room-bar', e => {
   const d = e.detail || {}, bar = d.bar; if (!bar) return;
@@ -1584,6 +2071,8 @@ window.addEventListener('room-frame', e => {
   const dt = Math.min(.05, d.dt || .016);
   physics(dt);
   sanity(dt);
+  flyStep(dt);
+  reap();
   music(dt);
 });
 function updSill() { // где на подоконнике начинается видимая часть: зависит от ширины окна и камеры
@@ -1596,7 +2085,7 @@ function updSill() { // где на подоконнике начинается 
 }
 let rsT = 0;
 window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (C && C.root && window.Room && Room.visible) { updSill(); solve('sill'); for (const b of B) if (b.el && b.st === 'rest') place(b); } }, 300); });
-window.addEventListener('room-hide', () => { if (drag) { const b = drag.b; drag = null; if (b.s) b.st = 'rest'; else autoPlace(b) || (b.st = 'floor'); } persist(); });
+window.addEventListener('room-hide', () => { for (const b of [...FLIES]) flyEnd(b); if (drag) { const b = drag.b; drag = null; if (b.s) b.st = 'rest'; else placeAny(b) || (b.st = 'floor'); } persist(); });
 document.addEventListener('keydown', e => {
   if (!hover || !window.Room || !Room.visible) return;
   if ((e.key === 'Delete' || e.key === 'Backspace') && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); removeBody(hover, true); hover = null; }
@@ -1612,4 +2101,304 @@ window.RoomItems = {
 };
 // модуль мог загрузиться после первой отрисовки уголка
 if (window.Room && Room.visible) { try { Room.refresh(); Room.renderBar(); } catch (e) {} }
+
+/* ================= WebGL-слой (Room3D, three.js) =================
+   Когда уголок работает на WebGL (#room.r3d), предметы рисуются в сцене three, а DOM-слой .ri-layer прячется.
+   Физика, состояние items3 и поведение — те же (core.js); здесь только отрисовка и клики.
+   Всё одним атласом: рисунок каждого предмета (тот же SVG) растрируется один раз в общий canvas,
+   плоскости-силуэты, слои толщины, листья — InstancedMesh из квадов; горшки и подставки — InstancedMesh
+   цилиндров и коробок; свечение (меч, лампа гроубокса) — аддитивные квады; тени — прозрачные квады.
+   Итого 5 вызовов отрисовки на все предметы и осколки. В кадре ничего не создаётся: только матрицы. */
+var G3 = null; // var: room-render может прийти раньше этой строки
+const SAB_RE = /<g class="ri-blade">[\s\S]*?<!--\/blade-->/;
+const BUG_RE = /<g class="ri-beetle"[\s\S]*?<!--\/bug-->/;
+function g3Init(R) {
+  if (G3 || !R || !R.ready || !R.THREE) return;
+  try { G3 = g3Make(R); } catch (e) { console.error('room-items: WebGL', e); G3 = null; return; }
+  g3Cls(true);
+}
+function g3Cls(on) { try { const r = C && C.root; if (r) r.classList.toggle('ri3d', !!on); } catch (e) {} }
+function g3Off() {
+  if (!G3) return;
+  try { G3.dispose(); for (const m of G3.meshes) { G3.R.remove(m); m.geometry.dispose(); } G3.tex.dispose(); } catch (e) {}
+  G3 = null; g3Cls(false);
+  varKey = ''; perKey = 0; // DOM снова главный: переписать переменные и позиции
+  for (const b of B) { b.g3 = null; b.varsOn = false; if (b.el) { b.trs = ''; place(b); } }
+}
+window.addEventListener('room3d-ready', e => { if (C) g3Init(e.detail || window.Room3D); });
+window.addEventListener('room3d-off', g3Off);
+
+function g3Make(R) {
+  const T = R.THREE, AT = 2048;
+  const cv = document.createElement('canvas'); cv.width = cv.height = AT;
+  const cx = cv.getContext('2d');
+  // служебные плитки: белая (для однотонных квадов), мягкая тень, свечение
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, 16, 16);
+  let g = cx.createRadialGradient(80, 32, 0, 80, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(.45, 'rgba(0,0,0,.2)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  cx.fillStyle = g; cx.fillRect(48, 0, 64, 64);
+  g = cx.createRadialGradient(160, 32, 0, 160, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  cx.fillStyle = g; cx.fillRect(128, 0, 64, 64);
+  const tex = R.texCanvas(cv);
+  const uvOf = (x, y, w, h) => [x / AT, 1 - (y + h) / AT, w / AT, h / AT];
+  const TILE = { white: uvOf(4, 4, 8, 8), shadow: uvOf(48, 0, 64, 64), glow: uvOf(128, 0, 64, 64) };
+  const pack = { x: 200, y: 0, rowH: 70 }; // плитки рисунков идут после служебных
+  const tiles = new Map();
+  let texDirty = false;
+
+  // сдвиг UV по экземпляру: один атлас на все предметы
+  const patch = m => {
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = 'attribute vec4 uvR;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = vMapUv * uvR.zw + uvR.xy;\n#endif');
+    };
+    m.customProgramCacheKey = () => 'ri-uvR';
+    return m;
+  };
+  const qGeo = new T.PlaneGeometry(1, 1);
+  const pool = (geo, mat, n, uv) => {
+    const g = geo.clone();
+    if (uv) g.setAttribute('uvR', new T.InstancedBufferAttribute(new Float32Array(n * 4), 4));
+    const m = new T.InstancedMesh(g, mat, n);
+    m.count = 0; m.frustumCulled = false;
+    m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    m.setColorAt(0, new T.Color(1, 1, 1));
+    m.boundingSphere = new T.Sphere(new T.Vector3(800, -450, 0), 4000);
+    return { m, n, top: 0, free: [], owner: new Array(n), dirtyM: false, dirtyC: false, dirtyU: false };
+  };
+  const matQ = patch(new T.MeshLambertMaterial({ map: tex, alphaTest: .45, side: T.DoubleSide }));
+  const matS = patch(new T.MeshBasicMaterial({ map: tex, color: 0x000000, transparent: true, depthWrite: false }));
+  const matG = patch(new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+  const P = {
+    q: pool(qGeo, matQ, 3072, true),
+    s: pool(qGeo, matS, 128, true),
+    g: pool(qGeo, matG, 192, true),
+    c: pool(new T.CylinderGeometry(1, 1, 1, 20, 1), new T.MeshLambertMaterial(), 320, false),
+    b: pool(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial(), 320, false)
+  };
+  P.s.m.renderOrder = 1; P.g.m.renderOrder = 2;
+  const meshes = Object.values(P).map(p => p.m);
+  for (const m of meshes) R.add(m);
+  // клики по предметам: квады, цилиндры и коробки знают, чей это экземпляр
+  for (const k of ['q', 'c', 'b']) R.pickable(P[k].m, {
+    down(e, hit) { const b = P[k].owner[hit.instanceId]; if (b && b.def && e.button === 0 && !drag) grab(b, e); }
+  });
+
+  /* ---------- растр рисунка в атлас ---------- */
+  function tile(key, w, h, markup) {
+    let t = tiles.get(key); if (t) return t;
+    const pad = Math.round(Math.max(w, h) * .1), sc = Math.min(2, 300 / Math.max(w + 2 * pad, h + 2 * pad));
+    const pw = Math.ceil((w + 2 * pad) * sc), ph = Math.ceil((h + 2 * pad) * sc);
+    if (pack.x + pw > AT) { pack.x = 0; pack.y += pack.rowH + 2; pack.rowH = 0; }
+    if (pack.y + ph > AT) { t = { uv: TILE.white, pad, ok: false, full: true }; tiles.set(key, t); return t; } // атлас полон (не бывает при ≤40 видах)
+    const x = pack.x, y = pack.y; pack.x += pw + 2; pack.rowH = Math.max(pack.rowH, ph);
+    t = { uv: uvOf(x, y, pw, ph), pad, ok: false };
+    tiles.set(key, t);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${ph}" viewBox="${-pad} ${-pad} ${w + 2 * pad} ${h + 2 * pad}" overflow="visible">${markup}</svg>`;
+    const im = new Image();
+    im.onload = () => { cx.clearRect(x, y, pw, ph); cx.drawImage(im, x, y, pw, ph); t.ok = true; texDirty = true; for (const b of B) if (b.g3) b.g3.k0 = ''; };
+    im.onerror = () => { t.bad = true; };
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    return t;
+  }
+  function cubeFace(def, f, cs) {
+    let s = `<rect x="0" y="0" width="${def.w}" height="${def.w}" rx="4" fill="#141418"/>`;
+    const c = (def.w - 12) / 3;
+    for (let i = 0; i < 9; i++) s += `<rect x="${3 + (i % 3) * (c + 3)}" y="${3 + ((i / 3) | 0) * (c + 3)}" width="${c}" height="${c}" rx="4" fill="${cubeCol(def, f, i, cs)}"/>`;
+    return tile('cube:' + f + ':' + (cs || 0), def.w, def.w, s);
+  }
+
+
+  /* ---------- экземпляры ---------- */
+  function alloc(p, owner) {
+    let i = p.free.length ? p.free.pop() : (p.top < p.n ? p.top++ : -1);
+    if (i < 0) return -1;
+    p.owner[i] = owner; p.m.count = Math.max(p.m.count, p.top);
+    return i;
+  }
+  const Z0 = new T.Matrix4().makeScale(0, 0, 0);
+  function release(p, i) { p.m.setMatrixAt(i, Z0); p.owner[i] = null; p.free.push(i); p.dirtyM = true; }
+  const col = new T.Color();
+  function setCol(p, i, c, k) {
+    if (typeof c === 'string' && c.startsWith('rgba')) { const m = c.match(/[\d.]+/g); col.setRGB(m[0] / 255, m[1] / 255, m[2] / 255, T.SRGBColorSpace); }
+    else col.set(c);
+    if (k !== undefined) col.multiplyScalar(k);
+    p.m.setColorAt(i, col); p.dirtyC = true;
+  }
+  function setUV(p, i, uv) { const a = p.m.geometry.attributes.uvR; a.setXYZW(i, uv[0], uv[1], uv[2], uv[3]); p.dirtyU = true; }
+
+  // локальная матрица детали в координатах предмета (центр предмета, CSS: y вниз)
+  const tq = new T.Quaternion(), te = new T.Euler(), tv = new T.Vector3(), ts = new T.Vector3();
+  function L(x, y, z, sx, sy, sz, rx, ry, rz) {
+    te.set(rx || 0, ry || 0, rz || 0); tq.setFromEuler(te); tv.set(x, -y, z); ts.set(sx, sy, sz);
+    return new T.Matrix4().compose(tv, tq, ts);
+  }
+  const hex = (s, i) => { const m = String(s || '').match(/#[0-9a-f]{6}|#[0-9a-f]{3}\b/gi); return m ? m[Math.min(m.length - 1, i || 0)] : '#777777'; };
+
+  // какие детали у предмета
+  function build(b) {
+    const def = b.def, v = b.v % (def.nv || 1), W = def.w, H = def.h, low = lowfx(), parts = [];
+    const add = (k, Lm, o) => { const p = P[k], i = alloc(p, b); if (i < 0) return null; const r = Object.assign({ p, i, L: Lm }, o || {}); parts.push(r); return r; };
+    const quad = (t, Lm, c, o) => { const r = add('q', Lm, o); if (!r) return; setUV(P.q, r.i, t.uv); setCol(P.q, r.i, c || '#ffffff'); r.t = t; };
+    const glow = (Lm, c, k, o) => { const r = add('g', Lm, o); if (!r) return; setUV(P.g, r.i, TILE.glow); setCol(P.g, r.i, c, k); };
+    const cyl = (r_, h, x, y, z, c) => { const r = add('c', L(x, y, z, r_, h, r_)); if (r) setCol(P.c, r.i, c); };
+    const bx = (w, h, d, x, y, z, c, o) => { const r = add('b', L(x, y, z, w, h, d), o); if (r) setCol(P.b, r.i, c); };
+    // тень под предметом (только когда стоит)
+    { const r = add('s', L(0, H / 2 - .5, 0, W * 1.15, 34, 1, -Math.PI / 2), { shadow: true }); if (r) setUV(P.s, r.i, TILE.shadow); }
+    const sab = def.poke === 'saber';
+    const eat = !!b.eat, front = k => { const m = def.svg(k ? 1 : v, k, eat); return tile(def.t + ':' + v + ':' + (k ? 1 : 0) + (eat ? ':e' : ''), W, H, k || def.flat ? (sab ? m.replace(SAB_RE, '') : m).replace(BUG_RE, '') : detail((sab ? m.replace(SAB_RE, '') : m).replace(BUG_RE, ''), W, H, def.det)); };
+    if (def.kind === 'cube') {
+      const S = W, h = S / 2;
+      const F = [[0, 0, h, 0, 0], [0, 0, -h, 0, Math.PI], [h, 0, 0, 0, Math.PI / 2], [-h, 0, 0, 0, -Math.PI / 2], [0, -h, 0, -Math.PI / 2, 0], [0, h, 0, Math.PI / 2, 0]];
+      const FM = [0, 4, 3, 2, 1, 5]; F.forEach(([x, y, z, rx, ry], i) => { const t = cubeFace(def, FM[i], b.cs); quad(t, L(x, y, z, S + 2 * t.pad, S + 2 * t.pad, 1, rx, ry), '#ffffff', { cube: true }); });
+      b.g3 = { parts, k0: '' }; return;
+    }
+    const t0 = front(0), pw = W + 2 * t0.pad, ph = H + 2 * t0.pad;
+    if (def.kind === 'pot') {
+      if (def.pot) { const p = def.pot; cyl(p.r, p.h, 0, H / 2 - p.h / 2, 0, hex(p.side, 1)); cyl(p.r - 3.5, 1.5, 0, H / 2 - p.h - .2, 0, '#3a281a'); }
+      if (def.potBox) { const p = def.potBox; bx(p.w, p.h, p.d, 0, H / 2 - p.h / 2, 0, p.col); bx(p.w - 6, 1.5, p.d - 6, 0, H / 2 - p.h - .2, 0, '#3a281a'); }
+      if (def.tent) { // гроубокс: стенки, рамка, лампа и розовый свет
+        const tw = W + 14, th = H + 12, td = 92, cy = -6, top = cy - th / 2;
+        bx(tw, th, 2, 0, cy, -td / 2, '#cfd4db'); bx(2, th, td, -tw / 2, cy, 0, '#8e959e'); bx(2, th, td, tw / 2, cy, 0, '#8e959e');
+        bx(tw, 3, td, 0, top, 0, '#1c1c20');
+        for (const [w, h, x, y] of [[tw, 4, 0, top + 2], [tw, 5, 0, cy + th / 2 - 2], [3, th, -tw / 2, cy], [3, th, tw / 2, cy]]) bx(w, h, 3, x, y, td / 2, '#141418');
+        bx(tw * .68, 6, td * .4, 0, top + 17, -td * .2, '#1a1a1e');
+        glow(L(0, top + 21, -td * .2, tw * .7, td * .45, 1, Math.PI / 2), '#d070ff', 1.2);
+        if (!low) glow(L(0, top + th * .3, -td / 2 + 3, tw * 1.1, th * .8, 1), '#d070ff', .5);
+      }
+      quad(t0, L(0, 0, 0, pw, ph, 1), '#ffffff', { main: true });
+      if (!low && def.cross) { const t1 = front(1), w1 = (W + 2 * t1.pad) * .6, h1 = H + 2 * t1.pad; quad(t1, L(0, 0, 0, w1, h1, 1, 0, -58 * Math.PI / 180), '#ffffff'); quad(t1, L(0, 0, 0, -w1, h1, 1, 0, 58 * Math.PI / 180), '#ffffff'); }
+    } else {
+      const dev = def.kind === 'dev', base = def.base ? def.base(v) : null, bh = base ? base.h : 0;
+      const n = low ? 1 : dev ? Math.min(6, Math.round((def.d || 16) / 3)) : Math.max(3, Math.min(6, (def.layers || 3) + 1)), thick = dev ? Math.min(5, Math.round((def.d || 16) / 3.5)) * 3.2 : Math.min(3, def.layers || 3) * 2.8 + 1;
+      const tilt = dev && def.stand ? 10 * Math.PI / 180 : 0;
+      // наклон устройства на подставке: вокруг нижней кромки
+      const tiltM = tilt ? new T.Matrix4().makeTranslation(0, -H / 2, 0).multiply(new T.Matrix4().makeRotationX(-tilt)).multiply(new T.Matrix4().makeTranslation(0, H / 2, 0)) : null;
+      const TL = m => tiltM ? tiltM.clone().multiply(m) : m;
+      for (let i = n; i >= 1; i--) quad(t0, TL(L(0, -bh, -i * thick / n, pw, ph, 1)), def.dark || '#262230', { layer: true });
+      quad(t0, TL(L(0, -bh, 0, pw, ph, 1)), '#ffffff', { main: true });
+      if (base) { cyl(base.r, base.h, 0, H / 2 - base.h / 2, 0, hex(base.side, 1)); cyl(base.r - 1.5, 1, 0, H / 2 - base.h - .2, 0, hex(base.top, 0)); }
+      if (def.glow3) for (const q of [].concat(typeof def.glow3 === 'function' ? def.glow3(v) : def.glow3)) glow(L(q.x - W / 2, q.y - H / 2 - bh, 3, q.w, q.h, 1), q.col, q.k);
+      if (b.say && def.eyes) for (const [ex, ey] of def.eyes) { glow(L(ex - W / 2, ey - H / 2 - bh, 4, 34, 34, 1), def.eyeCol, 1.4); glow(L(ex - W / 2, ey - H / 2 - bh, 4.5, 10, 10, 1), '#ffffff', 1); }
+      if (b.say && def.frost) glow(L(0, -bh, -6, W * 1.9, H * 1.4, 1), '#bfe9ff', .45);
+      if (dev && def.stand) bx(W * .4, 5, 30, 0, H / 2 - 2.5, -11, '#9fb3c4');
+      if (sab) { // световой меч: сердцевина, цветной клинок, ореол
+        const blade = (V[def.t] && vv(def.t, v)[1]) || '#5ce1ff', sx = 72 - W / 2, sy = 42 - H / 2 - bh;
+        quad({ uv: TILE.white }, L(sx, sy, 1.5, 4.6, 66, 1), '#ffffff', { saber: 1, sy, h: 66 });
+        glow(L(sx, sy, 2, 22, 92, 1), blade, 1.1, { saber: 1, sy, h: 92 });
+        glow(L(sx, sy - 6, -4, 150, 190, 1), blade, .55, { saber: 1, sy: sy - 6, h: 190 });
+      }
+    }
+    b.g3 = { parts, k0: '' };
+  }
+  function drop(b) { if (!b.g3) return; for (const r of b.g3.parts) release(r.p, r.i); b.g3 = null; }
+
+  /* ---------- кадр ---------- */
+  const MI = new T.Matrix4(), MW = new T.Matrix4(), MS = new T.Matrix4(), MP = new T.Matrix4(), MQ = new T.Matrix4();
+  const had = new Set(), shIdx = new Map(), flyIdx = new Map(), bugIdx = new Map(), SEEN = new Set(), ALIVE = new Set();
+  let t3 = 0;
+  function sync(fr) {
+    t3 += fr && fr.dt || .016;
+    const playing = !!(fr && fr.playing) && !lowfx(), per = (period || 520) / 1000;
+    const seen = SEEN; seen.clear();
+    for (const b of B) {
+      const vis = b.el && b.el.isConnected && b.st !== 'broken' && b.st !== 'floor';
+      if (!vis) { if (b.g3) drop(b); continue; }
+      seen.add(b);
+      const key = b.t + ':' + (b.v % (b.def.nv || 1)) + (lowfx() ? ':l' : '') + (b.eat ? ':e' : '') + (b.say ? ':s' : '') + (b.def.kind === 'cube' ? ':c' + (b.cs || 0) : '');
+      if (!b.g3 || b.g3.key !== key) { drop(b); build(b); b.g3.key = key; }
+      // покачивание под музыку — как CSS-анимации sway/float/bob
+      const an = b.def.anim; let sw = 0, fy = 0;
+      if (playing && b.st === 'rest') {
+        const ph = t3 / per;
+        if (an === 'sway') sw = Math.sin(ph * Math.PI) * 1.6 * Math.PI / 180;
+        else if (an === 'float') fy = (Math.sin(ph * Math.PI) * .5 + .5) * 4;
+        else if (an === 'bob') { const q = ph % 1; fy = 3 * Math.abs(Math.cos(q * Math.PI)); sw = Math.cos(q * Math.PI * 2) * 2 * Math.PI / 180; }
+      }
+      // меч выдвигается плавно
+      let son = b.g3.son || 0; const st = b.on ? 1 : 0;
+      if (b.def.poke === 'saber' && son !== st) { son += (st - son) * Math.min(1, (fr && fr.dt || .016) * 12); if (Math.abs(st - son) < .01) son = st; b.g3.son = son; }
+      const x = b.x, y = b.rY != null ? b.rY : b.y, a = b.rA != null ? b.rA : b.a, rest = b.st === 'rest';
+      const k = `${x.toFixed(1)},${y.toFixed(1)},${b.z.toFixed(1)},${a.toFixed(3)},${sw.toFixed(4)},${fy.toFixed(2)},${son.toFixed(3)},${rest ? 1 : 0}`;
+      if (k === b.g3.k0) continue;
+      b.g3.k0 = k;
+      MW.makeRotationZ(-a).setPosition(x, -y, b.z);
+      if (sw || fy) { // качание вокруг низа предмета
+        const hb = b.def.h / 2;
+        MS.makeTranslation(0, -hb + fy, 0).multiply(MQ.makeRotationZ(-sw)).multiply(MP.makeTranslation(0, hb, 0));
+        MW.multiply(MS);
+      }
+      for (const r of b.g3.parts) {
+        if (r.shadow && !rest) { r.p.m.setMatrixAt(r.i, Z0); r.p.dirtyM = true; continue; }
+        if (r.saber) { // клинок растёт от рукояти (низ клинка)
+          const s = Math.max(.001, son), bot = r.sy + r.h / 2;
+          MI.copy(MW).multiply(MS.makeTranslation(0, -bot, 0).multiply(MQ.makeScale(1, s, 1)).multiply(MP.makeTranslation(0, bot, 0))).multiply(r.L);
+        } else MI.multiplyMatrices(MW, r.L);
+        r.p.m.setMatrixAt(r.i, MI); r.p.dirtyM = true;
+      }
+    }
+    for (const b of had) if (!seen.has(b) && b.g3) drop(b);
+    had.clear(); for (const b of seen) had.add(b);
+    // жучки в террариумах (как CSS-анимация riCrawl: туда 45%, пауза, обратно)
+    for (const b of B) {
+      const q = b.def.bug; if (!q) continue;
+      let i = bugIdx.get(b);
+      if (!b.g3 || lowfx()) { if (i !== undefined) { release(P.q, i); bugIdx.delete(b); } continue; }
+      if (i === undefined) { i = alloc(P.q, null); if (i < 0) continue; bugIdx.set(b, i); setUV(P.q, i, TILE.white); setCol(P.q, i, '#16301f'); }
+      const ph = (t3 % 16) / 16, k = ph < .45 ? ph / .45 : ph < .5 ? 1 : ph < .95 ? 1 - (ph - .5) / .45 : 0;
+      const bx = b.x - b.def.w / 2 + q.x0 + (q.x1 - q.x0) * k, by = (b.rY != null ? b.rY : b.y) - b.def.h / 2 + q.y + k * 2;
+      tq.identity(); tv.set(bx, -by, b.z + 6); ts.set(8, 5, 1); MI.compose(tv, tq, ts); P.q.m.setMatrixAt(i, MI); P.q.dirtyM = true;
+    }
+    for (const [b, i] of bugIdx) if (!B.includes(b) || !b.g3) { release(P.q, i); bugIdx.delete(b); }
+    // мухи у мухоловок: тельце + крылышки (машут, пока летит)
+    for (const [b, ix] of flyIdx) if (!b.fly) { release(P.q, ix[0]); release(P.q, ix[1]); flyIdx.delete(b); }
+    for (const b of FLIES) {
+      const f = b.fly; if (!f) continue;
+      let ix = flyIdx.get(b);
+      if (!ix) { const i0 = alloc(P.q, null), i1 = alloc(P.q, null); if (i0 < 0 || i1 < 0) continue; ix = [i0, i1]; flyIdx.set(b, ix); setUV(P.q, i0, TILE.white); setCol(P.q, i0, '#141418'); setUV(P.q, i1, TILE.white); setCol(P.q, i1, '#c9d6ee'); }
+      tq.identity(); tv.set(f.x, -f.y, f.z); ts.set(7, 5, 1); MI.compose(tv, tq, ts); P.q.m.setMatrixAt(ix[0], MI);
+      const fl = f.ph === 'in' ? .3 + .7 * Math.abs(Math.sin(t3 * 90)) : .4;
+      tv.set(f.x, -f.y + 3, f.z - .5); ts.set(12, 4 * fl, 1); MI.compose(tv, tq, ts); P.q.m.setMatrixAt(ix[1], MI);
+      P.q.dirtyM = true;
+    }
+    // осколки
+    const alive = ALIVE; alive.clear();
+    for (const p of SH) {
+      alive.add(p);
+      let i = shIdx.get(p);
+      if (i === undefined) { i = alloc(P.q, null); if (i < 0) continue; shIdx.set(p, i); setUV(P.q, i, TILE.white); setCol(P.q, i, p.col || '#dddddd', p.glass ? 1.1 : .9); }
+      const life = 14, f = p.t > life - 1.5 ? Math.max(.001, (life - p.t) / 1.5) : 1;
+      te.set(p.rx * Math.PI / 180, 0, -p.a); tq.setFromEuler(te); tv.set(p.x, -(p.y - p.h / 2), p.z); ts.set(p.w * f, p.h * f, 1);
+      MI.compose(tv, tq, ts); P.q.m.setMatrixAt(i, MI); P.q.dirtyM = true;
+    }
+    for (const [p, i] of shIdx) if (!alive.has(p)) { release(P.q, i); shIdx.delete(p); }
+    for (const p of Object.values(P)) {
+      if (p.dirtyM) { p.m.instanceMatrix.needsUpdate = true; p.dirtyM = false; }
+      if (p.dirtyC && p.m.instanceColor) { p.m.instanceColor.needsUpdate = true; p.dirtyC = false; }
+      if (p.dirtyU) { p.m.geometry.attributes.uvR.needsUpdate = true; p.dirtyU = false; }
+    }
+    if (texDirty) { tex.needsUpdate = true; texDirty = false; }
+  }
+  const unFrame = R.onFrame(fr => { if (G3) sync(fr); });
+
+  // правый клик и колесо по 3D-предметам (DOM спрятан, события приходят на сцену)
+  const view = C.root && C.root.querySelector('.rm-view');
+  const pickB = e => { const h = R.hitAt(e.clientX, e.clientY); if (!h || !h.hit) return null; for (const k of ['q', 'c', 'b']) if (h.hit.object === P[k].m) return P[k].owner[h.hit.instanceId] || null; return null; };
+  // CSS-слои уголка (зоны полок, стена, альбомы) лежат поверх canvas и ловят события раньше Room3D.
+  // Предметы стоят перед альбомами, поэтому если луч попал в предмет — событие наше,
+  // кроме кота, проигрывателя и интерфейса (панели, кнопки).
+  const NOT = '.rm-cat,.rm-pl,.rm-bar,.rm-pan,.rm-tip,button,input,select,textarea,a';
+  const pickE = e => { const t = e.target; if (t && t.closest && t.closest(NOT)) return null; const b = pickB(e); return b && b.def && !drag ? b : null; };
+  const onDown3 = e => { if (e.button !== 0) return; const b = pickE(e); if (b) grab(b, e); };
+  const onCtx3 = e => { const b = pickE(e); if (b) { e.preventDefault(); e.stopPropagation(); nextVariant(b); } };
+  const onWheel3 = e => { const b = drag ? drag.b : pickE(e); if (b) wheelOn(b, e); };
+  if (view) { view.addEventListener('pointerdown', onDown3, true); view.addEventListener('contextmenu', onCtx3, true); view.addEventListener('wheel', onWheel3, { capture: true, passive: false }); }
+
+  return {
+    R, root: C.root, meshes, tex, P, tiles,
+    stats: () => ({ calls: meshes.length, quads: P.q.top - P.q.free.length, cyl: P.c.top - P.c.free.length, box: P.b.top - P.b.free.length, glow: P.g.top - P.g.free.length, tiles: tiles.size, shards: shIdx.size }),
+    dispose() { unFrame(); if (view) { view.removeEventListener('pointerdown', onDown3, true); view.removeEventListener('contextmenu', onCtx3, true); view.removeEventListener('wheel', onWheel3, { capture: true }); } }
+  };
+}
+
+RoomItems.g3 = () => G3 ? G3.stats() : null;
+if (C && window.Room3D && Room3D.ready) g3Init(Room3D);
 })();
