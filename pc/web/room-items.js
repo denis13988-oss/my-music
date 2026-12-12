@@ -1450,7 +1450,7 @@ const GRAV = 2600;           // px/с²
 const FRICT = 1500;          // трение скольжения по полке, px/с²
 const BREAK_V = { glass: 760, ceramic: 900, screen: 1350 };
 const PERSP = 1500;
-const CAT_ZONE = 140;        // место кота справа на верхней полке
+const CAT_ZONE = 100;        // место кота справа на верхней полке
 
 let C = null;                // контекст уголка из события room-render
 let layer = null, sprite = null;
@@ -1490,7 +1490,10 @@ function playerBox() { let p = null; try { p = C && (typeof C.player === 'functi
 function blocks(s, z, dp) {
   const out = [], hz = z === undefined ? null : [z - (dp || 40) / 2, z + (dp || 40) / 2];
   if (/^shelf/.test(s.id)) {
-    if (s.used > 22 && (!hz || hz[0] < ALB_FRONT)) out.push([s.x - 20, s.x + s.used + 4]);
+    if (!hz || hz[0] < ALB_FRONT) {
+      if (Array.isArray(s.albums)) { for (const a of s.albums) if (a && isFinite(a[0]) && isFinite(a[1])) out.push([a[0], a[1]]); } // свободная расстановка альбомов (room.js 13:12)
+      else if (s.used > 22) out.push([s.x - 20, s.x + s.used + 4]);
+    }
     if (s.id === 'shelf0') out.push([s.x + s.w - CAT_ZONE, s.x + s.w + 20]);
     const H = C && C.HERO; // рамка супер-альбома: перед ней ничего не ставим
     if (H && isFinite(H.x) && s.y > H.y - 20 && s.y < H.y + (H.s || H.h || 0) + 60) out.push([H.x - 20, H.x + (H.s || H.w || 0) + 20]);
@@ -1756,7 +1759,8 @@ function solve(sid) {
       const L = b.x - cw(b) / 2, R = b.x + cw(b) / 2;
       if (R <= l || L >= r) continue;
       const toL = R - l, toR = r - L;
-      if (toL < toR) { b.x -= toL; if (b.vx > 0) { if (b.vx > 160) snd('clink', b.def, Math.min(1, b.vx / 900)); b.vx = -b.vx * .2; } }
+      const fitL = l - cw(b) >= s.x - 2, fitR = r + cw(b) <= s.x + s.w + 2; // с той стороны, где есть место на полке
+      if ((toL < toR && fitL) || !fitR) { b.x -= toL; if (b.vx > 0) { if (b.vx > 160) snd('clink', b.def, Math.min(1, b.vx / 900)); b.vx = -b.vx * .2; } }
       else { b.x += toR; if (b.vx < 0) { if (b.vx < -160) snd('clink', b.def, Math.min(1, -b.vx / 900)); b.vx = -b.vx * .2; } }
     }
   }
@@ -2925,6 +2929,11 @@ window.RoomItems = {
 };
 // модуль мог загрузиться после первой отрисовки уголка
 if (window.Room && Room.visible) { try { Room.refresh(); Room.renderBar(); } catch (e) {} }
+// room.js переставил альбомы на полках (свободная расстановка): отодвигаем предметы из-под альбомов
+window.addEventListener('room-shelves', () => { try {
+  for (const b of B) { if (b.st !== 'rest' || !/^shelf/.test(b.s || '')) continue; const sf = surf(b.s); if (!sf) continue; const L = b.x - cw(b) / 2, R = b.x + cw(b) / 2;
+    if (blocks(sf, b.z, dpOf(b)).some(([l, r]) => R > l && L < r)) { b.hx = b.x; b.st = 'lift'; if (!placeAny(b, b.s)) b.st = 'rest'; if (b.el) { b.trs = ''; place(b); } } }
+  solve('shelf0'); solve('shelf1'); for (const b of B) if (b.el && /^shelf/.test(b.s || '')) place(b); persist(); } catch (e) {} });
 
 /* ================= WebGL-слой (Room3D, three.js) =================
    Когда уголок работает на WebGL (#room.r3d), предметы рисуются в сцене three, а DOM-слой .ri-layer прячется.

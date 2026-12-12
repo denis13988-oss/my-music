@@ -22,15 +22,16 @@ func ipU32(ip net.IP) uint32 {
 // очередь на загрузку, приём файла по отдельному соединению.
 func TestSlskSearchAndDownload(t *testing.T) {
 	tmp := t.TempDir()
+	mu.Lock()
 	dataDir = tmp
 	cfg.MusicDirs = nil
+	mu.Unlock()
 	content := bytes.Repeat([]byte("музыка"), 50000)
 	const remote = `@@abcde\Music\Artist\Album\01 - Song.flac`
 
 	peerLn, _ := net.Listen("tcp4", "127.0.0.1:0")
 	peerPort := peerLn.Addr().(*net.TCPAddr).Port
 	srvLn, _ := net.Listen("tcp4", "127.0.0.1:0")
-	slskServerAddr = srvLn.Addr().String()
 
 	var clientPortA atomic.Uint32
 	// ---- поддельный сервер ----
@@ -185,9 +186,18 @@ func TestSlskSearchAndDownload(t *testing.T) {
 		fc.Close()
 	}()
 
-	slsk.cfg = SlskConfig{Username: "denis", Password: "secret", Dir: filepath.Join(tmp, "dl"), Port: 0}
+	// клиент мог уже запуститься в другом тесте: тогда просто переподключаем его к этому серверу
+	slsk.mu.Lock()
+	slskServerAddr = srvLn.Addr().String()
+	slsk.cfg = SlskConfig{Username: "denis", Password: "secret", Dir: filepath.Join(tmp, "dl"), Port: slsk.cfg.Port}
 	saveJSON("soulseek.json", slsk.cfg)
-	slskStart()
+	started := slsk.listener != nil
+	slsk.mu.Unlock()
+	if started {
+		slsk.reconnect()
+	} else {
+		slskStart()
+	}
 
 	waitFor(t, "online", func() bool { return slsk.status()["state"] == "online" && clientPortA.Load() != 0 })
 	id, err := slsk.search("artist song")

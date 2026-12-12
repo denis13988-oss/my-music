@@ -299,7 +299,7 @@
   const sideMat = {}, discGeo = new T.CircleGeometry(1, 40);
   function sideM(kind) { return sideMat[kind] || (sideMat[kind] = mat(SIDE[kind])); }
   function albumsSig() {
-    const st = C.state(); let s = JSON.stringify([st.shelves, st.hero, st.pose, st.fmt, st.arr, st.albumSt, st.libFmt, st.kind, st.heroFrame, st.heroCol]);
+    const st = C.state(); let s = JSON.stringify([st.shelves, st.hero, st.pose, st.fmt, st.arr, st.albumSt, st.libFmt, st.kind, st.heroFrame, st.heroCol, st.gap]);
     for (const el of C.elShelves()) for (const it of el.querySelectorAll('.rm-it')) s += it.style.transform + (it.classList.contains('lifted') ? 'L' : '');
     return s;
   }

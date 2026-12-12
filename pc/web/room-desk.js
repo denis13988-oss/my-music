@@ -75,9 +75,9 @@ function loadCfgFromState() {
 
 const VIS = { bars: 'Спектр', scope: 'Осциллограф', ring: 'Кольцо', tunnel: 'Туннель', stars: 'Звёзды' };
 const VIS_KEYS = Object.keys(VIS);
-const GAMES = { fps: 'Шутер', plat: 'Платформер', mmo: 'MMO-сценка', fight: 'Файтинг', slash: 'Слэшер', tds: 'Слэшер сверху', quest: 'Постап-RPG', beach: 'Пляж', forest: 'Лес', nest: 'Уголок в уголке' };
+const GAMES = { fps: 'Шутер', plat: 'Платформер', mmo: 'MMO-сценка', fight: 'Файтинг', slash: 'Слэшер', tds: 'Слэшер сверху', quest: 'Постап-RPG', beach: 'Пляж', forest: 'Лес', nest: 'Уголок в уголке', station: 'Станция', sea: 'Лачуга у моря' };
 // прогулочные игры — отдельный модуль /room-walk.js (window.RoomWalk[mode] = { draw, play, setPlay })
-const WALKS = ['beach', 'forest'], walkX = m => window.RoomWalk && window.RoomWalk[m];
+const WALKS = ['beach', 'forest', 'station'], walkX = m => window.RoomWalk && window.RoomWalk[m];
 if (!window.RoomWalk && !document.querySelector('script[data-room-walk]')) { const sc = document.createElement('script'); sc.src = '/room-walk.js'; sc.dataset.roomWalk = '1'; sc.onerror = () => sc.remove(); document.head.appendChild(sc); }
 const BOARDS = { grim: 'Гримдарк-фантастика', metro: 'Метро после конца света', lich: 'Ледяной король-лич', fun: 'Просто прикольные фигурки' };
 const TOPS = { pc: 'Компьютер', console: 'Игровая консоль', board: 'Настольная игра' };
@@ -1048,7 +1048,7 @@ function coverFor(t) {
 function drawVis(c, x, W, H, dt, big) {
   const mode = visMode() === 'tunnel' && lowfx() ? 'bars' : visMode();
   let s = W / 436; // масштаб относительно маленького экрана
-  if (GAMES[mode]) { drawGame(mode, x, W, H, dt, big, mode === 'mmo' || mode === 'fps' || mode === 'plat' || mode === 'quest' || mode === 'nest' ? 26 * (big ? Math.min(s, 2.4) : s) : 0); drawHud(x, W, H, dt, big, s, mode); return; }
+  if (GAMES[mode]) { drawGame(mode, x, W, H, dt, big, mode === 'mmo' || mode === 'fps' || mode === 'plat' || mode === 'quest' || mode === 'nest' || mode === 'sea' ? 26 * (big ? Math.min(s, 2.4) : s) : 0); drawHud(x, W, H, dt, big, s, mode); return; }
   const hue = A.hue, P = A.playing;
   if (!P && A.level < .02) { drawIdle(x, W, H, dt, s); return; }
   if (mode === 'tunnel') {
@@ -1919,13 +1919,13 @@ function rgBoss(x, e, sx, sy, k, T) { // шагающий мех: корпус, 
 // игры на мониторе: общий ввод. GK — зажатые клавиши, GKP — нажатые в этом кадре (чистятся после шага игры)
 const GK = new Set(), GKP = new Set();
 const GAMEKEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyX', 'KeyJ', 'KeyK', 'KeyZ', 'Space', 'ControlLeft', 'ControlRight', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'KeyL', 'KeyC', 'KeyF', 'ShiftLeft', 'KeyR']);
-function playOn() { const m = visMode(); return m === 'fps' ? FP.play : m === 'plat' ? RG.play : m === 'mmo' ? MMO.play : m === 'fight' ? FG.play : m === 'slash' ? SL.play : m === 'tds' ? TD.play : m === 'quest' ? QU.play : WALKS.includes(m) ? !!(walkX(m) && walkX(m).play) : m === 'nest' ? NS.play : false; }
-function gameStopAll() { if (FP.play) fpReset(false); if (RG.play) { RG.best = Math.max(RG.best, RG.score); rgReset(false); } if (MMO.play) mmoReset(false); if (FG.play) fgReset(false); if (SL.play) slReset(false); if (TD.play) tdReset(false); if (QU.play) quReset(false); for (const k of WALKS) { const X = walkX(k); if (X && X.play) X.setPlay(false); } NS.play = false; GK.clear(); GKP.clear(); if (document.pointerLockElement) document.exitPointerLock(); if (full) full.classList.remove('play'); }
+function playOn() { const m = visMode(); return m === 'fps' ? FP.play : m === 'plat' ? RG.play : m === 'mmo' ? MMO.play : m === 'fight' ? FG.play : m === 'slash' ? SL.play : m === 'tds' ? TD.play : m === 'quest' ? QU.play : WALKS.includes(m) ? !!(walkX(m) && walkX(m).play) : m === 'nest' ? NS.play : m === 'sea' ? SEA.play : false; }
+function gameStopAll() { if (FP.play) fpReset(false); if (RG.play) { RG.best = Math.max(RG.best, RG.score); rgReset(false); } if (MMO.play) mmoReset(false); if (FG.play) fgReset(false); if (SL.play) slReset(false); if (TD.play) tdReset(false); if (QU.play) quReset(false); for (const k of WALKS) { const X = walkX(k); if (X && X.play) X.setPlay(false); } NS.play = false; if (SEA.play) seaReset(false); GK.clear(); GKP.clear(); if (document.pointerLockElement) document.exitPointerLock(); if (full) full.classList.remove('play'); }
 function gamePlay(on) {
   const m = visMode(); if (!GAMES[m]) return;
   if (!on) return gameStopAll();
   GK.clear(); GKP.clear();
-  if (m === 'fps') { if (!FP.play) fpReset(true); } else if (m === 'plat') { if (!RG.play) rgReset(true); } else if (m === 'fight') { if (!FG.play) fgReset(true); } else if (m === 'slash') { if (!SL.play) slReset(true); } else if (m === 'tds') { if (!TD.play) tdReset(true); } else if (m === 'quest') { if (!QU.play) quReset(true); } else if (WALKS.includes(m)) { const X = walkX(m); if (X) X.setPlay(true); } else if (m === 'nest') { NS.play = true; } else if (!MMO.play) mmoReset(true);
+  if (m === 'fps') { if (!FP.play) fpReset(true); } else if (m === 'plat') { if (!RG.play) rgReset(true); } else if (m === 'fight') { if (!FG.play) fgReset(true); } else if (m === 'slash') { if (!SL.play) slReset(true); } else if (m === 'tds') { if (!TD.play) tdReset(true); } else if (m === 'quest') { if (!QU.play) quReset(true); } else if (WALKS.includes(m)) { const X = walkX(m); if (X) X.setPlay(true); } else if (m === 'nest') { NS.play = true; } else if (m === 'sea') { seaReset(true); } else if (!MMO.play) mmoReset(true);
   snd('click'); if (full) full.classList.add('play');
 }
 // пасхалка: после бонга управление в играх перепутано (влево↔вправо, вверх↔вниз)
@@ -3887,7 +3887,425 @@ function nsFrame(x, W, H, dt) {
   NS.prev.getContext('2d').drawImage(x.canvas, 0, 0, x.canvas.width, x.canvas.height, 0, 0, pw, ph);
 }
 
+/* ---- «Лачуга у моря»: пародия на криминальную песочницу от третьего лица (Денис 13:18) ----
+   Вся «история»: чинишь свою лачугу у моря (забиваешь доски, красишь стены). Можно выйти на улицу и выстрелить
+   в прохожего (мультяшно: падает, вокруг звёздочки, потом встаёт) — приезжают копы, суд, тюрьма. И всё: сидишь.
+   Свой мини-движок: плоские многоугольники с отсечением по ближней плоскости, сортировка по глубине, туман, закат. */
+const SEA = { init: false, t: 0, play: false, ph: 'home', phT: 0, p: null, cam: null, peds: [], cars: [], cops: [], pops: [], spots: [], money: 0, stars: 0,
+  day: 1, msg: '', msgT: 0, sub: '', served: 0, pushups: 0, appeals: 0, ai: null, c: null, x: null, bn: 0, gun: 0, flash: 0, logo: 0, act: 0, actK: '', nails: [] };
+const SEA_PAL = { shirt: ['#ff6fa8', '#34d1c4', '#ffd23f', '#9b7bff', '#ff8a3d', '#5ad66f', '#ffffff', '#3fa7ff'], skin: ['#f1c7a3', '#d9a27a', '#a8714f', '#7a4b33', '#f6d6bd'], pants: ['#2d3a5a', '#d7c6a0', '#4a4a52', '#2f6f6a', '#7a3b3b'] };
+const SEA_SUN = (() => { const v = [-.45, .75, -.5], l = Math.hypot(...v); return v.map(a => a / l); })();
+const SEA_SHACK = { x0: -3, x1: 3, z0: -4.5, z1: .5, h: 3 };
+const SEA_W = { x0: -46, x1: 46, z0: -11, z1: 22 };
+const seaPick = a => a[Math.random() * a.length | 0];
+function seaRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+const SEA_RC = {}; const seaC = h => SEA_RC[h] || (SEA_RC[h] = seaRgb(h));
+function seaSpots() {
+  const S = SEA_SHACK, sp = [];
+  // доски: передняя стена (z1) и боковые; краска — полосы на стенах
+  const board = (x, z, nx, nz) => sp.push({ k: 'board', x, z, nx, nz, y: 1.1, hp: 3, done: false, tilt: rnd(-.5, .5) });
+  const paint = (x, z, nx, nz) => sp.push({ k: 'paint', x, z, nx, nz, y: 1.5, pr: 0, done: false });
+  board(-1.9, S.z1, 0, 1); board(1.9, S.z1, 0, 1); board(S.x1, -1.2, 1, 0); board(S.x0, -3.2, -1, 0);
+  paint(-.95, S.z1, 0, 1); paint(S.x1, -3.3, 1, 0); paint(S.x0, -1.1, -1, 0);
+  return sp;
+}
+function seaMan(role) {
+  const cop = role === 'cop';
+  return { x: 0, z: 0, yaw: 0, sp: 0, ph: Math.random() * 6, role, down: 0, panic: 0, hop: 0,
+    shirt: cop ? '#1f3f8a' : role === 'me' ? '#f2f2f2' : seaPick(SEA_PAL.shirt), skin: role === 'me' ? '#e0b08a' : seaPick(SEA_PAL.skin),
+    pants: cop ? '#16213d' : role === 'me' ? '#3a6fd1' : seaPick(SEA_PAL.pants), hat: cop ? '#101a33' : role === 'me' ? '#e8423b' : Math.random() < .4 ? seaPick(['#f4e2b0', '#ff6fa8', '#222']) : null };
+}
+function seaReset(play) {
+  SEA.play = !!play; SEA.t = 0; SEA.ph = 'home'; SEA.phT = 0; SEA.stars = 0; SEA.money = play ? 0 : SEA.money || 0; SEA.day = 1; SEA.served = 0; SEA.pushups = 0; SEA.appeals = 0;
+  SEA.p = Object.assign(seaMan('me'), { x: 0, z: 3.2, yaw: Math.PI });
+  SEA.cam = null; SEA.spots = seaSpots(); SEA.cops = []; SEA.pops = []; SEA.nails = []; SEA.gun = 0; SEA.flash = 0; SEA.act = 0; SEA.logo = 3.2;
+  SEA.peds = []; const np = lowfx() ? 5 : 9;
+  for (let i = 0; i < np; i++) { const m = seaMan('ped'), side = i % 3; m.x = rnd(-44, 44); m.z = side === 0 ? 10.8 : side === 1 ? 21.3 : rnd(-8, 6); m.yaw = Math.random() < .5 ? Math.PI / 2 : -Math.PI / 2; m.sp = rnd(1.1, 1.7); m.beach = side === 2; if (m.beach && Math.abs(m.x) < 6) m.x += 12; SEA.peds.push(m); }
+  SEA.cars = []; const nc = lowfx() ? 2 : 4;
+  for (let i = 0; i < nc; i++) { const e = i % 2 === 0; SEA.cars.push({ x: rnd(-60, 60), z: e ? 14.2 : 17.8, dir: e ? 1 : -1, v: rnd(7, 11), vmax: rnd(7, 11), col: seaPick(['#ff4f7b', '#2ec4b6', '#ffbf3f', '#f4f4f4', '#7b5cff', '#2a2a2a']), cop: false }); }
+  SEA.ai = { t: 0, shoot: rnd(35, 60), wait: 0 }; SEA.msg = ''; SEA.msgT = 0; SEA.init = true;
+}
+function seaPop(txt, col) { SEA.pops.push({ txt, col: col || '#fff', t: 0 }); if (SEA.pops.length > 4) SEA.pops.shift(); }
+function seaMsg(a, b, d) { SEA.msg = a; SEA.sub = b || ''; SEA.msgT = d || 2.5; }
+
+/* ---------- 3D: камера, отсечение, проекция ---------- */
+const S3 = { polys: [], W: 0, H: 0, F: 0, cx: 0, sy: 0, cy: 1, sp: 0, cp: 1, ox: 0, oy: 0, oz: 0, near: .12, fogC: [255, 170, 140], fogA: 30, fogB: 95 };
+function s3Cam(x, y, z, yaw, pitch, W, H) {
+  Object.assign(S3, { ox: x, oy: y, oz: z, sy: Math.sin(yaw), cy: Math.cos(yaw), sp: Math.sin(pitch), cp: Math.cos(pitch), W, H, F: W * .8, polys: [] });
+}
+function s3T(p) { // мир → камера
+  const dx = p[0] - S3.ox, dy = p[1] - S3.oy, dz = p[2] - S3.oz;
+  const xr = dx * S3.cy - dz * S3.sy, zr = dx * S3.sy + dz * S3.cy;
+  return [xr, dy * S3.cp + zr * S3.sp, zr * S3.cp - dy * S3.sp];
+}
+function s3P(c) { return [S3.W / 2 + c[0] * S3.F / c[2], S3.H / 2 - c[1] * S3.F / c[2]]; }
+function s3Pt(x, y, z) { const c = s3T([x, y, z]); return c[2] > S3.near ? s3P(c).concat(c[2]) : null; }
+// многоугольник: вершины в мире, цвет, нормаль (для света), слой (0 — земля, рисуется первой), смещение глубины
+function s3Poly(pts, col, n, layer, bias, a) {
+  let cs = pts.map(s3T), out = [];
+  for (let i = 0; i < cs.length; i++) { // отсечение ближней плоскостью
+    const A = cs[i], B = cs[(i + 1) % cs.length], ia = A[2] > S3.near, ib = B[2] > S3.near;
+    if (ia) out.push(A);
+    if (ia !== ib) { const t = (S3.near - A[2]) / (B[2] - A[2]); out.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, S3.near]); }
+  }
+  if (out.length < 3) return;
+  let d = 0; for (const c of out) d += c[2]; d /= out.length;
+  const sc = out.map(s3P);
+  let ar = 0; for (let i = 0; i < sc.length; i++) { const p = sc[i], q = sc[(i + 1) % sc.length]; ar += p[0] * q[1] - q[0] * p[1]; }
+  if (layer >= 1 && n && ar < 0) return; // задняя грань
+  let sh = 1; if (n) sh = .58 + .42 * Math.max(0, n[0] * SEA_SUN[0] + n[1] * SEA_SUN[1] + n[2] * SEA_SUN[2]) + (n[1] > .5 ? .06 : 0);
+  const rgb = typeof col === 'string' ? seaC(col) : col, f = layer < 1 ? 0 : clamp((d - S3.fogA) / (S3.fogB - S3.fogA), 0, .85);
+  const r = lerp(rgb[0] * sh, S3.fogC[0], f), g = lerp(rgb[1] * sh, S3.fogC[1], f), b = lerp(rgb[2] * sh, S3.fogC[2], f);
+  S3.polys.push({ sc, d: d - (bias || 0), layer: layer || 1, fill: `rgba(${r | 0},${g | 0},${b | 0},${a === undefined ? 1 : a})` });
+}
+// коробка, повёрнутая вокруг вертикали (yaw) около своего центра низа
+function s3Box(cx, y0, cz, w, h, d, yaw, col, opt) {
+  { const r = Math.max(w, h, d), c = s3T([cx, y0 + h / 2, cz]); if (c[2] < -r || c[2] > 140 || Math.abs(c[0]) > c[2] * 1.4 + r * 1.5) return; } // за камерой / сбоку / слишком далеко
+  const s = Math.sin(yaw || 0), c = Math.cos(yaw || 0), hw = w / 2, hd = d / 2;
+  const P = (lx, ly, lz) => [cx + lx * c + lz * s, y0 + ly, cz - lx * s + lz * c];
+  const N = (lx, lz) => [lx * c + lz * s, 0, -lx * s + lz * c];
+  const v = [P(-hw, 0, -hd), P(hw, 0, -hd), P(hw, 0, hd), P(-hw, 0, hd), P(-hw, h, -hd), P(hw, h, -hd), P(hw, h, hd), P(-hw, h, hd)];
+  const cols = Array.isArray(col) ? col : [col, col, col, col, col, col]; // +z, -z, +x, -x, верх, низ
+  const b = opt && opt.bias || 0;
+  s3Poly([v[3], v[2], v[6], v[7]], cols[0], N(0, 1), 1, b);
+  s3Poly([v[1], v[0], v[4], v[5]], cols[1], N(0, -1), 1, b);
+  s3Poly([v[2], v[1], v[5], v[6]], cols[2], N(1, 0), 1, b);
+  s3Poly([v[0], v[3], v[7], v[4]], cols[3], N(-1, 0), 1, b);
+  s3Poly([v[7], v[6], v[5], v[4]], cols[4], [0, 1, 0], 1, b);
+  if (opt && opt.bottom) s3Poly([v[0], v[1], v[2], v[3]], cols[5], [0, -1, 0], 1, b);
+}
+function s3Flush(x, haze) {
+  const P = S3.polys; P.sort((a, b) => (a.layer - b.layer) || (b.d - a.d));
+  let hz = false;
+  for (const p of P) {
+    if (!hz && p.layer >= 1) { hz = true; if (haze) haze(); } x.fillStyle = p.fill; x.beginPath(); x.moveTo(p.sc[0][0], p.sc[0][1]); for (let i = 1; i < p.sc.length; i++) x.lineTo(p.sc[i][0], p.sc[i][1]); x.closePath(); x.fill(); if (p.layer !== 0 && S3.W > 300) { x.strokeStyle = p.fill; x.lineWidth = .8; x.stroke(); } }
+  if (!hz && haze) haze();
+  S3.polys = [];
+}
+// человечек из коробок (вид сзади тоже читается): ноги шагают, руки машут, можно лежать
+function s3Man(m, tool) {
+  const y = m.hop || 0, yaw = m.yaw, s = Math.sin(yaw), c = Math.cos(yaw);
+  const at = (f, r) => [m.x + s * f + c * r, m.z + c * f - s * r];
+  if (m.down > 0) { // лежит (мультяшно, без крови) — над головой кружат звёздочки
+    const [hx, hz] = at(.95, 0), [bx, bz] = at(.2, 0);
+    s3Box(bx, 0, bz, .5, .28, 1.1, yaw, m.shirt); s3Box(...at(-.55, 0).slice(0, 1), 0, at(-.55, 0)[1], .44, .24, .8, yaw, m.pants);
+    s3Box(hx, 0, hz, .3, .28, .3, yaw, m.skin); return;
+  }
+  const sw = Math.sin(m.ph) * Math.min(1, m.sp / 1.5) * .22, bob = Math.abs(Math.cos(m.ph)) * .05 * Math.min(1, m.sp);
+  for (const k of [-1, 1]) { const [lx, lz] = at(sw * k, .12 * k); s3Box(lx, y, lz, .17, .78, .2, yaw, m.pants); }
+  const ty = y + .78 + bob; const [tx, tz] = at(0, 0);
+  s3Box(tx, ty, tz, .52, .62, .3, yaw, m.shirt);
+  for (const k of [-1, 1]) { let f = -sw * k * .8, up = 0; if (tool && k === 1) { f = .3; up = .25; } const [ax, az] = at(f, .33 * k); s3Box(ax, ty + .05 + up, az, .14, .55, .16, yaw, k === 1 && tool ? m.skin : m.shirt); }
+  const [hx, hz] = at(.02, 0); s3Box(hx, ty + .64, hz, .3, .32, .3, yaw, m.skin);
+  if (m.hat) s3Box(hx, ty + .94, hz, .34, .09, .36, yaw, m.hat);
+  if (m.role === 'cop') { const [bx, bz] = at(.16, -.12); s3Box(bx, ty + .4, bz, .09, .09, .03, yaw, '#ffd23f'); }
+  if (tool) { // в правой руке: молоток, кисть или пистолет
+    const [ix, iz] = at(.55, .33), up = ty + .55;
+    if (tool === 'gun') s3Box(ix, up + .05, iz, .09, .14, .34, yaw, '#222');
+    else if (tool === 'brush') { s3Box(ix, up, iz, .06, .06, .34, yaw, '#b5793a'); const [jx, jz] = at(.75, .33); s3Box(jx, up - .04, jz, .16, .14, .1, yaw, '#4fd2c6'); }
+    else { s3Box(ix, up, iz, .06, .06, .36, yaw, '#8a5a2b'); const [jx, jz] = at(.74, .33); s3Box(jx, up - .02, jz, .22, .1, .1, yaw, '#777'); }
+  }
+}
+function s3Car(cr, t) {
+  const yaw = cr.dir > 0 ? Math.PI / 2 : -Math.PI / 2, body = cr.cop ? '#f2f2f2' : cr.col;
+  s3Box(cr.x, .25, cr.z, 1.8, .55, 4.2, yaw, body);
+  s3Box(cr.x - cr.dir * .2, .8, cr.z, 1.55, .5, 2.1, yaw, cr.cop ? ['#1b1b22', '#1b1b22', '#1b1b22', '#1b1b22', '#f2f2f2', '#000'] : ['#25313d', '#25313d', '#25313d', '#25313d', body, '#000']);
+  if (cr.cop) { // полоса и мигалка: красный/синий меняются в долю
+    s3Box(cr.x, .48, cr.z, 1.84, .14, 4.24, yaw, '#1b2c66');
+    const on = cr.siren && (RB.n % 2 === 0);
+    s3Box(cr.x - cr.dir * .2 - .0, 1.3, cr.z - .35, .3, .16, .5, yaw, on ? '#ff2a3a' : '#5a1218');
+    s3Box(cr.x - cr.dir * .2, 1.3, cr.z + .35, .3, .16, .5, yaw, on ? '#3a2a40' : '#2a6dff');
+  }
+  for (const a of [-1.35, 1.35]) for (const b of [-.85, .85]) s3Box(cr.x + a * cr.dir, 0, cr.z + b, .62, .55, .25, yaw, '#151515');
+}
+function s3Palm(x, z, h, t, k) {
+  { const c = s3T([x, h / 2, z]); if (c[2] < -4 || Math.abs(c[0]) > c[2] * 1.4 + 6) return; }
+  const sway = Math.sin(t * .8 + x) * .25 + k * .25;
+  let px = x, pz = z;
+  for (let i = 0; i < 4; i++) { const nx = x + sway * (i / 4) * (i / 4), y = h * i / 4; s3Box(nx, y, pz, .32 - i * .04, h / 4 + .02, .32 - i * .04, 0, i % 2 ? '#8b6a45' : '#7a5b3a'); px = nx; }
+  const top = [x + sway, h, z];
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * TAU + .3, L = 2.4, dx = Math.cos(a), dz = Math.sin(a), droop = -1.1 - Math.sin(t * 1.4 + i) * .12 * (1 + k);
+    s3Poly([top, [top[0] + dx * L * .55 - dz * .35, h + .25, top[2] + dz * L * .55 + dx * .35], [top[0] + dx * L, h + droop, top[2] + dz * L], [top[0] + dx * L * .55 + dz * .35, h + .25, top[2] + dz * L * .55 - dx * .35]], i % 2 ? '#2f9a4a' : '#3fb35a', [0, 1, 0], 1);
+  }
+  s3Box(top[0], h - .3, top[2], .5, .4, .5, 0, '#6b4a2a');
+}
+const SEA_BLD = [[-40, '#ff9ec4', 7], [-28, '#8fe3d8', 9], [-16, '#ffd98a', 6.5], [-4, '#c9b5ff', 8], [8, '#ff9e7a', 10], [20, '#9fe6a0', 7], [32, '#ffc3e0', 8.5], [44, '#9cd3ff', 6]];
+function seaWorld(t, k) {
+  // земля: море, мокрый песок, песок, тротуар, дорога, тротуар, дальняя земля
+  const g = (z0, z1, col, x0 = -220, x1 = 220, ly = 0) => s3Poly([[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1]], col, null, ly);
+  g(-260, -12, '#1f8fb3'); g(-12, -9.5, '#c9a978'); g(-9.5, 9.5, '#f0d7a0'); g(9.5, 12.4, '#cfc6bd'); g(12.4, 19.6, '#4a4b55'); g(19.6, 22.6, '#cfc6bd'); g(22.6, 260, '#7fae6a');
+  for (let i = -6; i < 7; i++) g(15.85, 16.15, '#f4e7b0', i * 16 - 3, i * 16 + 3, .5);
+  for (let i = 0; i < 4; i++) { const z = -14 - i * 7 + ((t * 1.2) % 7); g(z - .25, z + .25, '#6fd0e8', -220, 220, .5); } // волны идут к берегу
+  g(-12.3, -11.7, '#ffffff', -220, 220, .5);
+  for (const [bx, col, h] of SEA_BLD) { // дома через дорогу: окна, козырьки, вывески
+    s3Box(bx, 0, 27, 10, h, 7, 0, col);
+    for (let fy = 1; fy < h - 1; fy += 2.2) for (let fx = -3.5; fx <= 3.6; fx += 2.3) s3Poly([[bx + fx + .6, fy, 23.48], [bx + fx - .6, fy, 23.48], [bx + fx - .6, fy + 1.2, 23.48], [bx + fx + .6, fy + 1.2, 23.48]], (fx + fy + bx) % 3 < 1 ? '#ffe9a8' : '#3b4a66', [0, 0, -1], 1, .02);
+    s3Box(bx, 2.6, 23.2, 8, .14, .8, 0, '#f4f4f4');
+  }
+  for (let i = -5; i <= 5; i++) { s3Palm(i * 9 + 2, 11.6, 5.2, t, k); s3Palm(i * 9 - 2.5, 21.8, 5.6, t + 2, k); }
+  s3Palm(-9, -3, 5, t + 1, k); s3Palm(10, -6, 6, t + 3, k);
+  // лачуга: облезлые стены, ржавая крыша, крыльцо
+  const S = SEA_SHACK, wall = '#9a8a74', cx = (S.x0 + S.x1) / 2, cz = (S.z0 + S.z1) / 2;
+  s3Box(cx, 0, cz, S.x1 - S.x0, S.h, S.z1 - S.z0, 0, wall);
+  const ry = S.h, rr = S.h + 1.3, ov = .4;
+  s3Poly([[S.x0 - ov, ry, S.z1 + ov], [S.x1 + ov, ry, S.z1 + ov], [S.x1 + ov, rr, cz], [S.x0 - ov, rr, cz]], '#a55a3a', [0, .7, .7], 1);
+  s3Poly([[S.x1 + ov, ry, S.z0 - ov], [S.x0 - ov, ry, S.z0 - ov], [S.x0 - ov, rr, cz], [S.x1 + ov, rr, cz]], '#8f4a30', [0, .7, -.7], 1);
+  s3Poly([[S.x1, ry, S.z1], [S.x1, ry, S.z0], [S.x1, rr, cz]], wall, [1, 0, 0], 1); s3Poly([[S.x0, ry, S.z0], [S.x0, ry, S.z1], [S.x0, rr, cz]], wall, [-1, 0, 0], 1);
+  s3Poly([[.15, 0, S.z1 + .02], [1.15, 0, S.z1 + .02], [1.15, 2.1, S.z1 + .02], [.15, 2.1, S.z1 + .02]], '#5a3c26', [0, 0, 1], 1, .05); // дверь
+  s3Box(0, 0, S.z1 + .9, 6.6, .25, 1.8, 0, '#b08a5c'); // крыльцо
+  s3Box(-2.6, .25, S.z1 + 1.4, .14, .9, .14, 0, '#8a6a45'); s3Box(2.6, .25, S.z1 + 1.4, .14, .9, .14, 0, '#8a6a45');
+  s3Box(5.5, 0, -1, 1.2, .8, 1.2, .4, '#6b8f9a'); // бочка с краской
+  s3Box(-5.2, 0, -.5, 2.2, .1, 1, .2, '#c9a46a'); s3Box(-5.2, .1, -.5, 2, .1, .8, .25, '#b9935a'); // стопка досок
+  // задания на стенах
+  for (const sp of SEA.spots) {
+    const ux = sp.nz, uz = -sp.nx, o = .03, px = sp.x + sp.nx * o, pz = sp.z + sp.nz * o;
+    const q = (w, y0, y1, col, b, dy) => s3Poly([[px - ux * w, y0 + (dy || 0), pz - uz * w], [px + ux * w, y0 - (dy || 0), pz + uz * w], [px + ux * w, y1 - (dy || 0), pz + uz * w], [px - ux * w, y1 + (dy || 0), pz - uz * w]], col, [sp.nx, 0, sp.nz], 1, b);
+    if (sp.k === 'board') {
+      if (sp.done) q(.75, .85, 1.35, '#d9b27c', .08);
+      else { q(.7, .8, 1.4, '#2a2018', .06); q(.72, .9, 1.25, '#7a6a55', .09, sp.tilt * .35); const hl = .5 + .5 * Math.sin(t * 5); q(.78, 1.45, 1.5, `rgb(255,${200 + hl * 55 | 0},80)`, .1); }
+    } else {
+      const w = .9; q(w, .5, 2.4, '#8a8a8a', .05);
+      if (sp.pr > 0) { const h = .5 + 1.9 * Math.min(1, sp.pr); q(w, .5, h, sp.done ? '#3fd0c4' : '#4fd8cc', .07); }
+      if (!sp.done) { const hl = .5 + .5 * Math.sin(t * 5); q(w + .05, 2.45, 2.52, `rgb(255,${200 + hl * 55 | 0},80)`, .1); }
+    }
+  }
+}
+function seaJailWorld(t) {
+  const g = (x0, z0, x1, z1, col, ly) => s3Poly([[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1]], col, null, ly || 0);
+  g(-40, -40, 40, 40, '#4c4c52'); g(-2.5, -2, 2.5, 2, '#6b6b70', .3);
+  for (let i = -2; i <= 2; i++) g(i - .02, -2, i + .02, 2, '#5e5e63', .5);
+  s3Box(0, 0, -2.2, 5.4, 3.2, .4, 0, '#8f9096'); s3Box(-2.7, 0, 0, .4, 3.2, 4.4, 0, '#85868c'); s3Box(2.7, 0, 0, .4, 3.2, 4.4, 0, '#85868c');
+  s3Box(0, 3.2, 0, 5.8, .2, 4.8, 0, '#77787e');
+  // окошко с морем за решёткой
+  s3Poly([[-.6, 2, -1.99], [.6, 2, -1.99], [.6, 2.7, -1.99], [-.6, 2.7, -1.99]], '#58c8ff', [0, 0, 1], 1, .1);
+  for (let i = -2; i <= 2; i++) s3Box(i * .24, 2, -1.96, .05, .7, .05, 0, '#333');
+  s3Box(-1.6, 0, -.9, 1, .55, 2, 0, ['#55565c', '#55565c', '#55565c', '#55565c', '#c7c2b0', '#000']); s3Box(-1.6, .55, -1.7, .8, .14, .35, 0, '#eee'); // нары
+  s3Box(1.9, 0, -1.5, .5, .45, .55, 0, '#e8e8ea'); // унитаз
+  s3Box(0, 3, 2.05, 5.2, .12, .12, 0, '#2a2a2e'); s3Box(0, 1.5, 2.05, 5.2, .1, .1, 0, '#2a2a2e');
+}
+function seaNear(k) { const p = SEA.p; let best = null, bd = 1.35; for (const sp of SEA.spots) { if (sp.done || (k && sp.k !== k)) continue; const d = Math.hypot(sp.x + sp.nx * .8 - p.x, sp.z + sp.nz * .8 - p.z); if (d < bd) { bd = d; best = sp; } } return best; }
+function seaAct() { // J: забить гвоздь / мазок кистью; в долю — сильнее
+  const sp = seaNear(); if (!sp || SEA.act > 0) return false;
+  const h = rbHit(); SEA.act = .22; SEA.actK = sp.k; SEA.p.yaw = Math.atan2(-sp.nx, -sp.nz);
+  if (sp.k === 'board') {
+    sp.hp -= h === 2 ? 3 : h === 1 ? 2 : 1; snd('tap');
+    if (h === 2) seaPop(trR('В долю!'), '#ffe36a');
+    if (sp.hp <= 0 && !sp.done) { sp.done = true; SEA.money += 25; seaPop('+$25', '#7dff8a'); snd('thud'); }
+  } else {
+    sp.pr += h === 2 ? .34 : h === 1 ? .22 : .1;
+    if (h === 2) seaPop(trR('В долю!'), '#ffe36a');
+    if (sp.pr >= 1 && !sp.done) { sp.done = true; SEA.money += 20; seaPop('+$20', '#7dff8a'); snd('plop'); }
+  }
+  if (SEA.spots.every(s => s.done)) { SEA.money += 100; seaMsg(trR('Дом как новый!'), '+$100', 3.5); SEA.storm = 7; }
+  return true;
+}
+function seaShoot() { // выстрел: прохожий мультяшно падает, звёздочки; любой выстрел — копы уже едут
+  if (SEA.ph !== 'home' && SEA.ph !== 'wanted') return;
+  const p = SEA.p; SEA.gun = 1.2; SEA.flash = .12; snd('thud');
+  const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let hit = null, hd = 26;
+  for (const m of SEA.peds) { if (m.down > 0) continue; const dx = m.x - p.x, dz = m.z - p.z, f = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (f > 0 && f < hd && side < .7 + f * .03) { hd = f; hit = m; } }
+  if (hit) { hit.down = 7; hit.sp = 0; seaPop(trR('Ой!'), '#fff'); SEA.stars = Math.min(5, SEA.stars + 2); } else SEA.stars = Math.min(5, SEA.stars + 1);
+  for (const m of SEA.peds) if (m.down <= 0 && Math.hypot(m.x - p.x, m.z - p.z) < 25) m.panic = 6;
+  if (SEA.ph === 'home') { SEA.ph = 'wanted'; SEA.phT = 0; seaMsg(trR('Копы уже едут'), '', 2); }
+  const want = Math.min(3, Math.ceil(SEA.stars / 2)), have = SEA.cars.filter(c => c.cop).length;
+  for (let i = have; i < want; i++) { const e = Math.random() < .5; SEA.cars.push({ x: p.x + (e ? -55 : 55) + rnd(-8, 8), z: e ? 14.2 : 17.8, dir: e ? 1 : -1, v: 16, vmax: 16, col: '#fff', cop: true, siren: true, out: false }); }
+}
+function seaStep(dt) {
+  if (!SEA.init) seaReset(false);
+  SEA.t += dt; SEA.phT += dt; SEA.msgT = Math.max(0, SEA.msgT - dt); SEA.logo = Math.max(0, SEA.logo - dt); SEA.gun = Math.max(0, SEA.gun - dt); SEA.flash = Math.max(0, SEA.flash - dt); SEA.act = Math.max(0, SEA.act - dt);
+  for (const q of SEA.pops) q.t += dt; SEA.pops = SEA.pops.filter(q => q.t < 1.3);
+  const p = SEA.p, play = SEA.play, k = c => GK.has(c), pr = c => GKP.has(c);
+  const actKey = () => pr('KeyJ') || pr('Space') || pr('Mouse0') || pr('KeyE'), shotKey = () => pr('KeyK') || pr('KeyF') || pr('Mouse2') || pr('ControlLeft');
+  if (SEA.ph === 'court') { if (play && actKey() && !SEA.said) { SEA.said = 1; SEA.phT = Math.max(SEA.phT, 3.2); } if (SEA.phT > 9.5) { SEA.cops = []; SEA.cars = SEA.cars.filter(c => !c.cop); SEA.stars = 0; SEA.ph = 'jail'; SEA.phT = 0; p.x = 0; p.z = .4; p.yaw = Math.PI; p.sp = 0; SEA.cam = null; seaMsg(trR('Срок: 999 лет'), trR('Ну вот и всё.'), 3.5); } return; }
+  if (SEA.ph === 'arrest') { if (SEA.phT > 2.8) { SEA.ph = 'court'; SEA.phT = 0; SEA.said = 0; } stepPeds(dt); return; }
+  let mv = 0, tr = 0;
+  if (play) { mv = (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? .6 : 0); tr = (k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0); }
+  else seaAI(dt, v => { mv = v[0]; tr = v[1]; });
+  if (SEA.ph === 'jail') {
+    SEA.served += dt / 6; // день каждые 6 секунд
+    if (play && actKey()) {
+      if (p.z > 1.3) { SEA.appeals++; seaMsg(trR('Апелляция'), trR('Отклонена.'), 2); snd('thud'); }
+      else if (p.x < -.8 && p.z < .2) { SEA.served += 3; seaPop('Zzz… +3', '#bcd'); }
+      else { const h = rbHit(); SEA.pushups += h ? 2 : 1; p.hop = .2; seaPop(h ? trR('Отжимание ×2') : trR('Отжимание'), h ? '#ffe36a' : '#fff'); }
+    }
+    if (!play && SEA.phT > 24) { const m = SEA.money; seaReset(false); SEA.money = m; return; } // демо: показать круг заново
+  }
+  if (play && shotKey() && SEA.ph !== 'jail') seaShoot();
+  if (play && actKey() && SEA.ph !== 'jail') seaAct();
+  p.yaw += tr * 2.6 * dt * (mv < 0 ? -1 : 1);
+  const spd = SEA.act > 0 ? 0 : mv * (SEA.ph === 'wanted' ? 4.6 : 4.2);
+  p.sp = Math.abs(spd); p.ph += dt * p.sp * 2.4; p.hop = Math.max(0, (p.hop || 0) - dt);
+  let nx = p.x + Math.sin(p.yaw) * spd * dt, nz = p.z + Math.cos(p.yaw) * spd * dt;
+  if (SEA.ph === 'jail') { nx = clamp(nx, -2.2, 2.2); nz = clamp(nz, -1.7, 1.75); if (nx < -1 && nz < .1 && nz > -1.9) nx = Math.max(nx, -1); if (nx > 1.5 && nz < -1) nz = Math.max(nz, -1); }
+  else {
+    nx = clamp(nx, SEA_W.x0, SEA_W.x1); nz = clamp(nz, SEA_W.z0, SEA_W.z1);
+    const S = SEA_SHACK, m = .35; // не проходим сквозь стены лачуги
+    if (nx > S.x0 - m && nx < S.x1 + m && nz > S.z0 - m && nz < S.z1 + m) { const dl = nx - (S.x0 - m), dr = S.x1 + m - nx, db = nz - (S.z0 - m), df = S.z1 + m - nz, mn = Math.min(dl, dr, db, df); if (mn === dl) nx = S.x0 - m; else if (mn === dr) nx = S.x1 + m; else if (mn === db) nz = S.z0 - m; else nz = S.z1 + m; }
+  }
+  p.x = nx; p.z = nz;
+  if (SEA.storm > 0 && SEA.ph === 'home') { SEA.storm -= dt; if (SEA.storm <= 0) { SEA.day++; for (const sp of SEA.spots) if (Math.random() < .6) { sp.done = false; sp.hp = 3; sp.pr = 0; sp.tilt = rnd(-.5, .5); } if (SEA.spots.every(s => s.done)) { const sp = seaPick(SEA.spots); sp.done = false; sp.hp = 3; sp.pr = 0; } seaMsg(trR('Ночью был шторм'), trR('День {0}').replace('{0}', SEA.day), 3); } }
+  stepPeds(dt);
+  // машины: тормозят перед человеком на дороге; копы останавливаются возле героя и выходят
+  for (const c of SEA.cars) {
+    let want = c.vmax;
+    if (c.cop && SEA.ph === 'wanted' && !c.out) { const dx = (p.x - c.x) * c.dir; if (dx < 6 && dx > -30) { want = 0; if (c.v < .5) { c.out = true; for (const s of [-1, 1]) { const m = seaMan('cop'); m.x = c.x + s * 1; m.z = c.z + (c.z < 16 ? -1.5 : 1.5); m.yaw = 0; SEA.cops.push(m); } snd('buzz'); } } }
+    if (c.out) want = 0;
+    for (const m of [p, ...SEA.peds]) { const dx = (m.x - c.x) * c.dir; if (dx > 0 && dx < 7 && Math.abs(m.z - c.z) < 1.6) want = Math.min(want, 0); }
+    c.v += clamp(want - c.v, -14 * dt, 6 * dt); c.x += c.v * c.dir * dt;
+    if (!c.cop) { if (c.x > 75) c.x = -75; if (c.x < -75) c.x = 75; }
+  }
+  for (const m of SEA.cops) { // копы бегут к герою
+    const dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz) || 1; m.yaw = Math.atan2(dx, dz); m.sp = d > .9 ? 4.9 : 0; m.x += dx / d * m.sp * dt; m.z += dz / d * m.sp * dt; m.ph += dt * m.sp * 2.4;
+    if (d < 1 && SEA.ph === 'wanted') { SEA.ph = 'arrest'; SEA.phT = 0; seaMsg(trR('ЗАДЕРЖАН'), trR('Права зачитаны. Вроде бы.'), 2.8); snd('zap'); p.sp = 0; }
+  }
+}
+function stepPeds(dt) {
+  for (const m of SEA.peds) {
+    if (m.down > 0) { m.down -= dt; if (m.down <= 0) { m.panic = 4; m.sp = 1.4; } continue; }
+    m.panic = Math.max(0, m.panic - dt);
+    const v = m.sp * (m.panic > 0 ? 2.8 : 1);
+    m.x += Math.sin(m.yaw) * v * dt; m.z += Math.cos(m.yaw) * v * dt; m.ph += dt * v * 2.6; m.hop = m.panic > 0 ? 0 : Math.max(0, Math.sin(RB.ph * TAU) * .05 * (A.playing ? 1 : 0));
+    if (m.x > 50) { m.x = 50; m.yaw = -Math.PI / 2; } if (m.x < -50) { m.x = -50; m.yaw = Math.PI / 2; }
+    if (m.beach && Math.abs(m.x) < 5.5 && m.z < 2) m.z = Math.min(9, m.z + dt * 2);
+  }
+}
+function seaAI(dt, out) { // демо: чинит дом под музыку, иногда выходит на улицу и… ну вы поняли
+  const p = SEA.p, ai = SEA.ai; ai.t += dt; let tx = null, tz = null;
+  if (SEA.ph === 'jail') { const k = Math.floor(SEA.phT / 4) % 3; tx = [-1.2, 1.2, 0][k]; tz = [-.4, 0, 1.5][k]; if (Math.hypot(tx - p.x, tz - p.z) < .4 && rbHit() === 2 && SEA.act <= 0) { SEA.act = .4; p.hop = .2; SEA.pushups++; } }
+  else if (SEA.ph === 'wanted') { tx = p.x + Math.sin(ai.t * .7) * 8; tz = 6 + Math.cos(ai.t * .5) * 4; }
+  else if (ai.t > ai.shoot) { // пора на улицу
+    const tgt = SEA.peds.filter(m => m.down <= 0 && !m.beach).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+    if (tgt) { tx = tgt.x; tz = Math.min(9.5, tgt.z - 2.5); if (Math.hypot(tx - p.x, tz - p.z) < 2.2) { p.yaw = Math.atan2(tgt.x - p.x, tgt.z - p.z); if (rbHit() === 2) seaShoot(); } }
+  } else {
+    const sp = SEA.spots.filter(s => !s.done).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+    if (sp) { tx = sp.x + sp.nx * .8; tz = sp.z + sp.nz * .8; if (Math.hypot(tx - p.x, tz - p.z) < .5) { if (SEA.act <= 0 && rbHit() >= 1 && Math.random() < .5) seaAct(); out([0, 0]); return; } }
+    else { tx = Math.sin(ai.t * .3) * 6; tz = 5; }
+  }
+  if (tx === null) { out([0, 0]); return; }
+  const want = Math.atan2(tx - p.x, tz - p.z); let d = want - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+  out([Math.hypot(tx - p.x, tz - p.z) > .35 && Math.abs(d) < .7 ? 1 : 0, clamp(d * 2, -1, 1)]);
+}
+/* ---------- рисование ---------- */
+function seaFrame(x, W, H, dt, big) {
+  seaStep(dt);
+  const lo = lowfx(), rw = Math.min(W, big ? (lo ? 480 : 900) : (lo ? 200 : 320)), rh = Math.max(60, Math.round(rw * H / W));
+  if (!SEA.c) { SEA.c = document.createElement('canvas'); SEA.x = SEA.c.getContext('2d'); }
+  if (SEA.c.width !== rw || SEA.c.height !== rh) { SEA.c.width = rw; SEA.c.height = rh; }
+  const g = SEA.x; seaDraw(g, rw, rh, big);
+  x.imageSmoothingEnabled = true; x.drawImage(SEA.c, 0, 0, W, H);
+  GKP.clear();
+}
+function seaDraw(x, W, H, big) {
+  const t = SEA.t, p = SEA.p, s = W / 320;
+  if (SEA.ph === 'court') return seaCourt(x, W, H, s);
+  const jail = SEA.ph === 'jail';
+  // камера: сзади и чуть сверху, мягко догоняет (в тюрьме — за решёткой, смотрит в камеру)
+  let cam;
+  if (jail) cam = { x: p.x * .3, y: 2.3, z: 4.6, yaw: Math.PI, pitch: .2 };
+  else {
+    const want = { x: p.x - Math.sin(p.yaw) * 5.6, y: 3, z: p.z - Math.cos(p.yaw) * 5.6, yaw: p.yaw };
+    { // камера не залезает в стены лачуги: ближе к герою и выше
+      const S = SEA_SHACK, m = .45, dx = want.x - p.x, dz = want.z - p.z; let t0 = 0, t1 = 1, hit = true;
+      for (const [o, d, a, b] of [[p.x, dx, S.x0 - m, S.x1 + m], [p.z, dz, S.z0 - m, S.z1 + m]]) {
+        if (Math.abs(d) < 1e-6) { if (o < a || o > b) hit = false; continue; }
+        let ta = (a - o) / d, tb = (b - o) / d; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+      }
+      if (hit && t0 <= t1 && t0 > 0 && t0 < 1) { const t = Math.max(.2, t0 - .04); want.x = p.x + dx * t; want.z = p.z + dz * t; want.y += (1 - t) * 3.2; }
+    }
+    if (SEA.ph === 'arrest') { want.x = p.x + 4; want.z = p.z - 4; want.yaw = Math.atan2(p.x - want.x, p.z - want.z); want.y = 2; }
+    const c = SEA.cam || (SEA.cam = Object.assign({}, want));
+    let dy = want.yaw - c.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    c.yaw += dy * .09; c.x += (want.x - c.x) * .12; c.z += (want.z - c.z) * .12; c.y += (want.y - c.y) * .1;
+    cam = { x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: .2 + Math.max(0, c.y - 3) * .12 };
+  }
+  s3Cam(cam.x, cam.y, cam.z, cam.yaw, cam.pitch, W, H);
+  // небо: закат, солнце у горизонта
+  const hy = H / 2 - S3.F * Math.tan(cam.pitch);
+  if (jail) { x.fillStyle = '#2a2a30'; x.fillRect(0, 0, W, H); S3.fogC = [42, 42, 48]; S3.fogA = 12; S3.fogB = 40; }
+  else {
+    const sk = x.createLinearGradient(0, 0, 0, Math.max(1, hy)); sk.addColorStop(0, '#3a2a7a'); sk.addColorStop(.55, '#ff5f8f'); sk.addColorStop(1, '#ffbe76');
+    x.fillStyle = sk; x.fillRect(0, 0, W, Math.max(0, hy) + 1); x.fillStyle = '#ffbe76'; x.fillRect(0, hy, W, H - hy);
+    const sun = s3Pt(cam.x - 300, 30, cam.z - 900); if (sun) { const r = 26 * s * (1 + A.bass * .15); x.fillStyle = '#ffe9a0'; x.beginPath(); x.arc(sun[0], Math.min(sun[1], hy - r * .3), r, 0, TAU); x.fill(); }
+    S3.fogC = [255, 178, 140]; S3.fogA = 32; S3.fogB = 110;
+  }
+  const kick = A.playing ? A.bass : 0;
+  if (jail) seaJailWorld(t); else seaWorld(t, kick);
+  for (const c of SEA.cars) if (Math.abs(c.x - cam.x) < 90) s3Car(c, t);
+  if (!jail) for (const m of SEA.peds) s3Man(m, null);
+  for (const m of SEA.cops) s3Man(m, null);
+  const tool = SEA.gun > 0 ? 'gun' : SEA.act > 0 || (!jail && seaNear()) ? ((SEA.actK || (seaNear() || {}).k) === 'paint' ? 'brush' : 'hammer') : null;
+  s3Man(p, jail ? null : tool);
+  if (jail) for (let i = -6; i <= 6; i++) s3Box(i * .4, 0, 2.05, .07, 3.2, .07, 0, '#2a2a2e', { bias: -.2 });
+  s3Flush(x, jail ? null : () => { const hg = x.createLinearGradient(0, hy - 2, 0, hy + H * .14); hg.addColorStop(0, 'rgba(255,178,140,.9)'); hg.addColorStop(1, 'rgba(255,178,140,0)'); x.fillStyle = hg; x.fillRect(0, hy - 2, W, H * .14 + 2); });
+  // звёздочки над упавшими, вспышка выстрела
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (const m of SEA.peds) if (m.down > 0) { const q = s3Pt(m.x, .7, m.z); if (q && q[2] < 40) { const r = 9 * s * 3 / Math.max(2, q[2]) * 2; for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; x.fillStyle = '#ffe36a'; x.font = `${Math.max(6, r * 1.4) | 0}px system-ui`; x.fillText('★', q[0] + Math.cos(a) * r * 1.6, q[1] - r + Math.sin(a) * r * .5); } } }
+  if (SEA.flash > 0) { const q = s3Pt(p.x + Math.sin(p.yaw) * .9 + Math.cos(p.yaw) * .33, 1.35, p.z + Math.cos(p.yaw) * .9 - Math.sin(p.yaw) * .33); if (q) { x.fillStyle = '#fff3a0'; x.beginPath(); x.arc(q[0], q[1], 7 * s, 0, TAU); x.fill(); } }
+  if (SEA.cops.length || SEA.cars.some(c => c.cop && c.siren)) { const on = RB.n % 2 === 0; x.fillStyle = on ? 'rgba(255,40,60,.10)' : 'rgba(40,90,255,.10)'; x.fillRect(0, 0, W, H); }
+  seaHud(x, W, H, s, big, jail);
+}
+function seaTxt(x, str, X, Y, px, col, al) { x.font = `italic 900 ${px | 0}px system-ui, sans-serif`; x.textAlign = al || 'center'; x.lineWidth = Math.max(2, px / 6); x.strokeStyle = 'rgba(0,0,0,.85)'; x.strokeText(str, X, Y); x.fillStyle = col; x.fillText(str, X, Y); }
+function seaHud(x, W, H, s, big, jail) {
+  const p = SEA.p; x.textBaseline = 'middle';
+  // деньги и «звёзды розыска» справа сверху
+  seaTxt(x, '$' + String(SEA.money).padStart(6, '0'), W - 8 * s, 14 * s, 15 * s, '#7dff8a', 'right');
+  if (!jail) for (let i = 0; i < 5; i++) { const on = i < SEA.stars, bl = on && SEA.ph === 'wanted' && RB.n % 2; seaTxt(x, '★', W - 10 * s - i * 13 * s, 31 * s, 13 * s, on ? (bl ? '#fff' : '#ffd23f') : 'rgba(255,255,255,.25)', 'right'); }
+  // список дел / срок
+  x.textAlign = 'left';
+  if (jail) {
+    seaTxt(x, trR('Срок: 999 лет'), 8 * s, 14 * s, 11 * s, '#fff', 'left');
+    seaTxt(x, trR('Отсижено: {0} дн.').replace('{0}', Math.floor(SEA.served)), 8 * s, 28 * s, 9 * s, '#cfd8e3', 'left');
+    if (SEA.pushups) seaTxt(x, trR('Отжимания: {0}').replace('{0}', SEA.pushups), 8 * s, 40 * s, 9 * s, '#cfd8e3', 'left');
+  } else if (big || W >= 300) {
+    const nb = SEA.spots.filter(z => z.k === 'board'), np = SEA.spots.filter(z => z.k === 'paint');
+    seaTxt(x, trR('Дела по дому'), 8 * s, 14 * s, 10 * s, '#ffd2e6', 'left');
+    seaTxt(x, trR('Забить доски') + ` ${nb.filter(z => z.done).length}/${nb.length}`, 8 * s, 27 * s, 8.5 * s, '#fff', 'left');
+    seaTxt(x, trR('Покрасить стены') + ` ${np.filter(z => z.done).length}/${np.length}`, 8 * s, 38 * s, 8.5 * s, '#fff', 'left');
+  }
+  // радар слева снизу
+  if (!jail && (big || W >= 300)) {
+    const R = 22 * s, cx = 8 * s + R, cy = H - 8 * s - R; x.save(); x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.fillStyle = 'rgba(20,30,40,.6)'; x.fill(); x.clip();
+    const sc = R / 30, fs = Math.sin(p.yaw), fc = Math.cos(p.yaw), P = (wx, wz) => { const dx = wx - p.x, dz = wz - p.z; return [cx + (dx * fc - dz * fs) * sc, cy - (dx * fs + dz * fc) * sc]; };
+    x.fillStyle = 'rgba(80,80,90,.9)'; for (const z0 of [12.4]) { const a = P(-60, z0), b = P(60, z0), c = P(60, z0 + 7.2), d = P(-60, z0 + 7.2); x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.lineTo(...c); x.lineTo(...d); x.fill(); }
+    x.fillStyle = 'rgba(40,150,200,.8)'; { const a = P(-80, -12), b = P(80, -12), c = P(80, -60), d = P(-80, -60); x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.lineTo(...c); x.lineTo(...d); x.fill(); }
+    const h = P(0, -2); x.fillStyle = '#ffd23f'; x.fillRect(h[0] - 3 * s, h[1] - 3 * s, 6 * s, 6 * s);
+    for (const c of SEA.cops) { const q = P(c.x, c.z); x.fillStyle = RB.n % 2 ? '#ff3a4a' : '#3a7aff'; x.beginPath(); x.arc(q[0], q[1], 2.2 * s, 0, TAU); x.fill(); }
+    x.restore(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(cx, cy - 4 * s); x.lineTo(cx - 3 * s, cy + 3 * s); x.lineTo(cx + 3 * s, cy + 3 * s); x.fill();
+  }
+  // подсказка у задания
+  if (SEA.play && !jail && SEA.ph === 'home') { const sp = seaNear(); if (sp) seaTxt(x, sp.k === 'board' ? trR('J — забить доску (в долю сильнее)') : trR('J — красить (в долю быстрее)'), W / 2, H - 12 * s, 9 * s, '#fff'); }
+  if (SEA.play && jail) { const t = p.z > 1.3 ? trR('J — подать апелляцию') : p.x < -.8 && p.z < .2 ? trR('J — поспать') : trR('J — отжиматься'); seaTxt(x, t, W / 2, H - 12 * s, 9 * s, '#fff'); }
+  for (let i = 0; i < SEA.pops.length; i++) { const q = SEA.pops[i]; x.globalAlpha = Math.max(0, 1 - q.t / 1.3); seaTxt(x, q.txt, W / 2, H * .4 - q.t * 18 * s - i * 12 * s, 11 * s, q.col); } x.globalAlpha = 1;
+  if (SEA.msgT > 0) { const a = Math.min(1, SEA.msgT * 2); x.globalAlpha = a; seaTxt(x, SEA.msg, W / 2, H * .3, 22 * s, '#ff6fb0'); if (SEA.sub) seaTxt(x, SEA.sub, W / 2, H * .3 + 19 * s, 10 * s, '#7ff3ff'); x.globalAlpha = 1; }
+  if (SEA.logo > 0) { x.globalAlpha = Math.min(1, SEA.logo); seaTxt(x, trR('ЛАЧУГА У МОРЯ'), W / 2, H * .5, 24 * s, '#ff6fb0'); seaTxt(x, trR('криминальная история одного ремонта'), W / 2, H * .5 + 18 * s, 9 * s, '#7ff3ff'); x.globalAlpha = 1; }
+  if (SEA.ph === 'arrest') { x.fillStyle = `rgba(0,0,0,${Math.min(.5, SEA.phT * .3).toFixed(2)})`; x.fillRect(0, 0, W, H); }
+}
+// суд: плоская сценка, судья стучит молотком в долю, приговор
+function seaCourt(x, W, H, s) {
+  const T = SEA.phT;
+  x.fillStyle = '#5a3a26'; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 9; i++) { x.fillStyle = i % 2 ? '#6a4630' : '#5f3f2b'; x.fillRect(i * W / 9, 0, W / 9, H * .62); }
+  x.fillStyle = '#3e2718'; x.fillRect(0, H * .62, W, H * .38);
+  // герб без надписей: круг с весами
+  const ex = W / 2, ey = H * .16; x.fillStyle = '#c9a24a'; x.beginPath(); x.arc(ex, ey, 18 * s, 0, TAU); x.fill(); x.strokeStyle = '#5a3a26'; x.lineWidth = 2 * s; x.beginPath(); x.moveTo(ex, ey - 11 * s); x.lineTo(ex, ey + 10 * s); x.moveTo(ex - 11 * s, ey - 5 * s); x.lineTo(ex + 11 * s, ey - 5 * s); x.stroke(); x.beginPath(); x.arc(ex - 10 * s, ey + 2 * s, 4 * s, 0, Math.PI); x.arc(ex + 10 * s, ey + 2 * s, 4 * s, 0, Math.PI); x.stroke();
+  // судья за трибуной
+  const jx = W / 2, jy = H * .46, bang = RB.ph < .15 && T > 1 && T < 8.5;
+  x.fillStyle = '#e6c09a'; x.beginPath(); x.arc(jx, jy - 22 * s, 11 * s, 0, TAU); x.fill();
+  x.fillStyle = '#f2f2f2'; for (const k of [-1, 1]) for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(jx + k * (10 + i * 1.5) * s, jy - 24 * s + i * 6 * s, 5 * s, 0, TAU); x.fill(); }
+  x.fillStyle = '#151515'; x.fillRect(jx - 20 * s, jy - 11 * s, 40 * s, 30 * s);
+  x.fillStyle = '#7a4a2a'; x.fillRect(W * .2, jy + 4 * s, W * .6, H * .2); x.fillStyle = '#8f5a34'; x.fillRect(W * .2, jy + 4 * s, W * .6, 5 * s);
+  x.save(); x.translate(jx + 26 * s, jy + 2 * s); x.rotate(bang ? .3 : -.6); x.fillStyle = '#5a3418'; x.fillRect(-2 * s, -16 * s, 4 * s, 16 * s); x.fillRect(-7 * s, -20 * s, 14 * s, 6 * s); x.restore();
+  if (bang) { x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(0, 0, W, H); }
+  // герой на скамье, спиной к нам
+  x.fillStyle = '#f2f2f2'; x.fillRect(W / 2 - 14 * s, H * .78, 28 * s, 26 * s); x.fillStyle = '#e0b08a'; x.beginPath(); x.arc(W / 2, H * .76, 9 * s, 0, TAU); x.fill(); x.fillStyle = '#e8423b'; x.fillRect(W / 2 - 10 * s, H * .72, 20 * s, 5 * s);
+  const lines = [[0, trR('Дело: стрельба по прохожему на ровном месте.')], [1.8, trR('Подсудимый, вам есть что сказать?')], [3.2, SEA.said || !SEA.play ? trR('— Я вообще-то дом чинил…') : trR('J — ответить')], [5.2, trR('Приговор: 999 лет.')], [7, trR('Следующий!')]];
+  let y = H * .64; x.textAlign = 'center';
+  for (const [t0, str] of lines) if (T > t0) { seaTxt(x, str, W / 2, y + 2 * s, (str === lines[3][1] ? 13 : 9) * s, str === lines[3][1] ? '#ff6fb0' : '#fff'); y += 13 * s; }
+}
+
 function drawGame(mode, x, W, H, dt, big, hud) {
+  if (mode === 'sea') { H -= hud || 0; seaFrame(x, W, H, Math.min(dt, .1), big); return; }
   if (mode === 'nest') { H -= hud || 0; nsFrame(x, W, H, Math.min(dt, .1)); GKP.clear(); return; }
   if (WALKS.includes(mode)) { const X = walkX(mode); H -= hud || 0; if (X) X.draw(x, W, H, Math.min(dt, .1), big, { A, RB, GK, GKP, lo: lowfx(), console: cfg.top === 'console' ? cfg.con : '' }); else { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); } GKP.clear(); return; }
   H -= hud || 0; // MMO-сценке нужна нижняя панель умений — не прячем её под строку плеера
@@ -4054,7 +4472,7 @@ function plNext() { cfg.plCol = (cfg.plCol + 1) % PLCOL.length; saveCfg(); PL.fl
 let monT = 0;
 function monClick() { clearTimeout(monT); gameMenu(); } // обычный клик по экрану — сразу меню игр во весь экран (Денис 12:46: «сделай проще»)
 /* ---- меню игр: крупные карточки, управление коротко, Esc — выход ---- */
-const GICON = { fps: '🔫', plat: '🏃', mmo: '🧙', fight: '🥋', slash: '⚔️', tds: '🗡️', quest: '☢️', beach: '🏖️', forest: '🌲', nest: '🪆' };
+const GICON = { fps: '🔫', plat: '🏃', mmo: '🧙', fight: '🥋', slash: '⚔️', tds: '🗡️', quest: '☢️', beach: '🏖️', forest: '🌲', nest: '🪆', station: '🚀', sea: '🌴' };
 const GHELP = {
   fps: 'WASD — идти, мышь — целиться, ЛКМ — огонь, 1–5 — оружие, R — перезарядка',
   plat: '←/→ — бег, Пробел — прыжок, J или ЛКМ — огонь',
@@ -4065,7 +4483,9 @@ const GHELP = {
   quest: 'WASD — ходить, Пробел или ЛКМ — стрелять и отвечать «да»',
   beach: 'WASD или стрелки — гулять',
   forest: 'WASD или стрелки — гулять',
-  nest: 'Пробел — пауза, ←/→ — треки, ↑/↓ — громкость'
+  nest: 'Пробел — пауза, ←/→ — треки, ↑/↓ — громкость',
+  station: 'W/S — идти, A/D — поворот, Пробел, J или ЛКМ — огонь',
+  sea: 'WASD — ходить, J или ЛКМ — чинить, K или ПКМ — выстрелить (не надо)'
 };
 const gmOpen = () => !!(full && full.querySelector('.dk-gm'));
 function gameMenu() {

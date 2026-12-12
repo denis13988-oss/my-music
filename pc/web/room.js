@@ -137,6 +137,7 @@ function stickerFace(e, mini) {
   if (!e) return '';
   if (e.startsWith('emb:')) return embSvg(e.slice(4)).replace('class="rm-emb"', mini ? 'width="24" height="18"' : 'class="rm-emb"');
   if (e.startsWith('img:')) return `<img alt="" src="${base()}${E(e.slice(4))}">`;
+  if (e.startsWith('stk:')) return `<img alt="" class="st-cimg" src="${base()}${E(e.slice(4))}">`;
   return E(e);
 }
 
@@ -369,9 +370,14 @@ function fixState(s) {
   s.shelves = s.shelves.slice(0, SHELF_N).map(a => (Array.isArray(a) ? a : []).filter(k => typeof k === 'string').slice(0, SHELF_MAX));
   if (!Array.isArray(s.stickers)) s.stickers = [];
   s.stickers = s.stickers.filter(o => o && typeof o.e === 'string' && isFinite(o.x) && isFinite(o.y));
+  for (const o of s.stickers) { const k = Math.min(1, 300 / Math.max(o.w || 90, o.h || 90)); if (k < 1) { o.w = Math.round(o.w * k); o.h = Math.round(o.h * k); } }
   if (!s.albumSt || typeof s.albumSt !== 'object') s.albumSt = {};
   if (!s.pose || typeof s.pose !== 'object') s.pose = {};
+  // зазор перед альбомом на полке (px): альбом стоит там, куда его поставили, а не прижат влево
+  if (!s.gap || typeof s.gap !== 'object') s.gap = {};
+  for (const k in s.gap) if (!(s.gap[k] > 0) || !isFinite(s.gap[k])) delete s.gap[k]; else s.gap[k] = Math.min(900, Math.round(s.gap[k]));
   if (!Array.isArray(s.surfSt)) s.surfSt = [];
+  for (const o of s.surfSt) if (o && o.sz > 220) o.sz = 220;
   if (!s.fmt || typeof s.fmt !== 'object') s.fmt = {};
   if (s.libFmt !== 'auto' && !PLAYERS[s.libFmt]) s.libFmt = 'auto';
   if (!Array.isArray(s.photos)) s.photos = [];
@@ -399,7 +405,7 @@ const fmtOf = k => (state.fmt && PLAYERS[state.fmt[k]] ? state.fmt[k] : state.ki
 const curModel = () => state.model[state.kind];
 const curColor = () => { const cs = PLAYERS[state.kind].models[curModel()].colors; return cs[(state.color[state.kind] || 0) % cs.length][1]; };
 function onShelves(k) { return state.hero === k || state.shelves.some(a => a.includes(k)); }
-function removeEverywhere(k) { state.shelves = state.shelves.map(a => a.filter(x => x !== k)); if (state.hero === k) state.hero = null; }
+function removeEverywhere(k) { state.shelves.forEach((a, si) => { const i = a.indexOf(k); if (i >= 0) shelfRemove(si, i); }); if (state.gap) delete state.gap[k]; state.shelves = state.shelves.map(a => a.filter(x => x !== k)); if (state.hero === k) state.hero = null; }
 
 /* ================= сцена ================= */
 // Мир 1600×900. Стена — плоскость z=0, поэтому её точки на экране совпадают с координатами (удобно таскать наклейки).
@@ -506,7 +512,7 @@ function renderAll() {
   if (elWin) WX.c = elWin.getContext('2d'), WX.drawn = 0;
   renderShelves(); renderHero(); renderPlayer(); renderStickers(); renderCat();
   window.RoomSurfaces = [
-    ...SHELVES.map((s, i) => ({ id: 'shelf' + i, x: s.x, y: s.y, z0: 0, z1: SHELF_D, w: s.w, used: shelfLayout(i).end })),
+    ...SHELVES.map((s, i) => ({ id: 'shelf' + i, x: s.x, y: s.y, z0: 0, z1: SHELF_D, w: s.w, used: shelfLayout(i).end, albums: albSpans(i) })),
     { id: 'sill', x: WIN.x - 30, y: WIN.y + WIN.h + 18, z0: 0, z1: 110, w: WIN.w + 60, used: 0 },
     { id: 'cab', x: CAB.x, y: CAB.y, z0: 0, z1: CAB.d, w: CAB.w, used: 0 }
   ];
@@ -593,11 +599,21 @@ const ARR_PAT = {
   face: ['face'], over: ['over'], lean: ['lean', 'tilt']
 };
 const POSES = { face: 'Ровно', lean: 'С наклоном к стене', tilt: 'Набок', over: 'Внахлёст' };
+// где на полке стоят альбомы: [[x0,x1],…] в мировых координатах (альбомы теперь можно ставить с промежутками)
+function albSpans(si) {
+  const s = SHELVES[si], out = [];
+  for (const o of shelfLayout(si)) {
+    const a = s.x + o.x - 4, b = s.x + o.x + o.W + 4, l = out[out.length - 1];
+    if (l && a <= l[1] + 6) l[1] = Math.max(l[1], b); else out.push([a, b]);
+  }
+  return out;
+}
 function shelfLayout(si) {
   const keys = state.shelves[si], pat = ARR_PAT[state.arr] || ARR_PAT.mix, out = [];
   let x = 18, run = 0;
   for (let i = 0; i < keys.length; i++) {
     const [W, H, T] = MEDIA_SIZE[fmtOf(keys[i])], j = keyHash(keys[i]);
+    const g = state.gap && state.gap[keys[i]]; if (g > 0) { x += g; run = 0; }
     const pose = (state.pose && POSES[state.pose[keys[i]]] && state.pose[keys[i]]) || pat[(i + si * 3) % pat.length];
     if (pose === 'over') {
       // ряд внахлёст: каждый следующий чуть ближе и правее, видно край обложки предыдущего
@@ -635,7 +651,11 @@ function renderShelves() {
     const L = shelfLayout(si);
     el.querySelector('.items').innerHTML = L.map((it, i) => itemHtml(it, si, i)).join('') +
       (L.length ? '' : `<div class="sh-empty">${E(trR('Перетащи сюда альбомы из «Мои альбомы»'))}</div>`);
+    const sf = (window.RoomSurfaces || []).find(o => o && o.id === 'shelf' + si);
+    if (sf) { sf.used = L.end; sf.albums = albSpans(si); }
   });
+  // модулям (предметы): альбомы переставили — RoomSurfaces[].used/albums уже обновлены
+  if (window.RoomSurfaces) emit('room-shelves', { surfaces: window.RoomSurfaces });
 }
 // рамки супер-альбома (Денис: золото было слишком вычурным; рамку выбирать, в т. ч. свою)
 const FRAMES = {
@@ -723,6 +743,7 @@ function syncPlayerAnim(force) {
 /* ---- наклейки на стене ---- */
 function stickerInner(e) {
   if (e.startsWith('alb:')) { const r = rec(e.slice(4)); return `<div class="st-alb">${face3(r || { name: '?' }, 100, 100)}</div>`; }
+  if (e.startsWith('stk:')) return `<div class="st-cs"><img alt="" draggable="false" src="${base()}${E(e.slice(4))}"></div>`;
   if (e.startsWith('img:')) return `<div class="st-ph"><img alt="" draggable="false" src="${base()}${E(e.slice(4))}"></div>`;
   return `<div class="st-e">${stickerFace(e)}</div>`;
 }
@@ -768,10 +789,13 @@ function stSurfAt(el, x, y) {
     const rt = f.closest(sel); if (!rt) continue;
     const faces = [...rt.querySelectorAll('.f')], fi = faces.indexOf(f); if (fi < 0) return null;
     const r = f.getBoundingClientRect(); if (r.width < 6 || r.height < 6) return null;
+    if (r.width / (f.offsetWidth || r.width) < .3 || r.height / (f.offsetHeight || r.height) < .25) return null;
     return { on: stKey(on), fi, fx: clamp((x - r.left) / r.width, .04, .96), fy: clamp((y - r.top) / r.height, .04, .96), fw: f.offsetWidth || 100, sc: Math.max(.05, r.width / (f.offsetWidth || r.width)) };
   }
   return null;
 }
+const ST_MAX = 300;                                                 // наклейка на стене: не больше 300 px мира
+const surfCap = f => Math.max(24, Math.min(220, (f && f.offsetWidth || 200) * .7));   // на поверхности: ≤ 70% грани и ≤ 220 px
 function renderSurfSt() {
   if (!world) return;
   world.querySelectorAll('.st-surf').forEach(e => e.remove());
@@ -780,6 +804,7 @@ function renderSurfSt() {
     if (base === 'pl' && s.on !== stKey('pl')) continue;
     const rt = stRoot(base); if (!rt) continue;
     const f = rt.querySelectorAll('.f')[s.fi]; if (!f) continue;
+    const cap = surfCap(f); if (s.sz > cap) s.sz = Math.round(cap);
     const d = document.createElement('span'); d.className = 'st-surf'; d.dataset.u = s.u;
     d.style.cssText = `left:${s.fx * 100}%;top:${s.fy * 100}%;width:${s.sz}px;height:${s.sz}px;transform:translate(-50%,-50%) rotate(${s.r || 0}deg)`;
     d.innerHTML = stickerInner(s.e); f.appendChild(d);
@@ -1820,6 +1845,15 @@ function bindScene() {
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);
   window.addEventListener('pointercancel', () => endDrag(null));
+  window.addEventListener('blur', () => { if (drag) endDrag(null); });
+  // картинку из папки можно бросить прямо в уголок: станет своим стикером там, где отпустили (если там видна стена)
+  view.addEventListener('dragover', e => { if (e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  view.addEventListener('drop', e => {
+    const f = e.dataTransfer && [...e.dataTransfer.files].find(x => /^image\//.test(x.type)); if (!f) return;
+    e.preventDefault(); e.stopPropagation();
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    addCustomSticker(f, el && wallFreeAt(el, e.clientX, e.clientY) ? toWorld(e.clientX, e.clientY) : null);
+  });   // окно потеряло фокус посреди перетаскивания — призрак не залипает
   view.addEventListener('mousemove', e => { const r = view.getBoundingClientRect(); parT = [(e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1]; });
   view.addEventListener('mouseleave', () => { parT = [0, 0]; });
   view.addEventListener('wheel', onWheel, { passive: false });
@@ -1871,6 +1905,9 @@ function barAuto() {
 function onDown(e) {
   if (e.button !== 0 || insOpen) return;
   const t = e.target;
+  const sf0 = t.closest('.st-surf');
+  world.querySelectorAll('.st-surf.sel').forEach(x => { if (x !== sf0) x.classList.remove('sel'); });
+  if (sf0) { e.preventDefault(); sf0.classList.add('sel'); selectSt(null); return; }
   const st0 = t.closest('.rm-st');
   if (st0) { e.preventDefault(); selectSt(st0.dataset.u); const s = state.stickers.find(o => o.u === st0.dataset.u); const [wx, wy] = toWorld(e.clientX, e.clientY); drag = { src: 'sticker', s, dx: s.x - wx, dy: s.y - wy, x0: e.clientX, y0: e.clientY, moved: false }; return; }
   selectSt(null);
@@ -1933,6 +1970,45 @@ function showGhost(d) {
   else { const r = rec(d.k); g.innerHTML = `<div class="gh-alb">${face3(r || { name: '?' }, 90, 90)}</div>`; }
   g.hidden = false;
 }
+// Свободная расстановка на полке (Денис: на удлинённый край ничего не ставилось — альбомы всегда прижимались влево).
+// Перед альбомом хранится зазор state.gap[k]; остальные альбомы полки остаются на своих местах.
+// снять альбом с полки так, чтобы соседи справа не съехали влево
+function shelfRemove(si, i) {
+  if (!state.gap) state.gap = {};
+  const keys = state.shelves[si]; if (!keys || i < 0 || i >= keys.length) return;
+  const old = albX(si), k = keys.splice(i, 1)[0]; if (state.gap) delete state.gap[k];
+  const q = keys[i]; if (q === undefined) return;
+  delete state.gap[q]; const o = shelfLayout(si).find(v => v.k === q);
+  if (o && isFinite(old[q]) && old[q] - o.x > 8) state.gap[q] = Math.round(old[q] - o.x);
+}
+function albX(si) { const m = {}; for (const o of shelfLayout(si)) m[o.k] = o.x; return m; }
+function placeGap(si, k, wx, old) {
+  if (!state.gap) state.gap = {};
+  const s = SHELVES[si], keys = state.shelves[si], at = keys.indexOf(k);
+  delete state.gap[k];
+  if (isFinite(wx)) {
+    const o = shelfLayout(si).find(v => v.k === k);
+    if (o) { const want = wx - s.x - o.W / 2; if (want - o.x > 8) state.gap[k] = Math.round(want - o.x); }
+  }
+  // следующие альбомы стоят где стояли (если хватает места)
+  for (let i = at + 1; i < keys.length; i++) {
+    const q = keys[i], was = old && old[q]; delete state.gap[q];
+    if (!isFinite(was)) continue;
+    const o = shelfLayout(si).find(v => v.k === q); if (o && was - o.x > 8) state.gap[q] = Math.round(was - o.x);
+  }
+  squeeze(si);
+}
+// не влезает в полку — сначала съедаем зазоры справа налево
+function squeeze(si) {
+  if (!state.gap) state.gap = {};
+  const s = SHELVES[si], keys = state.shelves[si]; let guard = 0;
+  while (guard++ < 40) {
+    const over = shelfLayout(si).end - (s.w - 10); if (over <= 0) return;
+    let j = keys.length - 1; while (j >= 0 && !(state.gap[keys[j]] > 0)) j--;
+    if (j < 0) return;
+    const g = state.gap[keys[j]] - over; if (g > 8) state.gap[keys[j]] = Math.round(g); else delete state.gap[keys[j]];
+  }
+}
 function dropTarget(x, y) {
   const g = root.querySelector('.rm-drag'); g.hidden = true;
   const el = document.elementFromPoint(x, y); g.hidden = !drag || drag.src === 'sticker';
@@ -1955,7 +2031,7 @@ function dropTarget(x, y) {
   if (si >= 0) {
     const its = [...elShelves[si].querySelectorAll('.rm-it')];
     let idx = 0; for (const it of its) { const r = (it.querySelector('.f-front') || it).getBoundingClientRect(); if (x > r.left + r.width / 2) idx = +it.dataset.i + 1; }
-    return { t: 'shelf', si, idx };
+    return { t: 'shelf', si, idx, wx: toWorld(x, y)[0] };
   }
   // цели модулей в WebGL (ящик стола и т.п.): Room3D.addDrop(id, mesh, {hover})
   if (R3D.state === 'on' && window.Room3D && Room3D.dropAt) { const d3 = Room3D.dropAt(x, y); if (d3) return { t: 'ext', id: d3.id, el: null, d3 }; }
@@ -1971,11 +2047,10 @@ function wallFreeAt(el, x, y) {
   return true;
 }
 // наклейки, оказавшиеся за предметами (старые версии позволяли), переносим на свободную стену — иначе их не достать
-function rescueStickers() {
-  if (!visible || !elStk) return;
+// поиск места на стене, где её реально видно (не за предметами и не поверх других наклеек)
+function wallProbe() {
   const vr = view.getBoundingClientRect(), tx = fitX + camX * 230 * fitK;
-  // стена в плоскости z=0: перспектива её не масштабирует, мир → экран линейно
-  const scr = (x, y) => [vr.left + tx + x * fitK, vr.top + fitY + y * fitK];
+  const scr = (x, y) => [vr.left + tx + x * fitK, vr.top + fitY + y * fitK];   // стена в плоскости z=0: мир → экран линейно
   const gl = () => R3D.state === 'on' && window.Room3D && Room3D.ready && Room3D.wallVisible;
   const freeAt = (cx, cy, own) => {
     const top = document.elementFromPoint(cx, cy); if (!top) return false;
@@ -1983,17 +2058,25 @@ function rescueStickers() {
     return (own && own.contains(top)) || wallFreeAt(top, cx, cy);
   };
   const areaFree = (x, y, w, h, own) => [[0, 0], [-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4]].every(([a, b]) => { const [cx, cy] = scr(x + a * w, y + b * h); return freeAt(cx, cy, own); });
+  const spot = (w, h, skip) => {
+    for (let y = 40; y < 600; y += 30) for (let x = 560; x < 1700; x += 40) {
+      if (state.stickers.some(o => o !== skip && Math.abs(o.x - x) < (o.w + w) / 2 && Math.abs(o.y - y) < (o.h + h) / 2)) continue;
+      if (areaFree(x, y, w, h, null)) return [x, y];
+    }
+    return null;
+  };
+  return { areaFree, spot };
+}
+function freeWallSpot(w, h) { if (!visible || !view) return null; try { return wallProbe().spot(w, h, null); } catch (e) { return null; } }
+function rescueStickers() {
+  if (!visible || !elStk) return;
+  const P = wallProbe();
   let moved = 0;
   for (const s of state.stickers) {
     const d = elStk.querySelector(`.rm-st[data-u="${s.u}"]`); if (!d) continue;
-    if (areaFree(s.x, s.y, s.w * .6, s.h * .6, d)) continue;
-    let spot = null;
-    for (let y = 40; y < 600 && !spot; y += 30) for (let x = 560; x < 1700 && !spot; x += 40) {
-      if (state.stickers.some(o => o !== s && Math.abs(o.x - x) < (o.w + s.w) / 2 && Math.abs(o.y - y) < (o.h + s.h) / 2)) continue;
-      if (areaFree(x, y, s.w, s.h, null)) spot = [x, y];
-    }
-    if (!spot) continue;
-    s.x = spot[0]; s.y = spot[1]; moved++;
+    if (P.areaFree(s.x, s.y, s.w * .6, s.h * .6, d)) continue;
+    const sp = P.spot(s.w, s.h, s); if (!sp) continue;
+    s.x = sp[0]; s.y = sp[1]; moved++;
     d.style.left = s.x + 'px'; d.style.top = s.y + 'px';
   }
   if (moved) { save(); renderStickers(); toastR(trR('Наклейки, спрятанные за предметами, перенёс на свободную стену')); }
@@ -2019,7 +2102,7 @@ function endDrag(t) {
   if (d.src === 'stk') {
     if (t && t.t === 'cover') { const a = state.albumSt[t.k] = state.albumSt[t.k] || []; if (a.length >= 12) return toastR(trR('На обложке уже много наклеек')); a.push({ e: d.e, x: +t.fx.toFixed(3), y: +t.fy.toFixed(3), s: +clamp(GHOST_PX / Math.max(20, t.cw), .12, .9).toFixed(3) }); save(); renderShelves(); renderHero(); sfx('click'); return; }
     if (t && t.t === 'wall') addStickerAt(d.e, [t.x, t.y], GHOST_PX / fitK);
-    if (t && t.t === 'surf') { state.surfSt.push({ u: uid(), e: d.e, on: t.on, fi: t.fi, fx: +t.fx.toFixed(3), fy: +t.fy.toFixed(3), sz: Math.round(clamp(GHOST_PX / t.sc, 16, t.fw * .9)), r: Math.round(rnd(-10, 10)) }); if (state.surfSt.length > 120) state.surfSt.shift(); save(); renderSurfSt(); sfx('puff'); }
+    if (t && t.t === 'surf') { state.surfSt.push({ u: uid(), e: d.e, on: t.on, fi: t.fi, fx: +t.fx.toFixed(3), fy: +t.fy.toFixed(3), sz: Math.round(clamp(GHOST_PX / t.sc, 16, Math.min(220, t.fw * .7))), r: Math.round(rnd(-10, 10)) }); if (state.surfSt.length > 120) state.surfSt.shift(); save(); renderSurfSt(); sfx('puff'); }
     return;
   }
   const k = d.k;
@@ -2039,19 +2122,21 @@ function endDrag(t) {
   }
   if (t.t === 'shelf') {
     let idx = t.idx;
-    if (d.src === 'shelf') { state.shelves[d.sh].splice(d.i, 1); if (d.sh === t.si && d.i < idx) idx--; }
+    if (d.src === 'shelf') { shelfRemove(d.sh, d.i); if (d.sh === t.si && d.i < idx) idx--; }
     else if (d.src === 'hero') state.hero = null;
     else removeEverywhere(k);
     if (d.src === 'lib') state.fmt[k] = state.libFmt !== 'auto' ? state.libFmt : state.kind;
     const arr = state.shelves[t.si];
+    const old = albX(t.si);
     arr.splice(clamp(idx, 0, arr.length), 0, k);
+    placeGap(t.si, k, t.wx, old);
     // не влезает — крайний альбом переезжает на другую полку
-    const fits = si => state.shelves[si].length <= SHELF_MAX && shelfLayout(si).end <= SHELVES[si].w - 10;
+    const fits = si => { squeeze(si); return state.shelves[si].length <= SHELF_MAX && shelfLayout(si).end <= SHELVES[si].w - 10; };
     let guard = 0;
     while (!fits(t.si) && guard++ < 20) {
       const a = state.shelves[t.si]; let j = a.length - 1; if (a[j] === k) j--;
       if (j < 0) break;
-      const out = a.splice(j, 1)[0], o = 1 - t.si;
+      const out = a.splice(j, 1)[0], o = 1 - t.si; delete state.gap[out];
       state.shelves[o].push(out);
       if (!fits(o)) { state.shelves[o].pop(); a.splice(j, 0, out); state.shelves[t.si] = a.filter(x => x !== k); toastR(trR('Полки заполнены: убери что-нибудь')); break; }
     }
@@ -2063,7 +2148,12 @@ function bbKey(i, el) {
   replay(el, 'press', 220); sfx('key');
   // ⏮ ⏪ ⏯ ⏩ ⏹ ⏭
   const a = mediaEl(), has = elPlayer.classList.contains('has') && curTrack();
-  if (!has) { if (i === 2) { openPan('lib'); toastR(trR('Выбери альбом и поставь его на проигрыватель')); } return; }
+  if (!has) {
+    // носитель уже стоит (после перезапуска трек не загружен): ▶/⏮/⏭ запускают этот альбом
+    const r = elPlayer.classList.contains('has') && playerMediaRec();
+    if (r && (i === 2 || i === 0 || i === 5)) { elPlayer.classList.remove('open'); playRec(r.k); return; }
+    if (i === 2) { openPan('lib'); toastR(trR('Выбери альбом и поставь его на проигрыватель')); } return;
+  }
   if (i === 2) { elPlayer.classList.remove('open'); toggle(); }
   else if (i === 4) { if (isPlaying()) toggle(); try { if (a) a.currentTime = 0; } catch (e) {} }
   else if (i === 0 || i === 5) trackSkip(i === 5 ? 1 : -1);
@@ -2072,6 +2162,7 @@ function bbKey(i, el) {
 function playerClick(e) {
   const r = playerMediaRec();
   const pb = e && e.target && e.target.closest && e.target.closest('[data-pbtn]');
+  if (pb && r && !curTrack()) { pressBtn(elPlayer, pb.dataset.pbtn, false); sfx('key'); if (pb.dataset.pbtn === 'start') playRec(r.k); return; }
   if (pb && r && curTrack()) { const want = pb.dataset.pbtn === 'start'; pressBtn(elPlayer, pb.dataset.pbtn, false); sfx('key'); if (want !== isPlaying()) toggle(); return; }
   if (!r) { openPan('lib'); toastR(trR('Выбери альбом и поставь его на проигрыватель')); return; }
   const t = curTrack();
@@ -2087,10 +2178,47 @@ function selectSt(u) {
 }
 // big — длинная сторона в единицах сцены (наклейка клеится того размера, какой видна при перетаскивании)
 const GHOST_PX = 90;
+/* ---- свои стикеры (Денис): картинка с ПК или перетаскиванием файла; сжимаем до 480 px, PNG.
+   Без прозрачности — белая скруглённая рамка, с прозрачностью — белый контур по силуэту. Файл живёт на сервере
+   (/api/room/photo → room\photos), в room.json только ссылки state.mySt. ---- */
+function rrect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+async function makeSticker(file, outline) {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, 480 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(8, Math.round(im.naturalWidth * k)), h = Math.max(8, Math.round(im.naturalHeight * k));
+    const src = document.createElement('canvas'); src.width = w; src.height = h; const g = src.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+    let alpha = false; try { const d = g.getImageData(0, 0, w, h).data; for (let i = 3; i < d.length; i += 16) if (d[i] < 235) { alpha = true; break; } } catch (e) {}
+    const pad = outline ? Math.round(Math.max(w, h) * .04) + 3 : 0, c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad * 2;
+    const x = c.getContext('2d');
+    if (!outline) x.drawImage(src, 0, 0);
+    else if (alpha) {
+      const wt = document.createElement('canvas'); wt.width = w; wt.height = h; const y = wt.getContext('2d');
+      y.drawImage(src, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#fff'; y.fillRect(0, 0, w, h);
+      for (let a = 0; a < 32; a++) { const t = a / 32 * Math.PI * 2; x.drawImage(wt, pad + Math.cos(t) * pad, pad + Math.sin(t) * pad); }
+      x.drawImage(src, pad, pad);
+    } else {
+      const r = Math.max(w, h) * .08; x.fillStyle = '#fff'; rrect(x, 0, 0, c.width, c.height, r + pad); x.fill();
+      x.save(); rrect(x, pad, pad, w, h, r); x.clip(); x.drawImage(src, pad, pad); x.restore();
+    }
+    return await new Promise(ok => c.toBlob(ok, 'image/png'));
+  } finally { URL.revokeObjectURL(url); }
+}
+async function addCustomSticker(file, at) {
+  if (!file || !/^image\//.test(file.type || '')) { toastR(trR('Это не картинка (нужен JPG, PNG, WebP или GIF)')); return; }
+  try {
+    const blob = await makeSticker(file, state.stOutline !== false);
+    const r = await fetch(base() + '/api/room/photo', { method: 'POST', body: blob, headers: { 'Content-Type': 'image/png' } });
+    const j = await r.json(); if (!r.ok || !j.url) throw new Error(j.error || '');
+    state.mySt = [j.url, ...(state.mySt || []).filter(u => u !== j.url)].slice(0, 80);
+    addStickerAt('stk:' + j.url, at, at ? GHOST_PX * 1.4 / fitK : null);
+    if (pan === 'stick') refreshPan();
+  } catch (err) { toastR(trR('Не удалось добавить стикер')); }
+}
 function addStickerAt(e, at, big) {
-  const p = at || (Math.random() < .6 ? [rnd(720, 1280), rnd(40, 110)] : [rnd(1400, 1440), rnd(150, 200)]);
-  const done = (w, h) => { if (big) { const k = big / Math.max(w, h); w *= k; h *= k; } const s = { u: uid(), e, x: Math.round(p[0]), y: Math.round(p[1]), w: Math.round(w), h: Math.round(h), r: Math.round(rnd(-8, 8)) }; state.stickers.push(s); if (state.stickers.length > 120) state.stickers.shift(); save(); renderStickers(); selectSt(s.u); sfx('click'); };
-  if (e.startsWith('img:')) { const im = new Image(); im.onload = () => { const r = im.naturalWidth / im.naturalHeight || 1; done(r >= 1 ? 170 : 170 * r, r >= 1 ? 170 / r : 170); }; im.onerror = () => done(150, 150); im.src = base() + e.slice(4); }
+  const p = at || freeWallSpot(110, 110) || (Math.random() < .6 ? [rnd(720, 1280), rnd(40, 110)] : [rnd(1400, 1440), rnd(150, 200)]);
+  const done = (w, h) => { if (big) { const k = big / Math.max(w, h); w *= k; h *= k; } { const k = Math.min(1, ST_MAX / Math.max(w, h)); w *= k; h *= k; } const s = { u: uid(), e, x: Math.round(p[0]), y: Math.round(p[1]), w: Math.round(w), h: Math.round(h), r: Math.round(rnd(-8, 8)) }; state.stickers.push(s); if (state.stickers.length > 120) state.stickers.shift(); save(); renderStickers(); selectSt(s.u); sfx('click'); };
+  if (e.startsWith('img:') || e.startsWith('stk:')) { const S0 = e[0] === 's' ? 140 : 170, im = new Image(); im.onload = () => { const r = im.naturalWidth / im.naturalHeight || 1; done(r >= 1 ? S0 : S0 * r, r >= 1 ? S0 / r : S0); }; im.onerror = () => done(130, 130); im.src = base() + e.slice(4); }
   else if (e.startsWith('alb:')) done(120, 120);
   else if (e.startsWith('emb:')) done(130, 98);
   else done(80, 80);
@@ -2098,19 +2226,22 @@ function addStickerAt(e, at, big) {
 function delSticker(u) { const i = state.stickers.findIndex(s => s.u === u); if (i < 0) return; state.stickers.splice(i, 1); selSt = null; save(); renderStickers(); sfx('rustle'); }
 function onWheel(e) {
   const ss = e.target.closest('.st-surf');
+  // размер и поворот колесом — только у выбранной (кликнутой) наклейки: раньше колесо, крутившееся «мимо»,
+  // раздувало наклейку до размеров всей комнаты
   if (ss) {
+    if (!ss.classList.contains('sel')) return;
     e.preventDefault();
     const s = (state.surfSt || []).find(o => o.u === ss.dataset.u); if (!s) return;
     if (e.shiftKey) s.r = ((s.r || 0) + (e.deltaY > 0 ? 6 : -6)) % 360;
-    else s.sz = Math.round(clamp(s.sz * (e.deltaY > 0 ? .92 : 1.08), 12, 600));
+    else s.sz = Math.round(clamp(s.sz * (e.deltaY > 0 ? .92 : 1.08), 12, surfCap(ss.parentElement)));
     ss.style.width = ss.style.height = s.sz + 'px'; ss.style.transform = `translate(-50%,-50%) rotate(${s.r || 0}deg)`;
     save(); return;
   }
-  const el = e.target.closest('.rm-st'); if (!el) return;
+  const el = e.target.closest('.rm-st'); if (!el || el.dataset.u !== selSt) return;
   e.preventDefault();
   const s = state.stickers.find(o => o.u === el.dataset.u); if (!s) return;
   if (e.shiftKey) s.r = ((s.r || 0) + (e.deltaY > 0 ? 6 : -6)) % 360;
-  else { const f = e.deltaY > 0 ? .92 : 1.08, w = clamp(s.w * f, 30, 520); s.h = Math.round(s.h * w / s.w); s.w = Math.round(w); }
+  else { const f = e.deltaY > 0 ? .92 : 1.08, w = clamp(s.w * f, 30, ST_MAX); s.h = Math.round(s.h * w / s.w); s.w = Math.round(w); }
   el.style.width = s.w + 'px'; el.style.height = s.h + 'px'; el.style.transform = `translate(-50%,-50%) rotate(${s.r || 0}deg)`;
   save();
 }
@@ -2238,18 +2369,25 @@ function refreshPan() {
     const minis = [...new Set([state.hero, ...state.shelves.flat(), state.last].filter(Boolean))].slice(0, 16);
     p.innerHTML = head('Наклейки') + `<p class="pan-tip">${E(trR('Тяни наклейку куда угодно: на стену, обложку, проигрыватель, тумбу или стол. Клик — повесить на стену. Колесо мыши — размер, Shift+колесо — поворот, правый клик — убрать.'))}</p>
       <h4>${E('Мои фото')}</h4><div class="stk-grid ph">${state.photos.slice(0, 24).map(u => `<button data-e="img:${E(u)}"><img alt="" src="${base()}${E(u)}"></button>`).join('')}<button class="add-ph">${E('📷 Добавить фото')}</button></div>
+      <h4>${E(trR('Мои стикеры'))}</h4><div class="stk-grid my">${(state.mySt || []).map(u => `<button data-e="stk:${E(u)}"><img alt="" src="${base()}${E(u)}"><i class="my-x" data-myx="${E(u)}" title="${E(trR('Убрать из набора'))}">×</i></button>`).join('')}<button class="add-my">${E(trR('＋ Свой стикер'))}</button></div>
+      <label class="my-ol"><input type="checkbox" class="my-ol-in" ${state.stOutline !== false ? 'checked' : ''}> ${E(trR('Белая обводка, как у настоящих стикеров'))}</label>
+      <p class="pan-tip">${E(trR('Картинку можно и просто перетащить из папки в уголок.'))} ${E(trR('Размер и поворот колесом меняются у выбранной наклейки: сначала кликни по ней.'))}</p>
       <h4>${E('Мини-альбомы')}</h4><div class="stk-grid alb">${minis.map(k => `<button data-e="alb:${E(k)}">${face3(rec(k) || { name: '?' }, 60, 60)}</button>`).join('') || `<span class="pan-tip">${E(trR('Сначала поставь альбомы на полки.'))}</span>`}</div>
       <h4>${E('Наклейки')}</h4><div class="stk-grid emb">${Object.keys(EMB).map(k => `<button data-e="emb:${k}">${embSvg(k)}</button>`).join('')}</div>
       <h4>${E('Эмодзи')}</h4><div class="stk-grid emo">${EMOJIS.map(x => `<button data-e="${E(x)}">${x}</button>`).join('')}</div>
       ${state.stickers.length ? `<button class="pan-wide warn" data-clear="1">${E('Снять все наклейки со стены')}</button>` : ''}
-      <input type="file" accept="image/*" hidden class="ph-in">`;
-    p.onpointerdown = e => { const b = e.target.closest('[data-e]'); if (b && e.button === 0) startPanDrag(e, { src: 'stk', e: b.dataset.e }); };
+      <input type="file" accept="image/*" hidden class="ph-in"><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden class="my-in">`;
+    p.onpointerdown = e => { if (e.target.closest('.my-x')) return; const b = e.target.closest('[data-e]'); if (b && e.button === 0) startPanDrag(e, { src: 'stk', e: b.dataset.e }); };
     p.onclick = async e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.classList.contains('pan-x')) return openPan('');
       if (b.dataset.clear) { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = trR('Точно? Нажми ещё раз'); return; } state.stickers = []; save(); renderStickers(); refreshPan(); return; }
       if (b.classList.contains('add-ph')) p.querySelector('.ph-in').click();
+      if (b.classList.contains('add-my')) p.querySelector('.my-in').click();
     };
+    p.addEventListener('click', e => { const x = e.target.closest('.my-x'); if (!x) return; e.stopPropagation(); state.mySt = (state.mySt || []).filter(u => u !== x.dataset.myx); save(); refreshPan(); sfx('rustle'); }, true);
+    p.querySelector('.my-ol-in').onchange = e => { state.stOutline = e.target.checked; save(); };
+    p.querySelector('.my-in').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) addCustomSticker(f, null); e.target.value = ''; };
     p.querySelector('.ph-in').onchange = async e => {
       const f = e.target.files && e.target.files[0]; if (!f) return;
       try {
@@ -2758,7 +2896,7 @@ function trackBubble(dir) {
 function cdBtn(el) {
   el.classList.add('press'); setTimeout(() => el.classList.remove('press'), 180); sfx('key');
   const k = el.dataset.cd;
-  if (!(elPlayer.classList.contains('has') && curTrack())) { const r = playerMediaRec(); if (r) openInsert(r.k); else { openPan('lib'); toastR(trR('Выбери альбом и поставь его на проигрыватель')); } return; }
+  if (!(elPlayer.classList.contains('has') && curTrack())) { const r = playerMediaRec(); if (r && elPlayer.classList.contains('has')) playRec(r.k); else if (r) openInsert(r.k); else { openPan('lib'); toastR(trR('Выбери альбом и поставь его на проигрыватель')); } return; }
   if (k === 'play') toggle(); else trackSkip(k === 'next' ? 1 : -1);
 }
 // бегущая строка на дисплее бумбокса и CD-плеера: номер и название трека
@@ -2813,7 +2951,7 @@ function r3dCore() {
     shelfLayout, rec, covUrl, fmtOf, hueOf, keyHash, elShelves: () => elShelves, elHero: () => elHero,
     coverSrc: id => id ? base() + '/cover/' + encodeURIComponent(id) : '',
     stickerSrc: e => e.startsWith('emb:') ? { url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(embSvg(e.slice(4)).replace('class="rm-emb"', 'xmlns="http://www.w3.org/2000/svg" width="240" height="180"')) }
-      : e.startsWith('img:') ? { url: base() + e.slice(4) } : e.startsWith('alb:') ? { alb: e.slice(4) } : { text: e }
+      : e.startsWith('img:') || e.startsWith('stk:') ? { url: base() + e.slice(4) } : e.startsWith('alb:') ? { alb: e.slice(4) } : { text: e }
   };
 }
 function r3dLoad(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = base() + src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }

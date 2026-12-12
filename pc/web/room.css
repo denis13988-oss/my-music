@@ -682,3 +682,11 @@ html.lowfx .rm-bar, html.lowfx #room.bar-off .rm-bar, html.lowfx .rm-bar-tab { t
 .pk-list.frames .fsw { display:inline-block; width:18px; height:18px; border-radius:4px; margin-right:6px; vertical-align:-4px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.15); }
 .hero-colw { display:flex; align-items:center; gap:10px; margin:4px 0 10px; font-size:13px; opacity:.9; }
 .hero-colw input { width:44px; height:28px; border:0; padding:0; background:none; cursor:pointer; }
+/* свои стикеры: без рамки, обводка запечена в PNG */
+.st-cs { width:100%; height:100%; } .st-cs img { width:100%; height:100%; object-fit:contain; pointer-events:none; }
+.stk-grid.my button { position:relative; } .stk-grid.my img { width:100%; height:100%; object-fit:contain; }
+.stk-grid.my .my-x { position:absolute; right:-4px; top:-4px; width:18px; height:18px; border-radius:50%; background:#e94560; color:#fff; font:700 12px/18px system-ui; font-style:normal; text-align:center; opacity:0; transition:opacity .15s; cursor:pointer; }
+.stk-grid.my button:hover .my-x { opacity:1; }
+.stk-grid.my .add-my { grid-column:span 2; font-size:12px; }
+.my-ol { display:flex; gap:8px; align-items:center; font-size:12px; opacity:.85; margin:6px 0 2px; }
+.stk-grid.my .add-my { aspect-ratio:auto; font:600 12px system-ui; letter-spacing:0; }

@@ -295,6 +295,7 @@ func slskStart() {
 	}
 	slsk.load()
 	slsk.token = uint32(rand.Intn(1 << 24))
+	share.start() // раздача своей музыки (soulseek_share.go)
 	go slsk.listen()
 	go slsk.loop()
 }
@@ -375,7 +376,10 @@ var loginReasons = map[string]string{
 
 func (s *Slsk) session(cfg SlskConfig, gen int) error {
 	s.setState("connecting", "")
-	c, err := net.DialTimeout("tcp", slskServerAddr, 15*time.Second)
+	s.mu.Lock()
+	addr := slskServerAddr
+	s.mu.Unlock()
+	c, err := net.DialTimeout("tcp", addr, 15*time.Second)
 	if err != nil {
 		return fmt.Errorf("не удалось связаться с сервером Soulseek")
 	}
@@ -439,13 +443,14 @@ func (s *Slsk) session(cfg SlskConfig, gen int) error {
 	var st wbuf
 	st.u32(2)
 	_ = s.sendServer(28, st.Bytes()) // SetStatus: в сети
-	var sh wbuf
-	sh.u32(0)
-	sh.u32(0)
-	_ = s.sendServer(35, sh.Bytes()) // SharedFoldersFiles
+	share.announce()                 // SharedFoldersFiles: сколько папок и файлов раздаём
+	var ac wbuf
+	ac.boolean(false)
+	_ = s.sendServer(100, ac.Bytes()) // AcceptChildren: дальше поиски не пересылаем
 	var np wbuf
 	np.boolean(true)
 	_ = s.sendServer(71, np.Bytes()) // HaveNoParent
+	defer share.dropParent()
 
 	go func() { // ServerPing раз в несколько минут, чтобы связь не засыпала
 		for {
@@ -492,6 +497,27 @@ func (s *Slsk) session(cfg SlskConfig, gen int) error {
 			if r.err == nil {
 				go s.pierce(user, ctype, ip, port, token)
 			}
+		case 102: // NetInfo: возможные «родители» в распределённой сети, через них идут чужие поиски
+			share.onNetInfo(body)
+		case 26: // FileSearch: чужой поиск напрямую от сервера
+			user := r.str()
+			token := r.u32()
+			q := r.str()
+			if r.err == nil {
+				share.onSearch(user, token, q)
+			}
+		case 93: // EmbeddedMessage: поиск для ветки распределённой сети
+			if r.u8() == 3 {
+				r.u32()
+				user := r.str()
+				token := r.u32()
+				q := r.str()
+				if r.err == nil {
+					share.onSearch(user, token, q)
+				}
+			}
+		case 130: // ResetDistributed
+			share.dropParent()
 		case 1001: // CantConnectToPeer
 			token := r.u32()
 			s.mu.Lock()
@@ -769,13 +795,39 @@ func (s *Slsk) servePeer(p *peerConn) {
 				continue
 			}
 			s.onTransferRequest(p, dir, token, path, size)
-		case 41: // TransferResponse на наш старый запрос — не используем
-		case 43: // QueueUpload: у нас просят файл, но мы ничего не раздаём
+		case 4: // GetShareFileList: список наших общих папок
+			_ = p.send(5, share.sharedList())
+		case 15: // UserInfoRequest
+			_ = p.send(16, share.userInfo())
+		case 36: // FolderContentsRequest
+			token := r.u32()
+			folder := r.str()
+			if r.err == nil {
+				_ = p.send(37, share.folderContents(token, folder))
+			}
+		case 41: // TransferResponse: ответ на наше предложение отдать файл
+			token := r.u32()
+			ok := r.boolean()
+			reason := ""
+			if !ok && len(r.b) >= 4 {
+				reason = r.str()
+			}
+			if r.err == nil {
+				share.onTransferResponse(p.user, token, ok, reason)
+			}
+		case 43: // QueueUpload: у нас просят файл из раздачи
 			path := r.str()
-			var b wbuf
-			b.str(path)
-			b.str("File not shared.")
-			_ = p.send(50, b.Bytes())
+			if r.err == nil {
+				share.queueUpload(p, path)
+			}
+		case 51: // PlaceInQueueRequest
+			path := r.str()
+			if r.err == nil {
+				var b wbuf
+				b.str(path)
+				b.u32(uint32(share.place(p.user, path)))
+				_ = p.send(44, b.Bytes())
+			}
 		case 44: // PlaceInQueueResponse
 			path := r.str()
 			place := int(r.u32())
@@ -1067,10 +1119,8 @@ func (s *Slsk) queue(id string) {
 func (s *Slsk) onTransferRequest(p *peerConn, dir, token uint32, path string, size int64) {
 	var b wbuf
 	b.u32(token)
-	if dir != 1 {
-		b.boolean(false)
-		b.str("File not shared.")
-		_ = p.send(41, b.Bytes())
+	if dir != 1 { // старый способ попросить у нас файл
+		share.legacyRequest(p, token, path)
 		return
 	}
 	s.mu.Lock()
@@ -1343,6 +1393,8 @@ func slskHandler(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case p == "status":
 		writeJSON(w, 200, slsk.status())
+	case p == "share" || strings.HasPrefix(p, "share/"): // раздача (soulseek_share.go)
+		share.handle(w, r, strings.TrimPrefix(p, "share"))
 	case post && p == "config":
 		if !isLocal(r) {
 			writeJSON(w, 403, map[string]string{"error": "настраивать Soulseek можно только на самом ПК"})

@@ -556,6 +556,9 @@ func handler(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
+		if n := thumbSize(r); n > 0 && serveCoverThumb(w, r, t, n) {
+			return
+		}
 		serveCover(w, r, t)
 	case post && strings.HasPrefix(p, "/api/play/"):
 		t := find("/api/play/")
