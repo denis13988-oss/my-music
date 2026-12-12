@@ -8,7 +8,7 @@ import (
 )
 
 func TestTierOf(t *testing.T) {
-	for n, want := range map[int]int{0: 0, 4: 0, 5: 1, 14: 1, 15: 2, 29: 2, 30: 3, 49: 3, 50: 4, 74: 4, 75: 5, 99: 5, 100: 6, 5000: 6} {
+	for n, want := range map[int]int{0: 0, 4: 0, 5: 1, 14: 1, 15: 2, 24: 2, 25: 3, 39: 3, 40: 4, 54: 4, 55: 5, 74: 5, 75: 6, 5000: 6} {
 		if got := tierOf(n); got != want {
 			t.Errorf("%d: %d want %d", n, got, want)
 		}
@@ -68,7 +68,7 @@ func TestComputeStats(t *testing.T) {
 	if w["skip_artist"] != "Daft Punk" {
 		t.Errorf("skip artist %v", w["skip_artist"])
 	}
-	for name, want := range map[string]int{"multiplatinum": 1, "rainbow": 0, "supernova": 2} {
+	for name, want := range map[string]int{"diamond": 1, "rainbow": 0, "supernova": 2} {
 		if g := w[name].([]string); len(g) != want {
 			t.Errorf("%s %v", name, g)
 		}
@@ -83,7 +83,7 @@ func TestComputeStats(t *testing.T) {
 	js, _ := json.Marshal(w["next"])
 	var nx []near
 	_ = json.Unmarshal(js, &nx)
-	if len(nx) == 0 || nx[0].ID != "b" || nx[0].Need != 1 || nx[0].Tier != 4 {
+	if len(nx) == 0 || nx[0].ID != "b" || nx[0].Need != 6 || nx[0].Tier != 5 {
 		t.Errorf("next %s", js)
 	}
 

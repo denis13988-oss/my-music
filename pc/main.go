@@ -53,7 +53,10 @@ type Track struct {
 	Skips    int      `json:"skips,omitempty"`
 	Feat     bool     `json:"feat,omitempty"` // звук уже проанализирован
 	Orig     string   `json:"orig,omitempty"` // исполнитель из тегов, если объединён с другим (merge.go)
+	OrigAlb  string   `json:"orig_album,omitempty"`
 	rawArt   string
+	rawAlb   string
+	rawOK    bool
 	rawGenre string
 	tagGenre bool
 	path     string
@@ -238,7 +241,8 @@ func scan() int {
 		mu.Lock()
 		if found != nil && !scanAgain {
 			tracks = found
-			applyMergesLocked() // объединённые исполнители (merge.go)
+			hiddenTr = map[string]*Track{}
+			applyMergesLocked() // объединённые и скрытые исполнители и альбомы (merge.go)
 			scanning = false
 			enrichLocked() // жанры для радио
 			mu.Unlock()
@@ -317,7 +321,7 @@ func trackList() []Track {
 	out := make([]Track, 0, len(tracks))
 	for _, t := range tracks {
 		c := *t
-		if !c.Cover && (hasOnlineCover(c.tagArt(), c.Album) || hasManualCover(c.Album)) {
+		if !c.Cover && (hasOnlineCover(c.tagArt(), c.tagAlb()) || hasManualCover(c.Album)) {
 			c.Cover = true
 		}
 		if s := stats[t.ID]; s != nil {
@@ -773,7 +777,7 @@ func main() {
 	loadJSON("stats.json", &stats)
 	loadJSON("phrases.json", &phrases)
 	loadRecs()
-	loadJSON("merges.json", &merges)
+	loadMerges() // объединения и скрытое (merge.go)
 	loadRemote()
 	if cfg.MusicDir != "" && len(cfg.MusicDirs) == 0 {
 		cfg.MusicDirs = []string{cfg.MusicDir}

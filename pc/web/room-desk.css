@@ -102,3 +102,55 @@ html.lowfx #room .dk-neon.dk-on { animation:none; }
 .dk-die.roll { animation:dkroll .55s ease-out; }
 @keyframes dkroll { 0% { transform:translateY(-14px) rotateY(-200deg) } 60% { transform:translateY(0) rotateY(-20deg) } 80% { transform:translateY(-3px) } 100% { transform:none } }
 html.lowfx .dk-mini { transition:none; }
+
+/* выдвижной ящик тумбы — хранилище альбомов */
+.dk-drawer, .dk-dmove, .dk-dtray { transform-style:preserve-3d; }
+.dk-drawer { pointer-events:auto; cursor:pointer; }
+.dk-dmove { transition:transform .45s cubic-bezier(.3,.7,.3,1); }
+.dk-drawer.open .dk-dmove, .dk-drawer.drop .dk-dmove { transform:translateZ(104px); }
+.dk-dfront { position:absolute; left:0; top:0; border-radius:3px; box-shadow:inset 0 0 0 2px rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.1); }
+.dk-dfront i { position:absolute; left:50%; top:14px; width:46px; height:7px; margin-left:-23px; border-radius:4px; background:linear-gradient(#d6d9de, #8d929a); box-shadow:0 2px 2px rgba(0,0,0,.35); }
+.dk-dfront .dk-note { position:absolute; right:12px; bottom:10px; }
+.dk-dcount { position:absolute; right:10px; bottom:10px; min-width:22px; height:22px; padding:0 5px; border-radius:11px; background:#ffe36e; color:#6a4b00; font:700 13px/22px system-ui, sans-serif; text-align:center; text-decoration:none; box-shadow:0 1px 2px rgba(0,0,0,.4); }
+.dk-drawer.drop .dk-dfront { box-shadow:inset 0 0 0 2px rgba(255,227,110,.9), 0 0 18px rgba(255,210,90,.55); }
+.dk-hole { background:linear-gradient(#0e0906, #1d140d); box-shadow:inset 0 6px 10px rgba(0,0,0,.7); }
+.dk-dfloor { position:absolute; left:0; top:0; background:linear-gradient(#3a2a1d, #4a3626); box-shadow:inset 0 0 12px rgba(0,0,0,.6); transform-style:preserve-3d; }
+.dk-dwall { position:absolute; left:0; top:0; box-shadow:inset 0 0 0 999px rgba(0,0,0,.3); }
+.dk-dins { transform-style:preserve-3d; }
+.dk-dcov { position:absolute; left:0; top:0; width:56px; height:56px; border-radius:2px; background-size:cover; background-position:center; background-color:hsl(var(--h,200) 45% 40%); box-shadow:0 2px 4px rgba(0,0,0,.5); }
+.dk-dcov b { position:absolute; inset:0; display:grid; place-items:center; color:rgba(255,255,255,.75); font:700 22px/1 system-ui, sans-serif; }
+.dk-dcov[style*="url("] b { display:none; }
+.dk-dmenu { position:fixed; z-index:9000; width:300px; max-height:60vh; overflow:auto; background:rgba(22,20,28,.97); color:#eee; border-radius:12px; box-shadow:0 10px 40px rgba(0,0,0,.6); padding:10px; font:13px system-ui, sans-serif; }
+.dk-dmh { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.dk-dmh button { background:none; border:0; color:#aaa; font-size:15px; cursor:pointer; }
+.dk-dmenu p { margin:6px 2px; color:#bbb; line-height:1.4; }
+.dk-dmi { display:flex; align-items:center; gap:8px; padding:5px; border-radius:8px; }
+.dk-dmi:hover { background:rgba(255,255,255,.06); }
+.dk-dmi > i { width:40px; height:40px; flex:none; border-radius:4px; background:#333 center/cover; }
+.dk-dmi span { flex:1; min-width:0; display:flex; flex-direction:column; }
+.dk-dmi span b, .dk-dmi span small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dk-dmi small { color:#999; }
+.dk-dmi button { flex:none; background:rgba(255,255,255,.08); border:0; color:#eee; border-radius:6px; padding:5px 8px; cursor:pointer; font:inherit; }
+.dk-dmi button:hover { background:var(--acc, #ff8a1f); color:#111; }
+
+/* сменные циферблаты настенных часов (стрелки двигает уголок, мы меняем вид) */
+.rm-clock .clk-face canvas.dk-clk { position:absolute; inset:0; width:100%; height:100%; border-radius:50%; z-index:1; pointer-events:none; }
+.rm-clock .clk-face i, .rm-clock .clk-face b { z-index:2; }
+.rm-clock[data-skin]:not([data-skin=classic]) .clk-face { background:none; }
+.rm-clock[data-skin]:not([data-skin=classic]) .clk-face::before { display:none; }
+.rm-clock[data-skin=military] .pk-top { box-shadow:inset 0 0 0 5px #2b302c, inset 0 0 0 7px #6b705f; }
+.rm-clock[data-skin=military] .clk-face .h { background:#eeead8; width:5px; box-shadow:inset 0 -6px 0 #9fe07a; }
+.rm-clock[data-skin=military] .clk-face .m { background:#eeead8; box-shadow:inset 0 -8px 0 #9fe07a; }
+.rm-clock[data-skin=military] .clk-face .s { background:#ff4a2a; }
+.rm-clock[data-skin=military] .clk-face b { background:#ff4a2a; width:6px; height:6px; margin:-3px; }
+.rm-clock[data-skin=roman] .pk-top { box-shadow:inset 0 0 0 5px #5a3b1e, inset 0 0 0 7px #d4ac5a; }
+.rm-clock[data-skin=roman] .clk-face .h { background:#1b130c; width:4px; margin-left:-2px; height:20px; border-radius:2px 2px 1px 1px; }
+.rm-clock[data-skin=roman] .clk-face .m { background:#1b130c; width:2.4px; margin-left:-1.2px; }
+.rm-clock[data-skin=roman] .clk-face .s { background:#8b1a1a; width:1px; margin-left:-.5px; }
+.rm-clock[data-skin=roman] .clk-face b { background:#d4ac5a; }
+.rm-clock[data-skin=digital] .pk-top { box-shadow:inset 0 0 0 5px #1b1d1f, inset 0 0 0 7px #3a3e42; }
+.rm-clock[data-skin=digital] .clk-face i, .rm-clock[data-skin=digital] .clk-face b { display:none; }
+.dk-cmenu { width:220px; }
+.dk-copt { display:block; width:100%; text-align:left; background:rgba(255,255,255,.05); border:0; color:#eee; border-radius:7px; padding:8px 10px; margin:3px 0; cursor:pointer; font:inherit; }
+.dk-copt:hover { background:rgba(255,255,255,.12); }
+.dk-copt.on { background:var(--acc, #ff8a1f); color:#111; }

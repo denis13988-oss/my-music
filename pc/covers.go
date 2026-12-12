@@ -176,7 +176,7 @@ func serveCover(w http.ResponseWriter, r *http.Request, t *Track) {
 	if fc := folderCover(filepath.Dir(t.path)); fc != "" && serveImageFile(w, r, fc) {
 		return
 	}
-	if fc := onlineCoverFile(t.tagArt(), t.Album); fc != "" && serveImageFile(w, r, fc) {
+	if fc := onlineCoverFile(t.tagArt(), t.tagAlb()); fc != "" && serveImageFile(w, r, fc) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-cache")
@@ -329,13 +329,13 @@ func albumsWithoutCover() []albumWant {
 	}
 	byAlbum := map[string]*acc{}
 	for _, t := range tracks {
-		la := loose(t.Album)
+		la := loose(t.tagAlb())
 		if la == "" {
 			continue
 		}
 		a := byAlbum[la]
 		if a == nil {
-			a = &acc{artists: map[string]int{}, name: t.Album}
+			a = &acc{artists: map[string]int{}, name: t.tagAlb()}
 			byAlbum[la] = a
 		}
 		if t.Cover {

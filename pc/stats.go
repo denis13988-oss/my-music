@@ -11,10 +11,10 @@ import (
 )
 
 // Уровни наград, как музыкальные сертификации: число засчитанных прослушиваний трека.
-var tierPlays = []int{5, 15, 30, 50, 75, 100}
+var tierPlays = []int{5, 15, 25, 40, 55, 75}
 var tierNames = []string{"gold", "platinum", "multiplatinum", "diamond", "rainbow", "supernova"}
 
-// tierOf: 0 — нет награды, 1 золото 5+, 2 платина 15+, 3 мультиплатина 30+, 4 алмаз 50+, 5 радуга 75+, 6 сверхновая 100+.
+// tierOf: 0 — нет награды, 1 золото 5+, 2 платина 15+, 3 мультиплатина 25+, 4 алмаз 40+, 5 радуга 55+, 6 сверхновая 75+.
 func tierOf(plays int) int {
 	n := 0
 	for i, p := range tierPlays {

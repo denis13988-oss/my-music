@@ -101,11 +101,13 @@ const ITEMS = {
       <path d="M40 44 L88 44" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
       ${[26, 100].map(x => `<circle cx="${x}" cy="60" r="12" fill="#222" ${S3}/><circle cx="${x}" cy="60" r="5" fill="#bbb" ${S2}/>`).join('')}`; } },
 
-  knight: { cat: 'fig', name: 'Рыцарь со световым мечом', w: 96, h: 134, kind: 'fig', brk: false, mass: 1, nv: 4, anim: 'saber', cols: ['#7a5230', '#e8d5b7', '#5ce1ff'], base: v => figBase(96, 30, '#24242c'),
-    svg(v) { const [robe, blade, tunic] = vv('knight', v), g = G();
-      return `<defs>${grad(g, '#fff', blade)}</defs>
-      <g class="ri-blade"><path d="M66 6 L78 6 L80 76 L64 76 Z" fill="${blade}" opacity=".22"/><path d="M68 8 L76 8 L77 75 L67 75 Z" fill="${blade}" opacity=".35"/>
-        <rect x="69.5" y="10" width="5" height="64" rx="2.5" fill="#fff"/><rect x="68" y="10" width="8" height="64" rx="4" fill="none" stroke="${blade}" stroke-width="2.5"/></g>
+  knight: { cat: 'fig', name: 'Рыцарь со световым мечом', w: 96, h: 134, kind: 'fig', brk: false, mass: 1, nv: 4, anim: 'saber', poke: 'saber', cols: ['#7a5230', '#e8d5b7', '#5ce1ff'], base: v => figBase(96, 30, '#24242c'),
+    // клик — меч включается (клинок выдвигается из рукояти и светится), ещё клик — гаснет; правый клик — другой цвет
+    svg(v) { const [robe, blade, tunic] = vv('knight', v), g = G(), h = G();
+      return `<defs>${grad(g, '#fff', blade)}<radialGradient id="${h}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${blade}" stop-opacity=".9"/><stop offset=".4" stop-color="${blade}" stop-opacity=".35"/><stop offset="1" stop-color="${blade}" stop-opacity="0"/></radialGradient></defs>
+      <g class="ri-blade"><ellipse class="ri-halo" cx="72" cy="40" rx="30" ry="44" fill="url(#${h})"/>
+        <rect x="62" y="2" width="20" height="75" rx="10" fill="${blade}" opacity=".28"/><rect x="65" y="4.5" width="14" height="72.5" rx="7" fill="${blade}" opacity=".5"/>
+        <rect x="67.5" y="7" width="9" height="70" rx="4.5" fill="${blade}" opacity=".75"/><rect x="69.6" y="9" width="4.8" height="68" rx="2.4" fill="#fff"/></g><!--/blade-->
       <rect x="67" y="72" width="10" height="20" rx="2" fill="#9a9aa6" ${S2}/><path d="M67 78 H77 M67 84 H77" stroke="${OL}" stroke-width="2"/>
       <path d="M28 54 L60 54 L70 128 L18 128 Z" fill="${robe}" ${S3}/>
       <path d="M36 56 L52 56 L56 124 L32 124 Z" fill="${tunic}" ${S3}/><path d="M33 84 L55 84" stroke="#3b2a1a" stroke-width="6"/>
@@ -333,15 +335,45 @@ const ITEMS = {
       { pot: null, potBox: { w: 104, h: 36, d: 60, col: '#9a6b3f', wood: 1 }, brk: false, mass: 1.6, cols: ['#9a6b3f', '#6e4a2a', '#3d2a1c', '#3f8a3f'] },
       { pot: { r: 32, h: 44, top: '#3d2a1c', side: 'linear-gradient(90deg,#c8c8cc,#f4f4f6 40%,#ffffff 50%,#c8c8cc)' }, cols: ['#f4f4f6', '#c8c8cc', '#3d2a1c', '#3f8a3f'] }][v] || {},
     svg(v, k) {
-      // лист из 7 зубчатых долей
-      const fol = (len, w) => { let d = `M0 0 L${-w * .5} ${-len * .25}`; for (let i = 1; i <= 6; i++) { const t = i / 6; d += ` L${(i % 2 ? -w : -w * .55) * (1 - t * .9)} ${-len * (.25 + t * .75)}`; } d += ` L0 ${-len}`; for (let i = 6; i >= 1; i--) { const t = i / 6; d += ` L${(i % 2 ? w : w * .55) * (1 - t * .9)} ${-len * (.25 + t * .75)}`; } return d + ` L${w * .5} ${-len * .25} Z`; };
-      const leaf = (x, y, r, s, c) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${[[-75, 14], [-45, 22], [-20, 30], [0, 36], [20, 30], [45, 22], [75, 14]].map(([a, l]) => `<g transform="rotate(${a})"><path d="${fol(l, 4.2)}" fill="${c}" stroke="#1f4a24" stroke-width="1.2" stroke-linejoin="round"/><path d="M0 0 L0 ${-l + 3}" stroke="#2f6e33" stroke-width="1"/></g>`).join('')}</g>`;
-      const st = (x, y) => `<path d="M60 168 Q${(60 + x) / 2 + 4} ${(168 + y) / 2} ${x} ${y}" stroke="#4f8a3a" stroke-width="3" fill="none"/>`;
-      if (k) return st(30, 90) + st(92, 84) + leaf(30, 92, -30, .85, '#3f8a3f') + leaf(92, 86, 30, .85, '#4a9a46');
-      return `<path d="M60 168 L60 20" stroke="#4f8a3a" stroke-width="4.5"/>` + st(26, 112) + st(96, 106) + st(36, 70) + st(84, 64)
-        + leaf(26, 114, -48, 1, '#3f8a3f') + leaf(96, 108, 48, 1, '#3f8a3f') + leaf(36, 72, -30, .9, '#4a9a46') + leaf(84, 66, 30, .9, '#4a9a46') + leaf(60, 40, 0, .85, '#56a850')
-        + `<path d="M60 22 Q54 10 60 2 Q66 10 60 22 Z" fill="#6bbf59" stroke="#1f4a24" stroke-width="1.2"/>`; } },
-
+      // настоящий куст: стебель с узлами, супротивные ветки, пальчатые листья из 5–7 зубчатых долей на черешках
+      const H = (n) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
+      const blade = (len, w) => { // одна доля: ланцет с пилой по краю
+        const n = 9; let L = '', Rr = '';
+        for (let i = 1; i <= n; i++) { const t = i / n, ww = w * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.08)), .8) * (i % 2 ? 1 : .72), y = -len * t;
+          L += ` L${(-ww).toFixed(1)} ${y.toFixed(1)}`; Rr = ` L${ww.toFixed(1)} ${y.toFixed(1)}` + Rr; }
+        return `M0 0${L} L0 ${-len}${Rr} Z`;
+      };
+      const fan = (x, y, r, sz, c, seed, flat) => { const n = sz < .55 ? 5 : 7, A = n === 7 ? [-80, -54, -27, 0, 27, 54, 80] : [-62, -31, 0, 31, 62], Lf = n === 7 ? [.36, .62, .86, 1, .86, .62, .36] : [.5, .82, 1, .82, .5];
+        const dk = c === '#3f7f37' ? '#2c5e27' : '#356f2f';
+        return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r.toFixed(1)}) scale(${sz.toFixed(2)} ${(sz * (flat || 1)).toFixed(2)})">${A.map((a, i) => { const l = 34 * Lf[i] * (.94 + H(seed + i) * .12);
+          return `<g transform="rotate(${a + (H(seed * 3 + i) - .5) * 6})"><path d="${blade(l, 4.6 * (.8 + Lf[i] * .25))}" fill="${i % 2 ? c : dk}" stroke="#1d3f1b" stroke-width="1" stroke-linejoin="round"/><path d="M0 -1 L0 ${(-l + 3).toFixed(1)}" stroke="#a8d48a" stroke-opacity=".7" stroke-width=".9"/></g>`; }).join('')}<circle r="2.2" fill="#4f7f2f"/></g>`; };
+      const stalk = '#5d8c38', out = [];
+      if (k) { // вид сбоку: ветки уходят вперёд/назад, листья сжаты
+        out.push(`<path d="M60 168 L60 40" stroke="${stalk}" stroke-width="3" />`);
+        [[118, 34, -1], [96, 30, 1], [74, 24, -1], [56, 18, 1]].forEach(([y, l, d], i) => { const tx = 60 + d * l, ty = y - l * .55;
+          out.push(`<path d="M60 ${y} Q${60 + d * l * .5} ${y - 4} ${tx} ${ty}" stroke="${stalk}" stroke-width="2.2" fill="none"/>`);
+          out.push(fan(tx, ty - 6, d * 20, .62 - i * .06, i % 2 ? '#3f7f37' : '#4a9440', 50 + i, .55)); });
+        return out.join('');
+      }
+      // стебель из земли (низ горшка закрывает основание), лёгкий изгиб
+      out.push(`<path d="M60 170 C58 140 63 110 59 80 C57 60 61 40 60 12" stroke="#2f5a22" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M60 170 C58 140 63 110 59 80 C57 60 61 40 60 12" stroke="${stalk}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`);
+      // узлы снизу вверх: ветки супротивные, каждая пара повёрнута; нижние длиннее
+      const nodes = [[124, 30, 0], [100, 28, 1], [76, 22, 0], [54, 16, 1], [36, 10, 0]];
+      const leaves = [];
+      nodes.forEach(([y, l, alt], i) => {
+        for (const d of [-1, 1]) {
+          const bx = 60 + d * l, by = y - l * (.3 + alt * .1), sz = 1.28 - i * .17;
+          out.push(`<path d="M60 ${y} Q${60 + d * l * .45} ${y - 3} ${bx} ${by}" stroke="#2f5a22" stroke-width="${(3.6 - i * .4).toFixed(1)}" fill="none" stroke-linecap="round"/><path d="M60 ${y} Q${60 + d * l * .45} ${y - 3} ${bx} ${by}" stroke="${stalk}" stroke-width="${(2.2 - i * .25).toFixed(1)}" fill="none" stroke-linecap="round"/>`);
+          // лист на черешке в конце ветки и маленький — в пазухе
+          leaves.push(fan(bx + d * 3, by - 3, d * (52 - i * 5) + (H(i * 7 + d) - .5) * 10, sz, (i + (d > 0)) % 2 ? '#3f7f37' : '#4a9440', i * 13 + d, .8));
+          if (i > 1 && i < 4) leaves.push(fan(60 + d * 7, y - 7, d * 18, .42, '#5aa64c', i * 5 + d * 2, .9));
+        }
+      });
+      // верхушка: молодые листья и соцветие
+      leaves.push(fan(60, 18, 0, .55, '#5aa64c', 99, 1));
+      leaves.push(`<g><ellipse cx="60" cy="10" rx="5" ry="9" fill="#8cc46a" stroke="#2c5e27" stroke-width="1"/>${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${57 + i * 1.2} ${4 + (i % 3) * 3} l${i % 2 ? 3 : -3} -3" stroke="#e8a04a" stroke-width="1"/>`).join('')}</g>`);
+      return out.join('') + leaves.join('');
+    } },
   sundew: { cat: 'plant', name: 'Росянка', w: 96, h: 104, kind: 'pot', brk: 'ceramic', mass: .9, anim: 'dew', pot: { r: 28, h: 30, top: '#3d2a1c', side: 'linear-gradient(90deg,#b5654a,#e08b6a,#b5654a)' }, cols: ['#e08b6a', '#b5654a', '#3d2a1c', '#c8414b'],
     svg(k) { const leaf = (a, len, i) => { const rad = a * Math.PI / 180, x2 = 48 + Math.sin(rad) * len, y2 = 100 - Math.cos(rad) * len;
         let h = `<path d="M48 100 Q${48 + Math.sin(rad) * len * .5} ${100 - Math.cos(rad) * len * .6} ${x2} ${y2}" stroke="#6fae4e" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
@@ -374,13 +406,27 @@ const ITEMS = {
         ${[0.2, .4, .6, .8].map(t => `<path d="M-6 ${-h * t - 20} Q0 ${-h * t - 26} 6 ${-h * t - 20}" stroke="#a4303f" stroke-width="1.5" fill="none" opacity="${1 - t * .6}"/>`).join('')}</g>`;
       return k ? tube(26, 80, -14, 0) + tube(60, 70, 16, 1) : tube(42, 100, 0, 0) + tube(28, 86, -10, 1) + tube(58, 78, 12, 2) + tube(18, 60, -22, 3); } },
 
-  bonsai: { cat: 'plant', name: 'Бонсай', w: 132, h: 112, kind: 'pot', brk: 'ceramic', mass: 1.4, potBox: { w: 96, h: 18, d: 56, col: '#3e5c76' }, cols: ['#3e5c76', '#2a3f52', '#3d2a1c', '#4f9a62'],
-    svg(k) { if (k) return `<ellipse cx="30" cy="40" rx="22" ry="14" fill="#3f8a54" ${S2}/><ellipse cx="102" cy="34" rx="20" ry="13" fill="#4f9a62" ${S2}/>`;
-      return `<path d="M64 96 Q60 80 70 70 Q80 60 72 48 Q66 40 52 40 M70 70 Q86 64 98 50 M72 50 Q60 34 70 22" fill="none" stroke="#5b3a22" stroke-width="9" stroke-linecap="round"/>
-        <path d="M64 96 Q60 80 70 70 Q80 60 72 48 Q66 40 52 40 M70 70 Q86 64 98 50 M72 50 Q60 34 70 22" fill="none" stroke="#7a5233" stroke-width="5" stroke-linecap="round"/>
-        ${[[44, 38, 26, 16], [100, 44, 24, 15], [72, 18, 30, 17], [56, 26, 16, 10], [114, 52, 14, 9]].map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#4f9a62" ${S2}/><ellipse cx="${x - rx * .25}" cy="${y - ry * .3}" rx="${rx * .55}" ry="${ry * .45}" fill="#6fb97f"/>`).join('')}
-        <ellipse cx="66" cy="98" rx="40" ry="5" fill="#6b7f3b" />`; } },
-
+  bonsai: { cat: 'plant', cross: true, name: 'Бонсай', w: 136, h: 116, kind: 'pot', brk: 'ceramic', mass: 1.5, potBox: { w: 104, h: 20, d: 60, col: '#3b5a73', glaze: 1 }, cols: ['#3b5a73', '#27405a', '#3d2a1c', '#4f8a3f'],
+    svg(v, k) {
+      // можжевельник: толстый ствол с корневым раструбом, S-изгиб, живая кора, кроны-подушки из мелких пучков хвои
+      const H = (n) => { const x = Math.sin(n * 78.233) * 43758.5453; return x - Math.floor(x); };
+      const pad = (cx, cy, rx, ry, seed, n) => { let h = `<ellipse cx="${cx}" cy="${cy + ry * .35}" rx="${rx}" ry="${ry * .7}" fill="#24461f"/>`;
+        for (let i = 0; i < n; i++) { const a = H(seed + i) * Math.PI * 2, r = Math.sqrt(H(seed * 7 + i)), x = cx + Math.cos(a) * rx * r * .92, y = cy + Math.sin(a) * ry * r * .8 - (1 - r) * ry * .25, s = 2.8 + H(seed + i * 3) * 2.6, top = y < cy;
+          h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s.toFixed(1)}" fill="${top ? (H(i + seed) > .5 ? '#5f9e45' : '#6fae52') : (H(i) > .5 ? '#3f7a33' : '#4a8a3a')}" stroke="#1f3d1b" stroke-width=".8"/>`; }
+        for (let i = 0; i < n / 3; i++) { const x = cx + (H(seed + i * 11) - .5) * rx * 1.4, y = cy - ry * .4 + (H(seed + i * 5) - .5) * ry * .6; h += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} l2 -3 l2 3" stroke="#9fd07a" stroke-width="1" fill="none"/>`; }
+        return h; };
+      if (k) return `<path d="M66 70 Q54 64 42 58" stroke="#5a3b26" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M76 44 Q86 40 94 34" stroke="#5a3b26" stroke-width="3" fill="none" stroke-linecap="round"/>` + pad(40, 54, 13, 5, 31, 16) + pad(96, 31, 11, 4.5, 47, 12);
+      const bark = (d, w1, w2) => `<path d="${d}" stroke="#3b2618" stroke-width="${w1}" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#6e4b32" stroke-width="${w2}" fill="none" stroke-linecap="round"/>`;
+      return `
+        <path d="M48 98 Q58 94 60 84 L74 84 Q78 94 90 98 Z" fill="#4a2f1e" stroke="#2a1a10" stroke-width="1.5"/>
+        ${bark('M66 96 C60 82 54 74 62 64 C72 54 82 52 76 40 C72 32 64 30 66 20', 15, 11)}
+        <path d="M64 92 C60 82 58 76 63 68 M72 60 C78 56 80 50 77 44" stroke="#a07a58" stroke-width="2" fill="none" stroke-opacity=".7"/>
+        <path d="M68 88 C66 80 66 76 70 70" stroke="#d8c3a8" stroke-width="2.5" fill="none" stroke-opacity=".85"/>
+        ${bark('M62 66 C50 62 40 64 30 58', 7, 4.5)}${bark('M76 48 C88 46 98 44 108 36', 6, 4)}${bark('M70 30 C60 26 52 22 46 18', 4.5, 3)}${bark('M76 44 C80 36 84 30 82 22', 4, 2.6)}
+        ${pad(24, 54, 22, 6.5, 3, 34)}${pad(110, 32, 19, 6, 17, 30)}${pad(44, 15, 12, 5, 29, 16)}${pad(80, 18, 18, 6.5, 41, 28)}
+        <ellipse cx="68" cy="97" rx="44" ry="3.5" fill="#5f7d38"/>${[0, 1, 2, 3, 4, 5, 6].map(i => `<circle cx="${30 + i * 12 + H(i) * 6}" cy="${96 + H(i * 3) * 2}" r="${2 + H(i * 5) * 2}" fill="${i % 2 ? '#7a9a45' : '#6b8a3b'}"/>`).join('')}
+        <path d="M92 97 q4 -7 10 -2 q2 3 -1 3 Z" fill="#8a8a84" stroke="#3a3a36" stroke-width="1"/>`;
+    } },
   snake: { cat: 'plant', cross: true, name: 'Сансевиерия', w: 80, h: 136, kind: 'pot', brk: 'ceramic', mass: 1.2, pot: { r: 27, h: 40, top: '#3d2a1c', side: 'linear-gradient(90deg,#c9b79c,#ece0c8,#c9b79c)' }, cols: ['#ece0c8', '#c9b79c', '#3d2a1c', '#3f7d4f'],
     svg(k) { const leaf = (x, h, lean, w) => `<g transform="translate(${x} 136) rotate(${lean})"><path d="M${-w} 0 Q${-w - 2} ${-h * .6} 0 ${-h} Q${w + 2} ${-h * .6} ${w} 0 Z" fill="#3f7d4f" ${S2}/>
         ${[.2, .38, .56, .74].map(t => `<path d="M${-w * .8} ${-h * t} Q0 ${-h * t - 6} ${w * .8} ${-h * t}" stroke="#a7c98a" stroke-width="2" fill="none"/>`).join('')}
@@ -632,19 +678,34 @@ function surfList() {
 }
 const surf = id => surfList().find(s => s.id === id) || null;
 const zOf = s => s.id === 'cab' ? 62 : s.z0 + (s.z1 - s.z0) * (s.id === 'sill' ? .5 : .56); // на тумбе — задняя часть, за проигрывателем
-// занятые места на поверхности (альбомы, растение на подоконнике, место кота, чужие препятствия)
-function blocks(s) {
-  const out = [];
+/* ---------- глубина: предмет стоит ближе или дальше на поверхности (z), сталкивается только с теми, кто рядом по глубине ---------- */
+const ALB_FRONT = 84; // альбомы на полке стоят у стены: z до ≈80 (обложки внахлёст и наклонённые)
+function dpOf(b) {
+  const d = b.def; if (d.dp) return d.dp;
+  if (d.tent) return 92; if (d.pot) return d.pot.r * 2; if (d.potBox) return d.potBox.d;
+  if (d.kind === 'dev') return 34;
+  if (d.base) { try { return clamp(d.base(0).r * 2, 24, 80); } catch (e) {} }
+  return d.kind === 'cube' ? d.w : 40;
+}
+function zRange(s) { return s.id === 'cab' ? [s.z0 + 34, s.z1 - 34] : s.id === 'desk' ? [s.z0 + 24, s.z1 - 20] : [s.z0 + 24, s.z1 - 16]; }
+const clampZ = (s, z) => { const [a, c] = zRange(s); return clamp(typeof z === 'number' && isFinite(z) ? z : zOf(s), a, Math.max(a, c)); };
+const zHit = (a, c) => Math.abs(a.z - c.z) < (dpOf(a) + dpOf(c)) / 2 - 2;
+function playerBox() { let p = null; try { p = C && (typeof C.player === 'function' ? C.player() : C.player); } catch (e) {} return p && isFinite(p.x) && isFinite(p.w) && p.w > 0 ? p : null; }
+// занятые места на поверхности (альбомы, место кота, чужие препятствия); z/dp — глубина предмета (без них — как раньше, всё занято)
+function blocks(s, z, dp) {
+  const out = [], hz = z === undefined ? null : [z - (dp || 40) / 2, z + (dp || 40) / 2];
   if (/^shelf/.test(s.id)) {
-    if (s.used > 22) out.push([s.x - 20, s.x + s.used + 4]);
+    if (s.used > 22 && (!hz || hz[0] < ALB_FRONT)) out.push([s.x - 20, s.x + s.used + 4]);
     if (s.id === 'shelf0') out.push([s.x + s.w - CAT_ZONE, s.x + s.w + 20]);
+    const H = C && C.HERO; // рамка супер-альбома: перед ней ничего не ставим
+    if (H && isFinite(H.x) && s.y > H.y - 20 && s.y < H.y + (H.s || H.h || 0) + 60) out.push([H.x - 20, H.x + (H.s || H.w || 0) + 20]);
   }
   if (s.id === 'sill') out.push([s.x - 40, sillL]); // левая часть подоконника за кадром: туда не ставим и не толкаем
   if (s.id === 'cab' && C && C.CAB) {
     out.push([C.CAB.x + 755, C.CAB.x + 850]); // лампа
     // проигрыватель: если за ним на тумбе не остаётся места, его ширина занята
-    let p = null; try { p = typeof C.player === 'function' ? C.player() : C.player; } catch (e) {}
-    if (p && isFinite(p.x) && isFinite(p.w)) { if (!(p.z - (p.d || 0) > zOf(s) + 34)) out.push([p.x, p.x + p.w]); }
+    const p = playerBox(); // проигрыватель занимает z от p.z до p.z + p.d
+    if (p) { if (!hz || (hz[1] > p.z - 4 && hz[0] < p.z + (p.d || 0) + 4)) out.push([p.x - 4, p.x + p.w + 4]); }
     else out.push([C.CAB.x + 128, C.CAB.x + 732]); // винил шириной 600 по центру x 800
   }
   for (const o of (window.RoomObstacles || [])) if (o && o.surf === s.id && isFinite(o.x0) && isFinite(o.x1)) out.push([o.x0, o.x1]);
@@ -664,9 +725,9 @@ function defOf(t, v) {
 function mkBody(o) {
   const def = defOf(o.t, o.v); if (!def) return null;
   return { u: o.u || uid(), t: o.t, v: o.v | 0, def, s: o.s || null, x: +o.x || 0, y: 0, z: 0, a: 0, vx: 0, vy: 0, vz: 0, w: 0,
-    st: o.st === 'broken' || o.st === 'floor' ? o.st : 'rest', crack: !!o.crack, hs: o.hs || o.s, hx: isFinite(o.hx) ? +o.hx : +o.x, el: null, bounces: 0, settleA: 0, wob: 0, past: false, poke: 0 };
+    st: o.st === 'broken' || o.st === 'floor' ? o.st : 'rest', crack: !!o.crack, hs: o.hs || o.s, hx: isFinite(o.hx) ? +o.hx : +o.x, on: !!o.on, zs: typeof o.z === 'number' && isFinite(o.z) ? o.z : null, el: null, bounces: 0, settleA: 0, wob: 0, past: false, poke: 0 };
 }
-function bodyOut(b) { return { u: b.u, t: b.t, v: b.v, s: b.st === 'rest' ? b.s : b.hs, x: Math.round(b.st === 'rest' ? b.x : b.hx), st: b.st === 'broken' || b.st === 'floor' ? b.st : 'ok', crack: b.crack ? 1 : 0, hs: b.hs, hx: Math.round(b.hx) }; }
+function bodyOut(b) { return { u: b.u, t: b.t, v: b.v, s: b.st === 'rest' ? b.s : b.hs, x: Math.round(b.st === 'rest' ? b.x : b.hx), st: b.st === 'broken' || b.st === 'floor' ? b.st : 'ok', crack: b.crack ? 1 : 0, hs: b.hs, hx: Math.round(b.hx), z: b.zs != null ? Math.round(b.zs) : undefined, on: b.on ? 1 : undefined }; }
 let saveT = 0;
 function persist() {
   if (!C || !C.state) return;
@@ -706,7 +767,7 @@ function loadBodies() {
   migrate();
   const arr = C.state.items3;
   B = arr.slice(0, MAXN).map(mkBody).filter(Boolean);
-  for (const b of B) { const s = surf(b.s); if (s) b.y = s.y - b.def.h / 2, b.z = zOf(s); }
+  for (const b of B) { const s = surf(b.s); if (s) b.y = s.y - b.def.h / 2, b.z = clampZ(s, b.zs); }
 }
 
 /* ---------- свободное место ---------- */
@@ -717,17 +778,18 @@ function catBlock(s) {
   if (Math.abs(c.y - s.y) > 40 || c.x < s.x - 60 || c.x > s.x + s.w + 60) return [];
   return [[c.x - 75, c.x + 75]];
 }
-function freeSpans(s, skip) {
-  const occ = blocks(s).concat(catBlock(s)).concat(B.filter(b => b !== skip && b.s === s.id && (b.st === 'rest' || (b.st === 'drag' && b.s))).map(b => [b.x - cw(b) / 2, b.x + cw(b) / 2]));
+function freeSpans(s, skip, z) {
+  const me = skip ? { z, def: skip.def } : null, dp = skip ? dpOf(skip) : 40;
+  const occ = blocks(s, z, dp).concat(catBlock(s)).concat(B.filter(b => b !== skip && b.s === s.id && (b.st === 'rest' || (b.st === 'drag' && b.s)) && (z === undefined || !me || zHit(b, me))).map(b => [b.x - cw(b) / 2, b.x + cw(b) / 2]));
   occ.sort((a, b) => a[0] - b[0]);
   const spans = []; let cur = s.x + 6;
   for (const [a, c] of occ) { if (a > cur) spans.push([cur, a]); cur = Math.max(cur, c); }
   if (s.x + s.w - 6 > cur) spans.push([cur, s.x + s.w - 6]);
   return spans;
 }
-function findSpot(s, w, want, skip) {
+function findSpot(s, w, want, skip, z) {
   let best = null, bd = 1e9;
-  for (const [a, c] of freeSpans(s, skip)) {
+  for (const [a, c] of freeSpans(s, skip, z)) {
     if (c - a < w + 4) continue;
     const x = clamp(want === undefined ? a + w / 2 + 6 : want, a + w / 2 + 2, c - w / 2 - 2), d = want === undefined ? a : Math.abs(x - want);
     if (d < bd) { bd = d; best = x; }
@@ -740,8 +802,13 @@ function autoPlace(b, prefer) {
     const s = surf(id); if (!s) continue;
     if (b.def.h > clearance(s)) continue;
     // на подоконнике сначала правый край: левая часть окна обычно за краем экрана
-    const x = findSpot(s, cw(b), id === b.hs ? b.hx : id === 'sill' ? s.x + s.w : undefined, b);
-    if (x !== null) { b.s = s.id; b.x = x; b.y = s.y - b.def.h / 2; b.z = zOf(s); b.a = 0; b.vx = b.vy = b.w = 0; b.st = 'rest'; b.hs = s.id; b.hx = x; return true; }
+    const [za, zc] = zRange(s), want = id === b.hs ? b.hx : id === 'sill' ? s.x + s.w : undefined;
+    // сначала привычная глубина (или сохранённая), потом ближе к краю, потом у стены
+    const zs = [id === b.hs && b.zs != null ? clampZ(s, b.zs) : clampZ(s, zOf(s)), zc, za, (za + zc) / 2].filter((v, i, a) => a.findIndex(u => Math.abs(u - v) < 8) === i);
+    for (const z of zs) {
+      const x = findSpot(s, cw(b), want, b, z);
+      if (x !== null) { b.s = s.id; b.x = x; b.y = s.y - b.def.h / 2; b.z = z; b.zs = z; b.a = 0; b.vx = b.vy = b.w = 0; b.st = 'rest'; b.hs = s.id; b.hx = x; return true; }
+    }
   }
   return false;
 }
@@ -759,7 +826,10 @@ function tip(b, dir) {
 }
 function landOn(b, y0, y1) { // поверхность, которую пересёк низ тела за шаг
   let hit = null;
-  for (const s of surfList()) {
+  const p = playerBox(), L = surfList();
+  // крышка проигрывателя/бумбокса: на ней не стоят, но и сквозь неё не пролетают — отскок в сторону
+  if (p && isFinite(p.y)) L.push({ id: 'ptop', top: true, x: p.x, y: p.y, w: p.w, z0: p.z, z1: p.z + (p.d || 0) });
+  for (const s of L) {
     if (s.y < y0 - .5 || s.y > y1) continue;
     if (b.x < s.x - 4 || b.x > s.x + s.w + 4) continue;
     if (b.z < s.z0 - 30 || b.z > s.z1 + 40) continue;
@@ -779,10 +849,10 @@ function stepFall(b, dt) {
   }
   // задевает стоящие предметы
   if (b.vy > 200 || Math.abs(b.vx) > 300) for (const o of B) {
-    if (o === b || o.st !== 'rest' || Math.abs(o.z - b.z) > 70) continue;
+    if (o === b || o.st !== 'rest' || !zHit(o, b)) continue;
     if (Math.abs(o.x - b.x) < (cw(o) + cw(b)) / 2 && Math.abs(o.y - b.y) < (o.def.h + b.def.h) / 2 - 4) {
-      const dir = Math.sign(o.x - b.x) || 1, f = clamp(Math.hypot(b.vx, b.vy) * .45 * (b.def.mass || 1) / (o.def.mass || 1), 0, 900);
-      o.vx += dir * f; b.vx = -dir * Math.abs(b.vx) * .3 - dir * 60; b.w *= -.6;
+      const dir = Math.sign(o.x - b.x) || 1, f = clamp(Math.hypot(b.vx, b.vy) * .45 * (b.def.mass || 1) / (o.def.mass || 1) * (b.offTop ? .25 : 1), 0, 700);
+      o.vx += dir * f; o.thrown = true; b.vx = -dir * Math.abs(b.vx) * .3 - dir * 60; b.w *= -.6;
       snd('knock', o.def, Math.min(1, f / 600));
     }
   }
@@ -795,12 +865,28 @@ function stepFall(b, dt) {
 }
 function impact(b, s) {
   const v = b.vy, br = b.def.brk;
-  const free = !blocks(s).some(([a, c]) => b.x > a && b.x < c);
+  if (s.top) { // ударился о проигрыватель сверху
+    if (br && br !== 'screen' && v > BREAK_V[br]) { shatter(b, s); return; }
+    if (br === 'screen' && v > BREAK_V.screen && !b.crack) { b.crack = true; snd('crack', b.def, 1); setCrack(b); }
+    b.y = s.y - halfH(b) - 1; b.vy = -Math.max(90, Math.abs(v) * .3); b.w = -b.w * .5 + rnd(-1.5, 1.5);
+    const mid = s.x + s.w / 2; b.vx = (b.x >= mid ? 1 : -1) * 300; b.offTop = true; // соскакивает к ближнему краю, без разгона
+    if (v > 260) snd(v > 500 ? 'thud' : 'tap', b.def, Math.min(1, v / 1100));
+    if (++b.bounces > 18) { if (!autoPlace(b)) { b.st = 'floor'; hide(b); } persist(); }
+    return;
+  }
+  if (b.offTop) { b.offTop = false; b.vx *= .12; } // соскочил с проигрывателя — рядом и остаётся
+  const zl = clampZ(s, b.z), dp = dpOf(b);
+  let free = !blocks(s, zl, dp).some(([a, c]) => b.x > a && b.x < c);
+  if (!free) { // упал на занятое место: пробуем встать перед ним или за ним (перед проигрывателем на тумбе, перед альбомами на полке)
+    const [za, zc] = zRange(s), p = s.id === 'cab' ? playerBox() : null;
+    const cand = p ? [p.z + p.d + dp / 2 + 6, p.z - dp / 2 - 6] : [zc, za];
+    for (const z of cand) if (z >= za && z <= zc && !blocks(s, z, dp).some(([a, c]) => b.x > a && b.x < c)) { b.z = z; free = true; break; }
+  } else b.z = zl;
   if (br && br !== 'screen' && v > BREAK_V[br] * (s.id === 'cab' ? .8 : 1)) { shatter(b, s); return; }
   if (br === 'screen' && v > BREAK_V.screen && !b.crack) { b.crack = true; snd('crack', b.def, 1); setCrack(b); }
   if (!free) { // ударился о занятое место (альбомы, тумба с проигрывателем): отскок и дальше вниз
     b.y = s.y - halfH(b) - 1; b.vy = -Math.abs(v) * .3; b.w = -b.w * .6 + rnd(-2, 2);
-    { const bl = blocks(s).find(([a, c]) => b.x > a && b.x < c); if (bl) b.vx = (b.x - (bl[0] + bl[1]) / 2 > 0 ? 1 : -1) * Math.max(160, Math.abs(b.vx)); }
+    { const bl = blocks(s, zl, dp).find(([a, c]) => b.x > a && b.x < c); if (bl) b.vx = (b.x - (bl[0] + bl[1]) / 2 > 0 ? 1 : -1) * Math.max(160, Math.abs(b.vx)); }
     if (++b.bounces > 6) { if (!autoPlace(b)) { b.st = 'floor'; hide(b); } persist(); }
     snd('thud', b.def, Math.min(1, v / 1200));
     return;
@@ -808,7 +894,7 @@ function impact(b, s) {
   snd(v > 500 ? 'thud' : 'tap', b.def, Math.min(1, v / 1100));
   if (v > 420 && b.bounces < 3) { b.y = s.y - halfH(b) - .5; b.vy = -v * .26; b.w = -b.w * .45 + rnd(-1.5, 1.5); b.vx *= .7; b.bounces++; return; }
   // встал
-  b.ft = 0; b.st = 'rest'; b.s = s.id; b.y = s.y - b.def.h / 2; b.z = zOf(s); b.vx *= .5; b.vy = 0; b.w = 0;
+  b.ft = 0; b.st = 'rest'; b.s = s.id; b.y = s.y - b.def.h / 2; b.z = clampZ(s, b.z); b.zs = b.z; b.vx *= .5; b.vy = 0; b.w = 0;
   b.settleA = b.a; b.a = 0; b.wob = 1;
   if (b.def.h > clearance(s)) b.wob = 1;
   b.hs = s.id; b.hx = b.x;
@@ -822,19 +908,20 @@ function stepRest(b, dt) {
     b.x += b.vx * dt;
     const f = FRICT * dt * (b.def.kind === 'cube' ? 1.4 : 1);
     b.vx = Math.abs(b.vx) <= f ? 0 : b.vx - Math.sign(b.vx) * f;
-    if (!b.vx) { b.hx = b.x; persist(); catOn(b); }
+    if (!b.vx) { b.hx = b.x; b.thrown = false; persist(); catOn(b); }
   }
-  if (b.x < s.x || b.x > s.x + s.w) tip(b, b.x < s.x ? -1 : 1);
+  if (b.x < s.x || b.x > s.x + s.w) { if (b.thrown) tip(b, b.x < s.x ? -1 : 1); else { b.vx = 0; if (autoPlace(b)) { if (b.el) { b.trs = ''; place(b); } } else { b.st = 'floor'; hide(b); } persist(); } }
 }
 // столкновения стоящих на одной поверхности (по оси x) и с занятыми местами
 function solve(sid) {
   const s = surf(sid); if (!s) return;
   const arr = B.filter(b => b.s === sid && (b.st === 'rest' || (b.st === 'drag' && b === drag?.b && drag.snapped))).sort((a, b) => a.x - b.x);
-  const bl = blocks(s);
   for (let it = 0; it < 4; it++) {
-    for (let i = 0; i < arr.length - 1; i++) {
-      const a = arr[i], c = arr[i + 1], ov = (a.x + cw(a) / 2) - (c.x - cw(c) / 2);
+    arr.sort((a, b) => a.x - b.x);
+    for (let i = 0; i < arr.length - 1; i++) for (let j = i + 1; j < arr.length; j++) {
+      const a = arr[i], c = arr[j], ov = (a.x + cw(a) / 2) - (c.x - cw(c) / 2);
       if (ov <= 0) continue;
+      if (!zHit(a, c)) continue; // разная глубина: один стоит перед другим
       const ka = a.st === 'drag' ? 0 : 1, kc = c.st === 'drag' ? 0 : 1, ma = a.def.mass || 1, mc = c.def.mass || 1;
       const wa = ka ? (kc ? mc / (ma + mc) : 1) : 0, wc = kc ? (ka ? ma / (ma + mc) : 1) : 0;
       a.x -= ov * wa; c.x += ov * wc;
@@ -842,10 +929,11 @@ function solve(sid) {
       if (rel > 0) {
         if (!ka) { c.vx = Math.max(c.vx, a.vx); } else if (!kc) { a.vx = Math.min(a.vx, c.vx); }
         else { const e = .35, va = (ma * a.vx + mc * c.vx - mc * e * rel) / (ma + mc), vc = (ma * a.vx + mc * c.vx + ma * e * rel) / (ma + mc); a.vx = va; c.vx = vc; }
+        if (a.thrown || c.thrown) a.thrown = c.thrown = true;
         if (rel > 140) snd('clink', rel > 500 ? a.def : c.def, Math.min(1, rel / 900));
       }
     }
-    for (const b of arr) for (const [l, r] of bl) {
+    for (const b of arr) for (const [l, r] of blocks(s, b.z, dpOf(b))) {
       const L = b.x - cw(b) / 2, R = b.x + cw(b) / 2;
       if (R <= l || L >= r) continue;
       const toL = R - l, toR = r - L;
@@ -853,8 +941,39 @@ function solve(sid) {
       else { b.x += toR; if (b.vx < 0) { if (b.vx < -160) snd('clink', b.def, Math.min(1, -b.vx / 900)); b.vx = -b.vx * .2; } }
     }
   }
+  // не помещаются рядом (тесно): последнего тихо переносим на свободное место
+  for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++) {
+    const a = arr[i], c = arr[j];
+    if (a.st !== 'rest' || c.st !== 'rest' || !zHit(a, c)) continue;
+    if (Math.abs(a.x - c.x) < (cw(a) + cw(c)) / 2 - 8) { const m = c.vx ? a : c; m.vx = 0; m.hs = null; if (autoPlace(m)) { if (m.el) { m.trs = ''; place(m); } } else { m.st = 'floor'; hide(m); } persist(); }
+  }
   // кого выдавили за край — падает
-  for (const b of arr) if (b.st === 'rest' && (b.x < s.x || b.x > s.x + s.w)) { b.vx = b.vx || (b.x < s.x ? -60 : 60); tip(b); }
+  for (const b of arr) if (b.st === 'rest' && (b.x < s.x || b.x > s.x + s.w)) {
+    if (!b.thrown) { b.vx = 0; if (autoPlace(b)) { if (b.el) { b.trs = ''; place(b); } } else { b.st = 'floor'; hide(b); } persist(); continue; } // выдавило без броска (полка/окно поменялись) — тихо на свободное место
+    b.vx = b.vx || (b.x < s.x ? -60 : 60); tip(b);
+  }
+}
+// страховка раз в секунду: предмет «стоит» только на настоящей поверхности и в её пределах.
+// Застрявшие (геометрия уголка поменялась, полка сдвинулась, потерянное перетаскивание) тихо возвращаются на полку.
+let sanT = 0, sanAt = 0; const missT = {};
+function sanity(dt) {
+  sanT += dt; const now = performance.now(); if (sanT < 1 && now - sanAt < 1000) return; sanT = 0;
+  const el = sanAt ? Math.min(5, (now - sanAt) / 1000) : 1; sanAt = now;
+  let ch = false;
+  for (const b of B) {
+    if (b.st === 'drag' && !(drag && drag.b === b)) { b.st = 'rest'; b.vx = b.vy = 0; }
+    if (b.st !== 'rest') continue;
+    const s = surf(b.s);
+    if (!s && b.s) { missT[b.u] = (missT[b.u] || 0) + el; if (missT[b.u] < 3) continue; } // стол и др. модули добавляют поверхность чуть позже
+    delete missT[b.u];
+    const half = cw(b) / 2;
+    if (s && b.x - half * .4 >= s.x - 2 && b.x + half * .4 <= s.x + s.w + 2 && Math.abs(b.y - (s.y - b.def.h / 2)) < 2) continue;
+    if (s && b.hs === s.id) b.hx = clamp(b.hx, s.x + half, s.x + s.w - half);
+    b.vx = b.vy = b.w = 0; b.a = 0;
+    if (autoPlace(b)) { if (b.el) { b.trs = ''; place(b); } else show(b); } else { b.st = 'floor'; hide(b); }
+    ch = true;
+  }
+  if (ch) persist();
 }
 const busy = () => !!drag || SH.length > 0 || B.some(b => b.st === 'fall' || b.st === 'drag' || (b.st === 'rest' && b.vx) || b.wob > 0 || b.drop > 0);
 function physics(dt) {
@@ -1004,6 +1123,15 @@ function snd(kind, def, k) {
       for (let i = 0; i < 5; i++) nz(t + i * .07, .06, 'bandpass', 2200 + i * 200, 1.5, .12 * V, .005, .05);
     } else if (kind === 'flip') {
       nz(t, .3, 'bandpass', 900, 1, .1 * V, .05, .25); tone(t + .28, 420, 300, .08, .2 * V);
+    } else if (kind === 'ignite' || kind === 'retract') { // световой меч: гудящий «вжух» вверх или вниз
+      const on = kind === 'ignite', o = ax.createOscillator(), o2 = ax.createOscillator(), g = ax.createGain(), f = ax.createBiquadFilter();
+      o.type = 'sawtooth'; o2.type = 'sawtooth'; f.type = 'lowpass'; f.Q.value = 6;
+      o.frequency.setValueAtTime(on ? 70 : 130, t); o.frequency.exponentialRampToValueAtTime(on ? 120 : 60, t + .35);
+      o2.frequency.setValueAtTime(on ? 72 : 133, t); o2.frequency.exponentialRampToValueAtTime(on ? 123 : 61, t + .35);
+      f.frequency.setValueAtTime(on ? 300 : 2400, t); f.frequency.exponentialRampToValueAtTime(on ? 2400 : 250, t + .3);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16 * V, t + .05); g.gain.exponentialRampToValueAtTime(.0001, t + (on ? .55 : .4));
+      o.connect(f); o2.connect(f); f.connect(g); g.connect(axOut); o.start(t); o2.start(t); o.stop(t + .6); o2.stop(t + .6);
+      nz(t, .25, 'bandpass', on ? 1200 : 700, 1, .05 * V, .01, .2);
     } else if (kind === 'twist') {
       for (let i = 0; i < 3; i++) nz(t + i * .05, .03, 'bandpass', 2800, 3, .2 * V, .001, .025);
     }
@@ -1023,7 +1151,7 @@ function catOn(b) {
 function catOff(b) { const id = 'fig-' + b.u; if (!catSet.has(id)) return; catSet.delete(id); try { window.RoomCat && RoomCat.removeSpot && RoomCat.removeSpot(id); } catch (e) {} }
 function push(b, dir, f) {
   if (!b || b.st !== 'rest') return;
-  b.vx += dir * f / Math.sqrt(b.def.mass || 1); snd('knock', b.def, .5);
+  b.vx += dir * f / Math.sqrt(b.def.mass || 1); b.thrown = true; snd('knock', b.def, .5);
 }
 /* ================= сборка предметов в 3D ================= */
 for (const k in ITEMS) ITEMS[k].t = k;
@@ -1048,7 +1176,7 @@ function ensureSym(def, v) {
   if (!sprite.querySelector('#' + id)) {
     // тёмный силуэт без CSS-фильтров (фильтры на 3D-слоях дорого стоят): перекрашиваем заливки и обводки
     const dark = def.dark || '#262230';
-    const body = def.svg(v).replace(/class="[^"]*"/g, '').replace(/fill="(?!none)[^"]*"/g, `fill="${dark}"`).replace(/stroke="(?!none)[^"]*"/g, `stroke="${dark}"`).replace(/fill-opacity="[^"]*"|stroke-opacity="[^"]*"|opacity="[^"]*"/g, '');
+    const body = def.svg(v).replace(/<g class="ri-blade">[\s\S]*?<!--\/blade-->/, '').replace(/class="[^"]*"/g, '').replace(/fill="(?!none)[^"]*"/g, `fill="${dark}"`).replace(/stroke="(?!none)[^"]*"/g, `stroke="${dark}"`).replace(/fill-opacity="[^"]*"|stroke-opacity="[^"]*"|opacity="[^"]*"/g, '');
     sprite.insertAdjacentHTML('beforeend', `<symbol id="${id}" viewBox="0 0 ${def.w} ${def.h}" overflow="visible">${body}</symbol>`);
   }
   return id;
@@ -1086,6 +1214,7 @@ function bodyHtml(b) {
   } else if (def.kind === 'cube') {
     sw = cubeHtml(def);
   }
+  if (def.poke === 'saber') { const col = (V[def.t] && vv(def.t, v)[1]) || '#5ce1ff'; base += `<i class="ri-sglow" style="left:${W * .75 - 70}px;top:-30px;background:radial-gradient(ellipse at 50% 45%, ${col}aa, ${col}44 38%, transparent 70%)"></i>`; }
   const html = `${shadow}${base}<div class="ri-sw">${sw}</div>`;
   htmlCache[key] = html;
   return html;
@@ -1105,8 +1234,9 @@ function tentHtml(W, H, low) {
 }
 function shade(c) { const n = parseInt(c.slice(1), 16), f = .7; return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(x => Math.round(x * f).toString(16).padStart(2, '0')).join(''); }
 function mkEl(b) {
+  b.varsOn = false;
   const def = b.def, el = document.createElement('div');
-  el.className = `ri-it k-${def.kind} t-${def.t}${def.anim ? ' a-' + def.anim : ''}`;
+  el.className = `ri-it k-${def.kind} t-${def.t}${def.anim ? ' a-' + def.anim : ''}${b.on ? ' on' : ''}`;
   el.dataset.u = b.u;
   el.title = trR(def.name);
   el.innerHTML = `<div class="ri-b" style="width:${def.w}px;height:${def.h}px;transform:translate(${-def.w / 2}px,${-def.h / 2}px)">${bodyHtml(b)}</div>`;
@@ -1136,6 +1266,7 @@ function rebuild() {
     C.world.appendChild(layer);
     layer.addEventListener('pointerdown', onDown);
     layer.addEventListener('contextmenu', onCtx);
+    layer.addEventListener('wheel', onWheel, { passive: false });
     layer.addEventListener('pointerover', e => { const it = e.target.closest('.ri-it'); hover = it ? B.find(b => b.u === it.dataset.u) : null; });
     layer.addEventListener('pointerout', e => { if (!e.relatedTarget || !layer.contains(e.relatedTarget)) hover = null; });
     layer.addEventListener('dblclick', e => { if (e.target.closest('.ri-sh')) sweep(); });
@@ -1144,7 +1275,7 @@ function rebuild() {
   for (const b of B) {
     if (b.st === 'broken' || b.st === 'floor') { hide(b); continue; }
     if (b.st === 'rest' && !surf(b.s)) { hide(b); continue; }
-    if (b.st === 'rest') { const s = surf(b.s); b.y = s.y - b.def.h / 2; b.z = zOf(s); }
+    if (b.st === 'rest') { const s = surf(b.s); b.y = s.y - b.def.h / 2; b.z = clampZ(s, b.zs); }
     b.el = null; show(b);
     if (b.st === 'rest') catOn(b);
   }
@@ -1158,7 +1289,9 @@ function markShelves() {
 
 /* ---------- музыка: общие переменные для анимаций ---------- */
 // анимации, которым нужны переменные музыки (остальные — обычные CSS-циклы)
-const MUS = { bobble: 1, beckon: 1, cape: 1, wave: 1, saber: 1, robot: 1, roar: 1, float: 1, sway: 1, glow: 1, bob: 1, snap: 1, bloom: 1, cradle: 1, metro: 1, dance: 1, chatter: 1, rocket: 1 };
+// sway / float / bob — чистый CSS (компоситор), им переменные не пишем
+const MUS = { bobble: 1, beckon: 1, cape: 1, wave: 1, saber: 1, robot: 1, roar: 1, glow: 1, snap: 1, bloom: 1, cradle: 1, metro: 1, dance: 1, chatter: 1, rocket: 1 };
+let perKey = 0;
 let swPh = 0, varKey = '', varAcc = 0;
 function music(dt) {
   if (!layer) return;
@@ -1174,17 +1307,18 @@ function music(dt) {
   const amp = playing ? clamp(.35 + lvS * 1.6, 0, 1) : 0;
   swPh += dt * 1000 / period;
   const swing = Math.sin(swPh * Math.PI) * amp;
-  if (lowfx()) { if (varKey !== 'low') { varKey = 'low'; layer.style.cssText = '--nod:0;--sw:0;--lv:0;--b:0;--snap:0'; layer.classList.remove('play'); } return; }
-  // пишем переменные, только когда они заметно меняются: каждая запись пересчитывает стили всех предметов
-  // не чаще ~30 раз в секунду и с шагом 0.05: каждая запись пересчитывает стили анимированных предметов
-  varAcc += dt; if (varAcc < .05) return; varAcc = 0; // 20 раз в секунду, шаг 0.1 — глазу хватает, перерисовок вдвое меньше
+  if (lowfx()) { if (varKey !== 'low') { varKey = 'low'; layer.style.cssText = '--nod:0;--sw:0;--lv:0;--b:0;--snap:0'; layer.classList.remove('play'); perKey = 0; } return; }
+  // переменные музыки пишем только фигуркам с анимацией частей, только изменившиеся и не чаще ~15 раз в секунду
+  if (layer.classList.contains('play') !== playing) layer.classList.toggle('play', playing);
+  { const pk = Math.round(period / 40) * 40; if (pk !== perKey) { perKey = pk; layer.style.setProperty('--per', pk + 'ms'); } }
+  varAcc += dt; if (varAcc < .066) return; varAcc = 0; // ~15 раз в секунду, шаг 0.1 и только при изменении
   const vals = [nod, swing, lvS, bS, snap].map(v => Math.abs(v) < .05 ? 0 : Math.round(v * 10) / 10), key = vals.join();
   if (key !== varKey) {
+    const old = varKey && varKey !== 'low' ? varKey.split(',').map(Number) : [];
     varKey = key;
-    const names = ['--nod', '--sw', '--lv', '--b', '--snap'];
-    for (const b of B) if (b.el && b.def.anim && MUS[b.def.anim]) { const st = b.el.style; names.forEach((k, i) => st.setProperty(k, vals[i])); }
+    const names = ['--nod', '--sw', '--lv', '--b', '--snap'], ch = names.map((k, i) => old[i] !== vals[i]);
+    for (const b of B) if (b.el && b.def.anim && MUS[b.def.anim]) { const st = b.el.style; names.forEach((k, i) => { if (ch[i] || !b.varsOn) st.setProperty(k, vals[i]); }); b.varsOn = true; }
   }
-  if (layer.classList.contains('play') !== playing) layer.classList.toggle('play', playing);
 }
 
 /* ---------- мышь и палец ---------- */
@@ -1198,6 +1332,27 @@ function ptr(e, z) { // точка экрана → мир на глубине z
   const [wx, wy] = tw(e.clientX, e.clientY), [ox, oy] = porig(), k = (PERSP - z) / PERSP;
   return [ox + (wx - ox) * k, oy + (wy - oy) * k];
 }
+// глубина по мыши: на какой глубине z луч из-под курсора пересекает поверхность (низ предмета на высоте поверхности)
+function depthAt(e, S, oy, h) {
+  const [za, zc] = zRange(S); if (zc - za < 40) return null;
+  const tw = (window.Room && Room.toWorld) || C.toWorld; if (!tw) return null;
+  const [, wy] = tw(e.clientX, e.clientY), [, py] = porig(), target = S.y - h / 2 + oy;
+  if (Math.abs(wy - py) < 1) return null;
+  // насколько сдвигается картинка на экране при переходе от задней к передней кромке: мало — мышью глубину не задать
+  if (Math.abs(target - py) * (zc - za) / PERSP < 45) return null;
+  const k = (target - py) / (wy - py); if (!(k > 0)) return null;
+  return PERSP * (1 - k);
+}
+function onWheel(e) { // колесо над предметом — ближе / дальше
+  const it = e.target.closest && e.target.closest('.ri-it'); if (!it) return;
+  const b = B.find(x => x.u === it.dataset.u); if (!b || !b.s || !(b.st === 'rest' || b.st === 'drag')) return;
+  const s = surf(b.s); if (!s) return;
+  e.preventDefault(); e.stopPropagation();
+  const z0 = b.z; b.z = clampZ(s, b.z + (e.deltaY < 0 ? -1 : 1) * Math.min(40, Math.abs(e.deltaY) * .25 + 8)); b.zs = b.z;
+  if (blocks(s, b.z, dpOf(b)).some(([l, r]) => b.x + cw(b) / 2 > l && b.x - cw(b) / 2 < r)) b.z = b.zs = z0; // упёрлись (альбомы, проигрыватель)
+  if (b.z !== z0) { solve(b.s); for (const o of B) if (o.s === b.s && o.el) place(o); b.hs = b.s; b.hx = b.x; persistSoon(); }
+}
+let pzT = 0; function persistSoon() { clearTimeout(pzT); pzT = setTimeout(persist, 400); }
 function onDown(e) {
   const it = e.target.closest('.ri-it');
   if (!it) { if (e.target.closest('.ri-sh')) { e.stopPropagation(); sweep(); } return; }
@@ -1241,10 +1396,15 @@ function onMove(e) {
   }
   if (S) {
     if (b.s !== S.id || !drag.snapped) snd('tap', b.def, .25);
-    drag.snapped = true; b.s = S.id; b.z = zOf(S); b.y = S.y - b.def.h / 2;
+    const was = b.s;
+    drag.snapped = true; b.s = S.id; b.y = S.y - b.def.h / 2;
+    // глубина: где поверхность хорошо видна сверху (тумба, стол) — по положению мыши; иначе колесо мыши
+    let z = was === S.id ? b.z : clampZ(S, b.zs != null && b.hs === S.id ? b.zs : zOf(S));
+    const zp = depthAt(e, S, drag.oy, b.def.h); if (zp !== null) z = zp;
+    b.z = clampZ(S, z); b.zs = b.z;
     // не заезжаем в занятые места (альбомы и т.п.)
     const half = cw(b) / 2;
-    for (const [l, r] of blocks(S)) if (tx + half > l && tx - half < r) tx = (tx < (l + r) / 2) ? l - half : r + half;
+    for (const [l, r] of blocks(S, b.z, dpOf(b))) if (tx + half > l && tx - half < r) tx = (tx < (l + r) / 2) ? l - half : r + half;
     b.vx = clamp(drag.vx, -2000, 2000);
     b.x = tx; b.a += (0 - b.a) * .5;
   } else {
@@ -1272,7 +1432,7 @@ function onUp(e) {
   }
   const quiet = performance.now() - d.lt > 90; // мышь остановилась перед отпусканием
   if (d.snapped && b.s) {
-    b.st = 'rest'; b.vx = quiet ? 0 : clamp(d.vx, -1600, 1600) * .8;
+    b.st = 'rest'; b.vx = quiet ? 0 : clamp(d.vx, -1600, 1600) * .8; b.thrown = !!b.vx;
     b.hs = b.s; b.hx = b.x; snd('place', b.def, .7);
     if (!b.vx) catOn(b);
   } else {
@@ -1292,6 +1452,7 @@ function poke(b) {
   const p = b.def.poke, el = b.el;
   if (p === 'squeak') { snd('squeak', b.def); if (el) { el.classList.remove('pk-sq'); void el.offsetWidth; el.classList.add('pk-sq'); } return; }
   if (p === 'shake') { snd('shake', b.def); if (el) { el.classList.remove('pk-sh'); void el.offsetWidth; el.classList.add('pk-sh'); setTimeout(() => el.classList.remove('pk-sh'), 4000); } return; }
+  if (p === 'saber') { b.on = !b.on; if (el) el.classList.toggle('on', b.on); snd(b.on ? 'ignite' : 'retract', b.def, FR.playing ? .35 : 1); persist(); return; }
   if (p === 'flip') { snd('flip', b.def); if (el) el.classList.toggle('pk-fl'); return; }
   if (p === 'twist') { snd('twist', b.def); if (el) { const c = el.querySelector('.ri-cube'); b.poke = (b.poke || 0) + 1; if (c) c.style.transform = `translate3d(0,0,${-b.def.w / 2}px) rotateY(${b.poke * 90}deg) rotateX(${(b.poke % 2) * 90}deg)`; } return; }
   // по умолчанию: подпрыгнуть
@@ -1353,7 +1514,7 @@ function renderPanel() {
   const keepScroll = panEl.querySelector('.ri-grid') ? panEl.querySelector('.ri-grid').scrollTop : 0;
   panEl.innerHTML = `<div class="pan-h"><b>${E(trR('Предметы'))}</b><button class="pan-x" title="${E(trR('Закрыть'))}">✕</button></div>
     <div class="ri-tabs">${Object.entries(CAT).map(([k, n]) => `<button data-cat="${k}" class="${k === panCat ? 'on' : ''}">${{ fig: '🦸', head: '🪖', game: '🎮', plant: '🪴', fun: '✨' }[k]} ${E(trR(n))}</button>`).join('')}</div>
-    <p class="pan-tip">${E(trR('Тяни предмет на полку или подоконник, клик — поставить на свободное место. Предметы можно толкать и кидать: что упадёт, может разбиться. Правый клик по предмету — другой цвет, утащи его сюда — убрать.'))}</p>
+    <p class="pan-tip">${E(trR('Тяни предмет на полку или подоконник, клик — поставить на свободное место. Предметы можно толкать и кидать: что упадёт, может разбиться. Правый клик по предмету — другой цвет, утащи его сюда — убрать.'))} ${E(trR('Колесо мыши над предметом — поставить ближе или дальше.'))}</p>
     <div class="ri-grid">${list.map(k => { const d = ITEMS[k]; prevCache[k] = prevCache[k] || preview(d);
       return `<div class="ri-tile" data-t="${k}" title="${E(trR(d.name))}"><div class="ri-pv">${prevCache[k]}</div><b>${E(trR(d.name))}</b>${d.brk === 'glass' || d.brk === 'ceramic' ? `<i class="ri-frag" title="${E(trR('Хрупкое'))}">💔</i>` : ''}</div>`; }).join('')}</div>
     <div class="ri-stat">${E(trR('В уголке: {0}').replace('{0}', onScene))}${broken ? ' · ' + E(trR('разбито: {0}').replace('{0}', broken)) : ''}${fell ? ' · ' + E(trR('на полу: {0}').replace('{0}', fell)) : ''}</div>
@@ -1403,6 +1564,7 @@ window.addEventListener('room-render', e => {
   updSill();
   layer = null; rebuild();
   // альбомы могли подвинуться: проверяем, никого ли не задело
+  sanT = 1; sanity(0); // сразу после загрузки/перерисовки: застрявших — на место
   for (const id of new Set(B.filter(b => b.st === 'rest').map(b => b.s))) solve(id);
   if (panEl && !panEl.isConnected) { panEl = null; if (panOpen) togglePanel(true); }
 });
@@ -1421,6 +1583,7 @@ window.addEventListener('room-frame', e => {
   if (!layer || !layer.isConnected) return;
   const dt = Math.min(.05, d.dt || .016);
   physics(dt);
+  sanity(dt);
   music(dt);
 });
 function updSill() { // где на подоконнике начинается видимая часть: зависит от ширины окна и камеры
@@ -1432,7 +1595,7 @@ function updSill() { // где на подоконнике начинается 
   } catch (e) {}
 }
 let rsT = 0;
-window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (C && C.root && window.Room && Room.visible) updSill(); }, 300); });
+window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (C && C.root && window.Room && Room.visible) { updSill(); solve('sill'); for (const b of B) if (b.el && b.st === 'rest') place(b); } }, 300); });
 window.addEventListener('room-hide', () => { if (drag) { const b = drag.b; drag = null; if (b.s) b.st = 'rest'; else autoPlace(b) || (b.st = 'floor'); } persist(); });
 document.addEventListener('keydown', e => {
   if (!hover || !window.Room || !Room.visible) return;

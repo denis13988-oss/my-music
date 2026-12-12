@@ -50,7 +50,7 @@ const at = (x, y, z, inner, cls, extra) => `<div class="g3 ${cls || ''}" style="
 const standPuck = (x, y, z, r, h, top, side, cls, n) => at(x, y, z, puck(r, h, top, side, '', n), cls, 'rotateX(90deg)');
 
 /* ================= настройки ================= */
-const DEF = { on: true, mon: 'lcd', vis: 'auto', fish: true, plasma: true, lava: true, lavaCol: 0, lavaOn: true, neon: true, neonV: 0, sub: true, wood: 'walnut', top: 'pc', board: 'grim' };
+const DEF = { on: true, mon: 'lcd', vis: 'auto', fish: true, plasma: true, lava: true, lavaCol: 0, lavaOn: true, neon: true, neonV: 0, sub: true, wood: 'walnut', top: 'pc', board: 'grim', drawer: [], tea: 1, clock: 'classic' };
 let cfg = Object.assign({}, DEF);
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('roomDesk') || '{}')); } catch (e) {}
 // настройки живут в room.json (ключ desk, через Room.state()/Room.save()), localStorage — запасная копия
@@ -93,6 +93,9 @@ function fixCfg() {
   if (!MONS[cfg.mon]) cfg.mon = 'lcd';
   if (!WOODS[cfg.wood]) cfg.wood = 'walnut';
   if (cfg.top !== 'board') cfg.top = 'pc';
+  if (!Array.isArray(cfg.drawer)) cfg.drawer = []; cfg.drawer = cfg.drawer.filter(k => typeof k === 'string');
+  cfg.tea = clamp(+cfg.tea || 0, 0, 1); delete cfg.drOpen;
+  if (!['classic', 'military', 'digital', 'roman'].includes(cfg.clock)) cfg.clock = 'classic';
   if (!BOARDS[cfg.board]) cfg.board = 'grim';
   cfg.lavaCol = Math.abs(cfg.lavaCol | 0) % LAVA.length; cfg.neonV = Math.abs(cfg.neonV | 0) % NEON.length;
 }
@@ -185,6 +188,12 @@ const SND = {
     g.gain.setValueAtTime(.0001, t); [0, .05, .09, .16, .2].forEach((d, i) => g.gain.setValueAtTime(i % 2 ? .0001 : .07, t + d)); g.gain.setValueAtTime(.04, t + .26); g.gain.exponentialRampToValueAtTime(.0001, t + .6); o.start(t); o.stop(t + .65); },
   click() { const t = sctx.currentTime, n = sNoise(t, .03), hp = sFilt('highpass', 2500), g = sOut(1); n.connect(hp); hp.connect(g); sEnv(g, t, .001, .3, .02); },
   dice() { for (let i = 0; i < 5; i++) { const t = sctx.currentTime + i * .055 + Math.random() * .03, n = sNoise(t, .03), bp = sFilt('bandpass', 1800 + Math.random() * 1500, 2), g = sOut(1); n.connect(bp); bp.connect(g); sEnv(g, t, .001, .25 - i * .04, .03); } },
+  slideOut() { const t = sctx.currentTime, n = sNoise(t, .35), bp = sFilt('bandpass', 380, .8), g = sOut(1); n.connect(bp); bp.connect(g); sEnv(g, t, .04, .16, .3); },
+  slideIn() { const t = sctx.currentTime, n = sNoise(t, .3), bp = sFilt('bandpass', 320, .8), g = sOut(1); n.connect(bp); bp.connect(g); sEnv(g, t, .03, .14, .22); SND.thud(.22); },
+  thud(dl) { const t = sctx.currentTime + (dl || 0), o = sctx.createOscillator(), g = sOut(1); o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(55, t + .12); o.connect(g); sEnv(g, t, .003, .35, .16); o.start(t); o.stop(t + .2); },
+  sip() { const t = sctx.currentTime; for (let i = 0; i < 2; i++) { const tt = t + i * .12, n = sNoise(tt, .16), bp = sFilt('bandpass', 900 + i * 500, 3), g = sOut(1); n.connect(bp); bp.connect(g); sEnv(g, tt, .02, .12, .12); }
+    const o = sctx.createOscillator(), g = sOut(1); o.type = 'sine'; o.frequency.setValueAtTime(260, t + .38); o.frequency.exponentialRampToValueAtTime(110, t + .5); o.connect(g); sEnv(g, t + .38, .005, .3, .12); o.start(t + .38); o.stop(t + .55); },
+  pour() { const t = sctx.currentTime, n = sNoise(t, 1.3), bp = sFilt('bandpass', 600, 1.2), g = sOut(1); bp.frequency.setValueAtTime(500, t); bp.frequency.linearRampToValueAtTime(1500, t + 1.2); n.connect(bp); bp.connect(g); sEnv(g, t, .08, .16, 1.15); },
   tap() { const t = sctx.currentTime, o = sctx.createOscillator(), g = sOut(1); o.type = 'sine'; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(500, t + .05); o.connect(g); sEnv(g, t, .002, .22, .12); o.start(t); o.stop(t + .2); },
   hum() { const t = sctx.currentTime, o = sctx.createOscillator(), g = sOut(1); o.type = 'triangle'; o.frequency.setValueAtTime(60, t); o.frequency.exponentialRampToValueAtTime(15700, t + .25); o.connect(g); sEnv(g, t, .01, .03, .35); o.start(t); o.stop(t + .4); }
 };
@@ -207,8 +216,9 @@ function deskHtml() {
   h += leg(D.x + 12, D.z + 10) + leg(D.x + 12, D.z + D.d - 34);
   h += at(D.x + 12, D.y + 150, D.z + 22, box(10, 12, D.d - 56, { all: `background:${w.leg}`, noback: true }));
   const ped = { x: D.x + D.w - 156, w: 146, d: D.d - 30 };
-  const drawers = [0, 1, 2].map(i => `<div class="dk-drw" style="top:${8 + i * 112}px"><i></i>${i === 0 ? '<s class="dk-note">♪</s>' : ''}</div>`).join('');
+  const drawers = [0, 1, 2].map(i => i === 0 ? `<div class="dk-drw dk-hole" style="top:8px"></div>` : `<div class="dk-drw" style="top:${8 + i * 112}px"><i></i></div>`).join('');
   h += at(ped.x, D.y + D.th, D.z + 14, box(ped.w, D.floor - D.y - D.th, ped.d, Object.assign({}, f, { nobottom: true, html: { front: drawers } })), 'dk-ped');
+  h += drawerHtml();
   // столешница с кромкой
   h += at(D.x, D.y, D.z, box(D.w, D.th, D.d, Object.assign({}, f, { top: `background:${w.top};background-image:var(--tx-wood,none);background-blend-mode:multiply`, html: { front: `<i class="dk-edge" style="background:${w.edge}"></i>` } })), 'dk-top');
   const lap = cfg.mon === 'laptop', game = cfg.top === 'board';
@@ -304,7 +314,14 @@ function neonHtml() {
 }
 
 /* ---- кружка чая на тумбе (вместо старой «шайбы»): один холст-билборд ---- */
-const MUG = { w: 64, h: 74, t: 0, ph: 0, rip: 0 };
+const MUG = { w: 64, h: 74, t: 0, ph: 0, rip: 0, lv: null, lift: 0, pour: 0, puff: 0 };
+// клик по кружке: глоток (уровень падает), пустую — долить
+function teaClick() {
+  const now = performance.now(); if (now < (MUG.busy || 0)) return; // не чаще одного глотка за ~0.6 с
+  if (cfg.tea > .04) { cfg.tea = Math.max(0, +(cfg.tea - .2).toFixed(2)); MUG.busy = now + 600; MUG.lift = 1; MUG.rip = 1; MUG.puff = 1; snd('sip'); if (cfg.tea <= .04 && typeof toast === 'function') toast(trR('Чай кончился. Клик по кружке — долить.')); }
+  else { cfg.tea = 1; MUG.busy = now + 1300; MUG.pour = 1; snd('pour'); }
+  saveCfg(); if (JOBS.mug) JOBS.mug.last = 0;
+}
 function mugPos() {
   let cab = null; try { cab = window.Room.ctx && window.Room.ctx().CAB; } catch (e) {}
   cab = cab || { x: 370, y: 640 };
@@ -318,9 +335,15 @@ function mugHtml() {
 function mugDraw(dt) {
   const x = C.mugX, cv = C.mug; if (!x) return;
   const k = cv.width / MUG.w, W = cv.width, H = cv.height, P = A.playing;
-  MUG.t += dt; if (A.beat) MUG.rip = 1; MUG.rip = Math.max(0, MUG.rip - dt * 1.8);
+  MUG.t += dt; if (A.beat && MUG.lv > .05) MUG.rip = Math.max(MUG.rip, .8); MUG.rip = Math.max(0, MUG.rip - dt * 1.8);
+  if (MUG.lv === null) MUG.lv = cfg.tea;
+  MUG.lv += (cfg.tea - MUG.lv) * Math.min(1, dt * (MUG.pour > 0 ? 2.2 : 5));
+  MUG.lift = Math.max(0, MUG.lift - dt * 1.6); MUG.pour = Math.max(0, MUG.pour - dt * .8); MUG.puff = Math.max(0, MUG.puff - dt * .9);
   x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, MUG.w, MUG.h);
   const cx = 26, top = 34, bot = 70, rx = 17, ry = 5.2;
+  // глоток: кружку приподнимают и чуть наклоняют к себе
+  const up = Math.sin(Math.PI * MUG.lift);
+  if (up > 0) { x.translate(cx, bot); x.rotate(-up * .18); x.translate(-cx, -bot - up * 9); }
   // тень
   x.fillStyle = 'rgba(0,0,0,.28)'; x.beginPath(); x.ellipse(cx + 4, bot + 1, rx + 8, ry, 0, 0, TAU); x.fill();
   // ручка (сзади тела рисуем внешний контур, потом тело перекроет основание)
@@ -335,11 +358,20 @@ function mugDraw(dt) {
   x.fillStyle = band; x.beginPath(); x.moveTo(cx - rx + .4, top + 20); x.ellipse(cx, top + 20, rx - .4, ry, 0, Math.PI, 0, true); x.lineTo(cx + rx - .3, top + 25); x.ellipse(cx, top + 25, rx - .3, ry, 0, 0, Math.PI); x.closePath(); x.fill();
   // ободок и чай
   x.fillStyle = '#efe9dd'; x.beginPath(); x.ellipse(cx, top, rx, ry, 0, 0, TAU); x.fill();
-  const tg = x.createRadialGradient(cx - 4, top - 1, 1, cx, top, rx); tg.addColorStop(0, '#b8743a'); tg.addColorStop(.6, '#8a4f22'); tg.addColorStop(1, '#5c3315');
-  x.fillStyle = tg; x.beginPath(); x.ellipse(cx, top + .8, rx - 2.2, ry - 1.5, 0, 0, TAU); x.fill();
-  // рябь на басу и блик на поверхности
-  if (P && MUG.rip > .02) { x.strokeStyle = `rgba(255,220,170,${(MUG.rip * .5).toFixed(2)})`; x.lineWidth = .7; const r = (1 - MUG.rip) * (rx - 3); x.beginPath(); x.ellipse(cx, top + .8, r + 1, (r + 1) * .3, 0, 0, TAU); x.stroke(); }
-  x.fillStyle = 'rgba(255,240,220,.45)'; x.beginPath(); x.ellipse(cx - 6, top, 4, 1, -.1, 0, TAU); x.fill();
+  // внутренняя стенка, чай опускается по мере питья (обрезаем по ободку)
+  const lv = clamp(MUG.lv, 0, 1), ty = top + .8 + (1 - lv) * 6.5; // кружку видно чуть сверху: уровень опускается — видна задняя стенка
+  x.save(); x.beginPath(); x.ellipse(cx, top + .8, rx - 2.2, ry - 1.5, 0, 0, TAU); x.clip();
+  const ig = x.createLinearGradient(0, top - ry, 0, top + 30); ig.addColorStop(0, '#d9d1c2'); ig.addColorStop(1, '#a79e8d'); x.fillStyle = ig; x.fillRect(cx - rx, top - ry, rx * 2, 40);
+  if (lv > .02) {
+    const tg = x.createRadialGradient(cx - 4, ty - 1, 1, cx, ty, rx); tg.addColorStop(0, '#b8743a'); tg.addColorStop(.6, '#8a4f22'); tg.addColorStop(1, '#5c3315');
+    x.fillStyle = tg; x.beginPath(); x.ellipse(cx, ty, rx - 2.2, ry - 1.5, 0, 0, TAU); x.fill(); x.fillRect(cx - rx, ty, rx * 2, 40);
+    // рябь (бас, глоток, струя при доливании) и блик на поверхности
+    if (MUG.rip > .02) { x.strokeStyle = `rgba(255,220,170,${(MUG.rip * .5).toFixed(2)})`; x.lineWidth = .7; const r = (1 - MUG.rip) * (rx - 3); x.beginPath(); x.ellipse(cx, ty, r + 1, (r + 1) * .3, 0, 0, TAU); x.stroke(); }
+    x.fillStyle = 'rgba(255,240,220,.45)'; x.beginPath(); x.ellipse(cx - 6, ty - .8, 4, 1, -.1, 0, TAU); x.fill();
+  } else { x.fillStyle = 'rgba(110,60,25,.5)'; x.beginPath(); x.ellipse(cx + 2, top + 27, 5, 1.2, 0, 0, TAU); x.fill(); }
+  x.restore();
+  // струя из чайника сверху при доливании
+  if (MUG.pour > .15) { const a = Math.min(1, (MUG.pour - .15) * 3); x.strokeStyle = `rgba(150,85,35,${a.toFixed(2)})`; x.lineWidth = 2.2; x.beginPath(); x.moveTo(cx + 3, 0); x.quadraticCurveTo(cx + 2, top - 18, cx + 1, ty); x.stroke(); MUG.rip = Math.max(MUG.rip, .6); }
   // чайный пакетик: нитка через край и бумажная бирка
   const sw = Math.sin(MUG.t * 1.3) * 1.2 + (P ? A.bass * 1.5 : 0);
   x.strokeStyle = '#efe6d2'; x.lineWidth = .7; x.beginPath(); x.moveTo(cx + 4, top + .5); x.quadraticCurveTo(cx - 6, top - 2, cx - rx + 1, top - 1); x.quadraticCurveTo(cx - rx - 2, top + 6, cx - rx - 2 + sw, top + 13); x.stroke();
@@ -347,9 +379,10 @@ function mugDraw(dt) {
   x.fillStyle = '#f6d36a'; x.fillRect(-4, 0, 8, 9); x.strokeStyle = 'rgba(120,90,20,.6)'; x.lineWidth = .5; x.strokeRect(-4, 0, 8, 9);
   x.fillStyle = '#7a5a12'; x.fillRect(-2.2, 3, 4.4, .8); x.fillRect(-2.2, 5, 3, .8); x.restore();
   // пар: три завитка, плывут вверх
-  if (!lowfx()) {
+  if (!lowfx() && MUG.lv > .03) {
+    const sa = Math.min(1, .35 + MUG.lv) * (1 + MUG.puff * 1.2);
     for (let i = 0; i < 3; i++) {
-      const ph = (MUG.t * .35 + i / 3) % 1, a = Math.sin(ph * Math.PI) * .32, x0 = cx - 6 + i * 6;
+      const ph = (MUG.t * (.35 + MUG.puff * .5) + i / 3) % 1, a = Math.min(.7, Math.sin(ph * Math.PI) * .32 * sa), x0 = cx - 6 + i * 6;
       x.strokeStyle = `rgba(255,255,255,${a.toFixed(3)})`; x.lineWidth = 2.6 - ph; x.beginPath();
       for (let s = 0; s <= 10; s++) { const yy = top - 4 - s * 2.8 - ph * 6, xx = x0 + Math.sin(s * .7 + MUG.t * 2 + i * 2) * (1.5 + s * .3); s ? x.lineTo(xx, yy) : x.moveTo(xx, yy); }
       x.stroke();
@@ -408,6 +441,8 @@ function rebuild() {
   el = null;
   buildEl(); if (was || world) attach();
   buildGlow();
+  // уголок доклеивает наклейки на грани стола после нашей перерисовки
+  try { window.dispatchEvent(new CustomEvent('room-module-render', { detail: { id: 'desk', root: el } })); } catch (e) {}
 }
 
 /* ================= встраивание в сцену уголка ================= */
@@ -625,6 +660,170 @@ function rollDice(withSound) {
   const set = BSET[cfg.board] ? cfg.board : 'grim', dc = { grim: ['#e8e2d0', '#7a1f22'], metro: ['#2b2b2b', '#e8c35a'], lich: ['#cfe8ff', '#1d3a5a'], fun: ['#ff5a5a', '#fff'] }[set];
   el.querySelectorAll('.dk-die').forEach((d, i) => { const t = document.createElement('div'); t.innerHTML = dieHtml(i, BD.dice[i], dc[0], dc[1]); const nd = t.firstElementChild; nd.classList.add('roll'); d.replaceWith(nd); });
   if (withSound) snd('dice');
+}
+
+/* ================= первый ящик тумбы: хранилище альбомов (вместо «выбросить») ================= */
+// Альбом с полки перетаскивают на ящик — он выдвигается, альбом ложится внутрь и хранится в room.json (desk.drawer).
+// Клик по ящику — открыть, посмотреть, что внутри, вернуть альбом на полку или включить его.
+const DRW = { x: D.x + D.w - 156 + 8, y: D.y + D.th + 8, z: D.z + 14 + (D.d - 30), w: 130, h: 100, d: 112, out: 78 };
+function drwRec(k) {
+  try { if (window.Room.rec) { const r = window.Room.rec(k); if (r) return r; } } catch (e) {}
+  // запасной вариант, пока уголок не отдаёт rec(): название из ключа, обложка — по первому треку
+  try {
+    if (k.startsWith('t:')) { const t = byId[k.slice(2)]; return t ? { k, name: t.title, sub: t.artist, cov: t.cover ? t.id : null, ids: [t.id] } : null; }
+    const name = k.slice(2), its = (allTracks || []).filter(t => (t.album || '') === name);
+    if (!its.length) return null;
+    const c = its.find(t => t.cover); return { k, name, sub: its[0].artist, cov: c ? c.id : null, ids: its.map(t => t.id) };
+  } catch (e) { return null; }
+}
+const covCss = id => id ? `url('${base()}/cover/${encodeURIComponent(id)}')` : 'none';
+function drawerInside() {
+  // альбомы стоят в ящике, как пластинки в ящике магазина: верхний край торчит над передней стенкой
+  const list = (cfg.drawer || []).slice(0, 8).reverse();
+  return list.map((k, i) => {
+    const r = drwRec(k) || { name: '?' }, n = list.length - 1 - i;
+    const x = 10 + (hash2(n, 3) * 54) | 0, z = -70 + i * 8, rot = ((hash2(n, 5) - .5) * 8).toFixed(1);
+    return at(x, -16 - ((hash2(n, 6) * 6) | 0), z, `<i class="dk-dcov" style="transform:rotate(${rot}deg);background-image:${covCss(r.cov)};--h:${(hash2(r.name.length, 7) * 360) | 0}"><b>${E((r.name || '?')[0].toUpperCase())}</b></i>`);
+  }).join('');
+}
+function drawerHtml() {
+  const w = WOODS[cfg.wood], n = (cfg.drawer || []).length;
+  const tray = `<div class="g3 dk-dtray">` +
+    at(0, 44, -DRW.d, `<div class="dk-dfloor" style="width:${DRW.w}px;height:${DRW.d}px"></div>`, '', 'rotateX(90deg)') + `<div class="g3 dk-dins">${drawerInside()}</div>` +
+    at(0, 10, -DRW.d, `<div class="dk-dwall" style="width:${DRW.d}px;height:34px;background:${w.side}"></div>`, '', 'rotateY(-90deg)') +
+    '</div>';
+  return `<div class="g3 dk-drawer${cfg.drOpen ? ' open' : ''}" data-room-drop="drawer" style="transform:translate3d(${DRW.x}px,${DRW.y}px,${DRW.z + 1.5}px)">
+    <div class="g3 dk-dmove">${tray}<div class="dk-dfront" style="width:${DRW.w}px;height:${DRW.h}px;background:${w.front}"><i></i>${n ? `<s class="dk-dcount">${n}</s>` : '<s class="dk-note">♪</s>'}</div></div></div>`;
+}
+let drMenu = null, drT = 0;
+function drawerEl() { return el && el.querySelector('.dk-drawer'); }
+function drawerOpen(on) {
+  const d = drawerEl(); if (!d) return;
+  if (d.classList.contains('open') !== on) { d.classList.toggle('open', on); snd(on ? 'slideOut' : 'slideIn'); }
+}
+function drawerRefresh() {
+  const d = drawerEl(); if (!d) return;
+  const f = d.querySelector('.dk-dins'); if (f) f.innerHTML = drawerInside();
+  const fr = d.querySelector('.dk-dfront'), n = (cfg.drawer || []).length;
+  if (fr) { const s = fr.querySelector('s'); if (s) s.outerHTML = n ? `<s class="dk-dcount">${n}</s>` : '<s class="dk-note">♪</s>'; }
+}
+function drawerMenu(ev) {
+  closeDrawerMenu();
+  drawerOpen(true);
+  const m = drMenu = document.createElement('div'); m.className = 'dk-dmenu';
+  const list = (cfg.drawer || []).map(k => ({ k, r: drwRec(k) })).filter(o => o.r);
+  m.innerHTML = `<div class="dk-dmh"><b>${E(trR('Ящик стола'))}</b><button data-a="x" title="${E(trR('Закрыть'))}">✕</button></div>` +
+    (list.length ? `<div class="dk-dml">${list.map(({ k, r }) => `<div class="dk-dmi" data-k="${E(k)}"><i style="background-image:${covCss(r.cov)}"></i><span><b>${E(r.name)}</b><small>${E(r.sub || '')}</small></span>
+      <button data-a="play" title="${E(trR('Включить'))}">▶</button><button data-a="shelf">${E(trR('На полку'))}</button></div>`).join('')}</div>`
+      : `<p>${E(trR('Ящик пуст. Перетащи сюда альбом с полки — он сохранится здесь, а не выбросится.'))}</p>`);
+  document.body.appendChild(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, ev.clientX - r.width / 2)) + 'px';
+  m.style.top = Math.max(8, Math.min(innerHeight - r.height - 8, ev.clientY - r.height - 16)) + 'px';
+  m.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.a === 'x') return closeDrawerMenu(true);
+    const k = b.closest('.dk-dmi').dataset.k;
+    if (b.dataset.a === 'play') { const rr = drwRec(k); if (rr && rr.ids && rr.ids.length) try { playList(rr.ids, 0); } catch (er) {} return; }
+    if (b.dataset.a === 'shelf') {
+      let ok = false;
+      try { if (window.Room.placeAlbum) ok = window.Room.placeAlbum(k) !== false; else { const s = window.Room.state(); const i = s.shelves[0].length <= s.shelves[1].length ? 0 : 1; if (!s.shelves.some(a => a.includes(k))) s.shelves[i].push(k); window.Room.save(); window.Room.refresh(); ok = true; } } catch (er) {}
+      if (!ok) { if (typeof toast === 'function') toast(trR('Полки заполнены: убери что-нибудь')); return; }
+      cfg.drawer = cfg.drawer.filter(x => x !== k); saveCfg(); drawerRefresh(); snd('click');
+      drawerMenu({ clientX: parseFloat(m.style.left) + m.offsetWidth / 2, clientY: parseFloat(m.style.top) + m.offsetHeight + 16 });
+    }
+  };
+  setTimeout(() => document.addEventListener('pointerdown', drOutside, true), 0);
+}
+function drOutside(e) { if (drMenu && !drMenu.contains(e.target) && !e.target.closest('.dk-drawer')) closeDrawerMenu(true); }
+function closeDrawerMenu(shut) {
+  document.removeEventListener('pointerdown', drOutside, true);
+  if (drMenu) { drMenu.remove(); drMenu = null; }
+  if (shut) drawerOpen(false);
+}
+// уголок отпустил альбом над ящиком
+window.addEventListener('room-album-drop', e => {
+  const d = e.detail; if (!d || d.id !== 'drawer' || !d.k) return;
+  cfg.drawer = [d.k].concat((cfg.drawer || []).filter(x => x !== d.k)).slice(0, 60);
+  d.ok = true; saveCfg();
+  drawerOpen(true); drawerRefresh(); snd('thud');
+  if (typeof toast === 'function') toast(trR('Альбом убран в ящик стола'));
+  clearTimeout(drT); drT = setTimeout(() => { if (!drMenu) drawerOpen(false); }, 1400);
+});
+
+/* ================= сменный циферблат настенных часов уголка ================= */
+// Часы и стрелки рисует уголок (room.js, .rm-clock .clk-face, реальное время компьютера). Мы только кладём под стрелки
+// свой циферблат-холст (рисуется один раз) и меняем вид стрелок классом; цифровое табло обновляем раз в секунду.
+const CLOCKS = { classic: 'Обычный', military: 'Военный, 24 часа', digital: 'Цифровой', roman: 'Римский' };
+const ROMAN = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+let clkT = 0, clkMenu = null;
+function clockFace() { return root && root.querySelector('.rm-clock .clk-face'); }
+function clockApply() {
+  const f = clockFace(); if (!f) return;
+  const wrap = f.closest('.rm-clock'), skin = CLOCKS[cfg.clock] ? cfg.clock : 'classic';
+  if (wrap.dataset.skin !== skin) wrap.dataset.skin = skin;
+  let c = f.querySelector('canvas.dk-clk');
+  if (skin === 'classic') { if (c) c.remove(); clockTimer(); return; }
+  const S = 92, k = lowfx() ? 2 : 3;
+  if (!c) { c = document.createElement('canvas'); c.className = 'dk-clk'; c.width = c.height = S * k; f.appendChild(c); } // в конец: уголок обращается к стрелкам по индексу
+  if (c.dataset.skin !== skin || skin === 'digital') { c.dataset.skin = skin; clockDraw(c, skin, k, S); }
+  clockTimer();
+}
+function clockDraw(c, skin, k, S) {
+  const x = c.getContext('2d'), R = S / 2; x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, S, S);
+  x.translate(R, R); x.textAlign = 'center'; x.textBaseline = 'middle';
+  const ring = (r, col) => { x.fillStyle = col; x.beginPath(); x.arc(0, 0, r, 0, TAU); x.fill(); };
+  if (skin === 'military') {
+    ring(R - 4, '#14181a'); ring(R - 5, '#1d2326');
+    for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, l = i % 5 ? 2 : 4.5; x.strokeStyle = i % 5 ? 'rgba(230,230,210,.55)' : '#eeead8'; x.lineWidth = i % 5 ? .5 : 1.2; x.beginPath(); x.moveTo(Math.sin(a) * (R - 6), -Math.cos(a) * (R - 6)); x.lineTo(Math.sin(a) * (R - 6 - l), -Math.cos(a) * (R - 6 - l)); x.stroke(); }
+    x.font = `700 10px 'Arial Narrow',Arial,sans-serif`; x.fillStyle = '#f2eedc';
+    for (let i = 1; i <= 12; i++) { const a = i / 12 * TAU; x.fillText(String(i), Math.sin(a) * (R - 16), -Math.cos(a) * (R - 16) + .5); }
+    x.font = `700 5.6px Arial,sans-serif`; x.fillStyle = '#ff6a4a';
+    for (let i = 1; i <= 12; i++) { const a = i / 12 * TAU; x.fillText(String(i + 12 === 24 ? '00' : i + 12), Math.sin(a) * (R - 25.5), -Math.cos(a) * (R - 25.5) + .3); }
+    x.strokeStyle = 'rgba(255,106,74,.35)'; x.lineWidth = .4; x.beginPath(); x.arc(0, 0, R - 21, 0, TAU); x.stroke();
+    x.fillStyle = '#9fe07a'; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; x.beginPath(); x.arc(Math.sin(a) * (R - 9.5), -Math.cos(a) * (R - 9.5), .9, 0, TAU); x.fill(); }
+    x.fillStyle = '#cfcab4'; x.font = `600 3.6px Arial,sans-serif`; x.fillText('24 H', 0, 11);
+  } else if (skin === 'roman') {
+    ring(R - 4, '#efe4c8'); const g = x.createRadialGradient(-8, -10, 4, 0, 0, R); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(120,90,40,.18)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, R - 4, 0, TAU); x.fill();
+    x.strokeStyle = '#3b2a1a'; x.lineWidth = .5; x.beginPath(); x.arc(0, 0, R - 8, 0, TAU); x.stroke(); x.beginPath(); x.arc(0, 0, R - 11, 0, TAU); x.stroke();
+    for (let i = 0; i < 60; i++) { const a = i / 60 * TAU; x.beginPath(); x.moveTo(Math.sin(a) * (R - 8), -Math.cos(a) * (R - 8)); x.lineTo(Math.sin(a) * (R - 11), -Math.cos(a) * (R - 11)); x.lineWidth = i % 5 ? .35 : .9; x.stroke(); }
+    x.fillStyle = '#2a1d12';
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, rr = R - 17; x.save(); x.translate(Math.sin(a) * rr, -Math.cos(a) * rr); x.rotate(a); x.font = `600 ${ROMAN[i].length > 3 ? 6 : 7}px 'Times New Roman',Georgia,serif`; x.fillText(ROMAN[i], 0, .5); x.restore(); }
+  } else if (skin === 'digital') {
+    const d = new Date(), hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0'), ss = String(d.getSeconds()).padStart(2, '0');
+    ring(R - 4, '#0b0f0d'); const g = x.createLinearGradient(0, -R, 0, R); g.addColorStop(0, '#13201a'); g.addColorStop(1, '#08100c'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, R - 6, 0, TAU); x.fill();
+    x.font = `700 21px Consolas,'Courier New',monospace`;
+    x.fillStyle = 'rgba(80,255,150,.08)'; x.fillText('88:88', 0, -2);
+    x.fillStyle = '#5dffa0'; x.shadowColor = 'rgba(93,255,160,.6)'; x.shadowBlur = lowfx() ? 0 : 4;
+    x.fillText(hh + (d.getSeconds() % 2 ? ' ' : ':') + mm, 0, -2); x.shadowBlur = 0;
+    x.font = `700 8px Consolas,monospace`; x.fillStyle = '#3fd383'; x.fillText(ss, 0, 14);
+    x.font = `600 5px Consolas,monospace`; x.fillStyle = 'rgba(93,255,160,.55)';
+    x.fillText(String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0'), 0, -19);
+  }
+  x.setTransform(1, 0, 0, 1, 0, 0);
+}
+function clockTimer() {
+  clearInterval(clkT); clkT = 0;
+  if (visible && cfg.clock === 'digital') clkT = setInterval(() => { const c = clockFace() && clockFace().querySelector('canvas.dk-clk'); if (c && !document.hidden) clockDraw(c, 'digital', c.width / 92, 92); }, 1000);
+}
+function clockMenu(ev) {
+  closeClockMenu();
+  const m = clkMenu = document.createElement('div'); m.className = 'dk-dmenu dk-cmenu';
+  m.innerHTML = `<div class="dk-dmh"><b>${E(trR('Циферблат часов'))}</b><button data-a="x" title="${E(trR('Закрыть'))}">✕</button></div>` +
+    Object.entries(CLOCKS).map(([k, n]) => `<button class="dk-copt ${cfg.clock === k ? 'on' : ''}" data-c="${k}">${E(trR(n))}</button>`).join('');
+  document.body.appendChild(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, ev.clientX - r.width / 2)) + 'px';
+  m.style.top = Math.max(8, Math.min(innerHeight - r.height - 8, ev.clientY + 14)) + 'px';
+  m.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) { setClock(b.dataset.c); } closeClockMenu(); };
+  setTimeout(() => document.addEventListener('pointerdown', clkOutside, true), 0);
+}
+function setClock(k) { if (!CLOCKS[k]) return; cfg.clock = k; saveCfg(); snd('click'); clockApply(); refreshPan(); }
+function clkOutside(e) { if (clkMenu && !clkMenu.contains(e.target)) closeClockMenu(); }
+function closeClockMenu() { document.removeEventListener('pointerdown', clkOutside, true); if (clkMenu) { clkMenu.remove(); clkMenu = null; } }
+function bindClock() {
+  const r = root; if (!r || r._dkClk) return; r._dkClk = 1;
+  r.addEventListener('contextmenu', e => { if (!e.target.closest || !e.target.closest('.rm-clock')) return; e.preventDefault(); e.stopPropagation(); clockMenu(e); }, true);
 }
 
 /* ---- свечение на стене и вокруг (слой .rm-fx уголка, плоский, координаты сцены +200) ---- */
@@ -1613,7 +1812,9 @@ function step(now) {
 const GL = {};
 function glowStep() {
   const P = A.playing, beat = Math.max(0, 1 - (performance.now() - A.lastBeat) / 260);
-  const q = v => Math.round(v * 20) / 20, qh = h => Math.round(h / 8) * 8;
+  // не чаще 8 раз в секунду и шагом 0.1 — каждая запись стиля стоит перерисовки
+  const now0 = performance.now(); if (now0 - (GL.at || 0) < 125) return; GL.at = now0;
+  const q = v => Math.round(v * 10) / 10, qh = h => Math.round(h / 8) * 8;
   // цвет меняем редко (смена трека/паузы или раз в 8 с), по басу — только opacity
   const now = performance.now();
   if (!GL.ct || GL.trk !== VZ.lastTrack || GL.P !== P || now - GL.ct > 8000) { GL.ct = now; GL.trk = VZ.lastTrack; GL.P = P; GL.hue = qh(P ? A.hue : 196); GL.ph = qh(PL.hue || 290); }
@@ -1655,6 +1856,8 @@ function bindEl() {
     if (t.closest('.dk-lava')) { e.stopPropagation(); cfg.lavaCol = (cfg.lavaCol + 1) % LAVA.length; saveCfg(); snd('click'); refreshPan(); return; }
     if (t.closest('.dk-neon')) { e.stopPropagation(); cfg.neonV = (cfg.neonV + 1) % NEON.length; saveCfg(); snd('buzz'); swapNeon(); refreshPan(); return; }
     if (t.closest('.dk-kb')) { e.stopPropagation(); snd('click'); return; }
+    if (t.closest('.dk-drawer')) { e.stopPropagation(); drawerMenu(e); return; }
+    if (t.closest('.dk-mug')) { e.stopPropagation(); teaClick(); return; }
     if (t.closest('.dk-die')) { e.stopPropagation(); rollDice(true); return; }
     const mi = t.closest('.dk-mini');
     if (mi) { e.stopPropagation(); snd('tap'); mi.classList.remove('jump'); void mi.offsetWidth; mi.classList.add('jump'); return; }
@@ -1735,9 +1938,11 @@ function refreshPan() {
     <h4>${E('Что стоит')}</h4><div class="pk-list">${tog('fish', '🐠', 'Аквариум')}${tog('plasma', '🔮', 'Плазменный шар')}${tog('lava', '🫧', 'Лава-лампа')}${tog('sub', '🔊', 'Сабвуфер')}</div>
     ${cfg.lava ? `<h4>${E('Лава-лампа')}</h4><div class="dk-lcols">${LAVA.map((c, i) => `<button data-lava="${i}" class="${cfg.lavaCol === i ? 'on' : ''}" style="--c:${c[0]};--c2:${c[1]}"></button>`).join('')}<button data-lavaon="1" class="dk-lon ${cfg.lavaOn ? 'on' : ''}">${E(cfg.lavaOn ? 'Включена' : 'Выключена')}</button></div>` : ''}
     <h4>${E('Стол')}</h4><div class="pk-list">${Object.entries(WOOD_NAME).map(([k, n]) => `<button data-set="wood" data-v="${k}" class="${cfg.wood === k ? 'on' : ''}"><i class="swt" style="background:${WOODS[k].front}"></i>${E(n)}</button>`).join('')}</div>` : ''}
+    <h4>${E('Часы на стене')}</h4>${opt('clock', CLOCKS)}
     <h4>${E('Неоновая вывеска')}</h4><div class="pk-list" data-noi18n>${tog('neon', '💡', trR('На стене'))}${cfg.neon ? NEON.map(([t, c], i) => `<button data-neon="${i}" class="${cfg.neonV === i ? 'on' : ''}" style="color:${c}">${t === 'LEAF' ? '🌿' : E(t)}</button>`).join('') : ''}</div>
     <p class="pan-tip">${E(trR('Клик по монитору — другая визуализация, двойной клик — на весь экран. Клик по аквариуму — покормить рыбок. Наведи мышь на плазменный шар — молнии потянутся к ней. Клик по лава-лампе или вывеске меняет цвет.'))}</p>
     <p class="pan-tip">${E(trR('Правый клик по предмету на столе убирает его.'))}</p>
+    <p class="pan-tip">${E(trR('Клик по кружке — глоток чая, пустую можно долить. Перетащи альбом с полки на верхний ящик тумбы — он сохранится там, а не выбросится.'))}</p>
     ${cfg.on && cfg.top === 'board' ? `<p class="pan-tip">${E(trR('Клик по кубикам — бросок, клик по фигурке — она подпрыгнет. Под музыку фигурки ходят по очереди.'))}</p>` : ''}
     <p class="pan-tip">${E(trR('Под музыку рыбки танцуют хороводом, пузыри идут в такт, сабвуфер качает бас. Без музыки — просто плавают.'))}</p>`;
   pan.onclick = e => {
@@ -1746,8 +1951,9 @@ function refreshPan() {
     let rb = false;
     if (b.dataset.tog) { cfg[b.dataset.tog] = !cfg[b.dataset.tog]; rb = true; }
     else if (b.dataset.set) {
-      cfg[b.dataset.set] = b.dataset.v; rb = b.dataset.set !== 'vis'; if (b.dataset.set === 'vis') VZ.flash = 1;
+      cfg[b.dataset.set] = b.dataset.v; rb = b.dataset.set !== 'vis' && b.dataset.set !== 'clock'; if (b.dataset.set === 'vis') VZ.flash = 1;
       // старый ламповый — MMO-сценка, новый монитор/ноутбук — шутер
+      if (b.dataset.set === 'clock') { clockApply(); }
       if (b.dataset.set === 'mon') { if (cfg.mon === 'crt') { cfg.vis = 'mmo'; VZ.flash = 1; } else if (cfg.vis === 'mmo') { cfg.vis = 'fps'; VZ.flash = 1; } }
     }
     else if (b.dataset.lava) cfg.lavaCol = +b.dataset.lava;
@@ -1764,10 +1970,11 @@ function refreshPan() {
 window.addEventListener('room-render', () => {
   if (loadCfgFromState()) { rebuild(); }
   setVisible(true); attach();
+  bindClock(); clockApply();
 });
-window.addEventListener('room-hide', () => setVisible(false));
+window.addEventListener('room-hide', () => { setVisible(false); clockTimer(); closeClockMenu(); });
 window.addEventListener('room-bar', () => ensureBarBtn());
-window.addEventListener('mymusic-lowfx', () => { if (el) rebuild(); });
+window.addEventListener('mymusic-lowfx', () => { if (el) rebuild(); const c = clockFace() && clockFace().querySelector('canvas.dk-clk'); if (c) c.remove(); clockApply(); });
 buildGlow();
 if (window.Room.visible) { loadCfgFromState(); setVisible(true); }
 
@@ -1776,6 +1983,7 @@ window.RoomDesk = {
   feed: () => feed(rnd(20, TW - 20)),
   audio: () => ({ bass: A.bass, level: A.level, beat: A.beat, playing: A.playing, hue: A.hue }),
   cfg: () => Object.assign({}, cfg),
+  clockMenu: e => clockMenu(e || { clientX: innerWidth - 200, clientY: 120 }), setClock,
   cost: () => ({ jobs: Object.fromEntries(Object.entries(JOBS).map(([k, j]) => [k, +(j.ms || 0).toFixed(2)])), ms: +cost.toFixed(2), slow: +slow.toFixed(2), ext: performance.now() - extFrame < 250 })
 };
 // кот может загрузиться позже — дадим ему место у аквариума

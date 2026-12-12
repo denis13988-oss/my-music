@@ -275,9 +275,9 @@ html.lowfx .sh-shadow { filter:none; }
 .domepk > .pk-top { box-shadow:inset 0 0 0 2px rgba(255,255,255,.6); }
 .cd-disp { position:absolute; left:24px; top:22px; width:140px; height:40px; border-radius:6px; background:#0b1a12; color:#53ff9a; font:700 18px/40px monospace; padding-left:12px; box-sizing:border-box; }
 .cd-disp i { font-style:normal; font-size:10px; margin-left:10px; opacity:.7; }
-.cd-btns { position:absolute; left:190px; top:24px; display:flex; gap:10px; } .cd-btns i { font-style:normal; width:40px; height:34px; border-radius:6px; background:rgba(0,0,0,.25); color:#fff; text-align:center; font:15px/34px system-ui; }
+.cd-btns { position:absolute; left:180px; top:24px; display:flex; gap:8px; } .cd-btns i { font-style:normal; width:40px; height:34px; border-radius:6px; background:rgba(0,0,0,.25); color:#fff; text-align:center; font:15px/34px system-ui; }
 .cd-spk { position:absolute; top:14px; width:56px; height:56px; border-radius:50%; background:radial-gradient(circle, rgba(0,0,0,.5) 1.5px, transparent 2px) 0 0 / 7px 7px, rgba(0,0,0,.2); }
-.cd-spk.l { right:96px; } .cd-spk.r { right:24px; }
+.cd-spk.l { right:90px; } .cd-spk.r { right:24px; } .cd-spk { width:50px; height:50px; top:17px; }
 .cw-grill { position:absolute; inset:0; background:radial-gradient(circle, rgba(0,0,0,.25) 1.6px, transparent 2px) 0 0 / 10px 10px; }
 .cw-win { position:absolute; left:50%; top:50%; width:270px; height:270px; margin:-135px; border-radius:50%; background:rgba(20,20,26,.18); box-shadow:inset 0 3px 10px rgba(0,0,0,.35); }
 .cw-win .media-slot { inset:6px; }
@@ -412,7 +412,7 @@ html.lowfx #room .bb-vu i { animation:none !important; height:50%; }
 @keyframes rmTw { 0%,100% { opacity:1; } 50% { opacity:.35; } }
 .fairy .b0 { color:#ffd36b; } .fairy .b1 { color:#ff7a8a; } .fairy .b2 { color:#7ad8ff; } .fairy .b3 { color:#b7ff8a; }
 .rm-clock .pk-top { box-shadow:inset 0 0 0 5px #3a2a22, inset 0 0 0 7px #c9a45c; }
-.clk-face { position:absolute; inset:0; border-radius:50%; background:repeating-conic-gradient(from -1deg, #3a2a22 0 2deg, transparent 2deg 30deg); -webkit-mask:radial-gradient(circle, #000 0 72%, #000 72%); }
+.clk-face { position:absolute; inset:0; border-radius:50%; background:repeating-conic-gradient(from -1deg, #3a2a22 0 2deg, transparent 2deg 30deg); }
 .clk-face::before { content:''; position:absolute; inset:12px; border-radius:50%; background:#f6f1e6; }
 .clk-face i { position:absolute; left:50%; bottom:50%; transform-origin:50% 100%; border-radius:2px; }
 .clk-face .h { width:5px; height:22px; margin-left:-2.5px; background:#2a201a; } .clk-face .m { width:3px; height:32px; margin-left:-1.5px; background:#2a201a; }
@@ -544,3 +544,32 @@ html.lowfx #room .fairy .bl, html.lowfx #room .leaves svg, html.lowfx #room .win
 .rm-undo button { background:var(--acc,#ff8a1f); color:var(--on-acc,#000); border:0; border-radius:7px; padding:6px 12px; cursor:pointer; font:inherit; font-weight:600; }
 /* магнитная лента видна в нижних вырезах кассеты, как у настоящей */
 .kc-bot::before { content:''; position:absolute; left:4%; right:4%; bottom:44%; height:16%; background:linear-gradient(180deg,#2a1a0d,#8a5d36 55%,#24160b); border-radius:1px; }
+
+.clk-face .s { animation:rmSec 60s steps(60) infinite; will-change:transform; }
+@keyframes rmSec { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+/* световые слои меняют только прозрачность: свой слой у каждого, чтобы не перерисовывать весь .rm-fx */
+.rm-fx > * { will-change:opacity; }
+.rm-ctx .ctx-s { padding:2px 8px; font-size:11px; opacity:.5; text-transform:uppercase; letter-spacing:.04em; }
+.rm-ctx .ctx-row { display:flex; gap:4px; padding:2px 4px; }
+.rm-ctx .ctx-row button { width:auto; flex:1; text-align:center; padding:6px 0; font-size:15px; }
+/* наклейки на гранях предметов */
+.st-surf { display:block; position:absolute; z-index:5; container-type:size; pointer-events:auto; cursor:context-menu; filter:none; }
+.st-surf > * { width:100%; height:100%; }
+.st-surf img { width:100%; height:100%; object-fit:contain; }
+/* CD-плеер с крышкой: углубление на корпусе, лоток со шпинделем и откидная дымчатая крышка в слое деки */
+.cd-well { position:absolute; border-radius:50%; background:radial-gradient(circle, #0d0c10 0 66%, #1d1c22 67%, #2c2b31 70%, transparent 71%); box-shadow:inset 0 3px 8px rgba(0,0,0,.7); }
+.dome3 { position:absolute; transform-style:preserve-3d; transform-origin:50% 0; transition:transform .6s cubic-bezier(.3,1.3,.5,1); transform:rotateX(72deg); }
+.rm-pl.has .dome3, .ins-pl.shut .dome3 { transform:rotateX(0deg); }
+.ins-pl:not(.shut) .dome3 { transform:rotateX(72deg); }
+.dome3 .pk-top { background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.28), rgba(200,215,235,.10) 40%, rgba(200,215,235,.16)) !important; }
+.deck3 .tray .media-slot { position:absolute; inset:0; }
+.deck3 .tray .media-slot > .cdk { inset:6px; transform:translateZ(1px); }
+.cd-t { white-space:pre; }
+/* носитель играющего альбома окрашен по уровню награды (переменные .t1–.t6 из блока статистики) */
+.vy.tier { background:radial-gradient(circle, var(--gl) 0 30%, var(--g1) 31%, var(--g2) 46%, var(--g1) 60%, var(--gl) 61%, var(--g1) 80%, var(--g2) 92%, var(--gl) 99%, transparent 100%); }
+.vy.tier .vy-gr { opacity:.55; }
+.cdk.tier::before { content:''; position:absolute; inset:0; border-radius:50%; background:var(--tg); opacity:.6; pointer-events:none; }
+.cdk.t5::before { background:var(--rbw); } 
+.kc.tier { background:var(--tg); }
+.kc.tier .kc-lab { box-shadow:0 0 0 2px var(--tr, transparent); }
+.rm-spk { position:absolute; inset:0; pointer-events:none; z-index:6; }

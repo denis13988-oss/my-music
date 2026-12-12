@@ -15,11 +15,11 @@ you find and download what your library is still missing.
 - **Favorites and radio**: "My wave" learns from likes and skips, mixes by genre or artist, plus new tracks from the internet (Deezer, 30‑second previews).
 - **Sound**: crossfade, gapless playback, loudness normalization (ReplayGain / R128 tags or its own measurement), Juicy Audio equalizer with a per‑genre auto preset.
 - **Now playing**: a 3D vinyl sleeve or cassette you can spin with the mouse; a separate always‑on‑top mini player.
-- **Stats and awards**: listening stats per week, month and year; albums earn gold, platinum and beyond.
-- **Room**: your own room with records, stickers, photos and pets that reacts to the music. All art is drawn in code, see [docs/ROOM-ASSETS.txt](docs/ROOM-ASSETS.txt).
-- **Phone**: the Android app connects to the PC on the same network, plays in the background and syncs music both ways.
-- **Look and language**: accent colour, dark, black (AMOLED) and light themes; 12 UI languages.
-- **Artist merge**: drag one artist card onto another to merge "X feat. Y" into "X".
+- **Stats and awards**: listening stats per week, month and year; each album earns an award by its most‑played track: gold (5 plays), platinum (15), multi‑platinum (25), diamond (40), rainbow (55) and Supernova (75).
+- **Music corner (Room)**: your own room with a turntable, shelves for favourite albums (vinyl, cassette or CD), a desk, stickers, items, a cat and a street outside the window; it all reacts to the music. All art is drawn in code, see [docs/ROOM-ASSETS.txt](docs/ROOM-ASSETS.txt).
+- **Phone and sync**: the Android app finds the PC on your home Wi‑Fi, plays in the background and syncs music both ways: what you download on the PC shows up on the phone and vice versa.
+- **Themes and language**: 10 accent colours, dark, black (AMOLED) and light themes; 12 UI languages.
+- **Artist merge**: drag one artist card onto another to merge "X feat. Y" into "X"; undo in one click.
 
 | Radio | Room | Soulseek |
 |---|---|---|
@@ -36,7 +36,7 @@ Get the files from [Releases](../../releases):
 - **Windows 10/11**: download `MyMusicServer.exe` and run it, no installer needed. The player window uses WebView2 (built into Windows 11; without it the app opens in Microsoft Edge). Look for the tray icon.
 - **Android 8+**: download `MyMusic.apk`, allow installs from unknown sources and install it. The phone and the PC must be on the same Wi‑Fi; the PC is found automatically.
 
-App data lives in `%APPDATA%\MusicServer` (settings, stats, cover cache). The app never modifies or deletes your existing music files; new ones (from Soulseek or the phone) go into the folder you choose.
+App data lives in `%APPDATA%\MusicServer` (settings, stats, cover cache). The app deletes music files only when you ask, and only to the Windows Recycle Bin; new files (from Soulseek or the phone) go into the folder you choose.
 
 ## Build from source
 

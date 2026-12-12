@@ -393,6 +393,21 @@ function place() {
   if (C.el.__m !== C.act) { C.el.__m = C.act; C.el.dataset.mode = C.act; }
 }
 
+/* ================= звуки кота ================= */
+// Пока играет музыка, кот молчит: звук не создаётся и никуда не откладывается.
+// В тишине — не больше одного звука за раз (мурчание ~1,6 с), лишние просто пропускаются.
+let sfxUntil = 0;
+const SFX_LEN = { purr: 1700, meow: 700, click: 120, thud: 250 };
+function catSfx(k) {
+  try {
+    if (!C.host || C.host.playing() || document.hidden) return;
+    const now = performance.now();
+    if (now < sfxUntil) return;
+    sfxUntil = now + (SFX_LEN[k] || 600);
+    C.host.sfx(k);
+  } catch (e) {}
+}
+
 /* ================= перемещения ================= */
 // место на полке без фигурок и альбомов (модуль предметов room-items.js кладёт свои вещи туда же)
 function shelfFree() {
@@ -447,7 +462,7 @@ function toyMount() {
   el.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); toyKick(Math.random() < .5 ? -1 : 1, rnd(260, 420)); if (C.act !== 'sleep' && Math.random() < .8) C.until = 0, C.wantToy = 1; });
   toyPlace();
 }
-function toyKick(dir, v) { if (!C.toy) return; C.toy.vx = dir * v; try { C.host.sfx('click'); } catch (e) {} }
+function toyKick(dir, v) { if (!C.toy) return; C.toy.vx = dir * v; try { catSfx('click'); } catch (e) {} }
 function toyStep(dt) {
   const y = C.toy; if (!y) return;
   if (Math.abs(y.vx) > 1) {
@@ -548,7 +563,7 @@ function step(dt, now) {
     j.c = j.c / (j.c + j.d) || 0; j.d = 1 - j.c; // нормируем один раз
     if (fk >= 1) {
       C.jump = null; C.spot = j.spot; C.bounce = lowfx() ? 0 : 1; C.rectDirty = 1; C.ride = 0; C.rideSeq = (C.rideSeq || 0) + 1;
-      try { H.sfx('thud'); } catch (e) {}
+      try { catSfx('thud'); } catch (e) {}
       startAfter(j.after);
     }
   }
@@ -586,7 +601,7 @@ function step(dt, now) {
   // гладят: мурчит, пока водят мышкой
   if (C.act === 'pet') {
     if (now - C.petLast > 900) { setAct(playing ? 'listen' : 'sit'); C.until = now + rnd(5000, 9000); }
-    else if (now - C.purrT > 1700) { C.purrT = now; try { H.sfx('purr'); } catch (e) {} }
+    else if (now - C.purrT > 1700) { C.purrT = now; try { catSfx('purr'); } catch (e) {} }
   }
   // решает, что делать дальше
   if (!C.jump && now > C.until && !C.ad && C.act !== 'pet') decide(now);
@@ -662,12 +677,12 @@ function poke() {
     const away = C.spot === 'shelf' ? 'home' : 'shelf';
     C.after = null; C.until = now + 99999;
     setTimeout(() => { if (C.act === 'annoyed' || C.act === 'sit' || C.act === 'listen') goTo(away, { act: 'sit', hold: rnd(8000, 12000) }); }, 1100);
-    try { H.sfx('meow'); } catch (e) {}
+    try { catSfx('meow'); } catch (e) {}
     return;
   }
-  if (C.act === 'sleep') { setAct('wake', .8); C.after = { act: 'stretch', d: 3.2 }; C.bounce = 1; try { H.sfx('meow'); } catch (e) {} return; }
-  if (Math.random() < .45) { setAct('meow', .9); try { H.sfx('meow'); } catch (e) {} }
-  else { setAct('pet'); C.petLast = now; try { H.sfx('purr'); } catch (e) {} C.purrT = now; }
+  if (C.act === 'sleep') { setAct('wake', .8); C.after = { act: 'stretch', d: 3.2 }; C.bounce = 1; try { catSfx('meow'); } catch (e) {} return; }
+  if (Math.random() < .45) { setAct('meow', .9); try { catSfx('meow'); } catch (e) {} }
+  else { setAct('pet'); C.petLast = now; try { catSfx('purr'); } catch (e) {} C.purrT = now; }
   C.earFlick = { t: 0, s: Math.random() < .5 ? 1 : 2 };
   C.until = now + 8000;
   heart();
@@ -756,7 +771,7 @@ function bindPanel(p, onChange) {
     const fin = toys.querySelector('[data-rctoyf]');
     toys.addEventListener('click', e => {
       const b = e.target.closest('[data-rctoy]'); if (!b) return; e.preventDefault();
-      try { C.host.sfx('click'); } catch (x) {}
+      try { catSfx('click'); } catch (x) {}
       if (b.dataset.rctoy === 'photo') { fin.value = ''; fin.click(); return; }
       setToy(b.dataset.rctoy, b.dataset.rctoy);
     });
@@ -781,7 +796,7 @@ function bindPanel(p, onChange) {
       if (key === 'catPh') render(); else { try { if (window.Room && Room.refresh) Room.refresh(); } catch (e) {} }
       if (onChange) onChange();
     };
-    row.addEventListener('click', e => { const b = e.target.closest('[data-rcph]'); if (!b) return; e.preventDefault(); try { C.host.sfx('click'); } catch (x) {} set(b.dataset.rcph); });
+    row.addEventListener('click', e => { const b = e.target.closest('[data-rcph]'); if (!b) return; e.preventDefault(); try { catSfx('click'); } catch (x) {} set(b.dataset.rcph); });
     const inp = row.querySelector('[data-rcphc]');
     let tm = 0;
     if (inp) inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => set(inp.value), 150); });
@@ -790,10 +805,10 @@ function bindPanel(p, onChange) {
   const apply = (k, col) => {
     const s = C.host && C.host.state(); if (!s) return;
     s.cat = k; if (col) s.catCol = col;
-    try { C.host.sfx('click'); } catch (e) {}
+    try { catSfx('click'); } catch (e) {}
     for (const x of box.querySelectorAll('button[data-rcat]')) x.classList.toggle('on', x.dataset.rcat === k);
     render();
-    if (k !== 'none' && C.act !== 'jump') { setAct('meow', .9); try { C.host.sfx('meow'); } catch (e) {} }
+    if (k !== 'none' && C.act !== 'jump') { setAct('meow', .9); try { catSfx('meow'); } catch (e) {} }
     if (onChange) onChange();
   };
   box.addEventListener('click', e => {
