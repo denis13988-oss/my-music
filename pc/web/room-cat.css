@@ -1,0 +1,46 @@
+/* Кот уголка (room-cat.js). Всё с префиксом rc-, чтобы не мешать стилям room.css. */
+#room .rm-cat.rc { width:140px; height:112px; cursor:grab; z-index:5; touch-action:none; }
+#room .rm-cat.rc:active { cursor:grabbing; }
+#room .rc-in { width:140px; height:112px; transform-origin:70px 0; }
+#room .rc-in svg { display:block; overflow:visible; }
+#room .rc-fx { position:absolute; left:0; top:-6px; width:140px; height:20px; pointer-events:none; }
+#room .rc-fx i { position:absolute; font-style:normal; font-size:22px; color:#ff5d8f; text-shadow:0 1px 2px rgba(0,0,0,.35); animation:rcHeart 1.4s ease-out forwards; }
+@keyframes rcHeart { 0% { transform:translateY(0) scale(.6); opacity:0; } 15% { opacity:1; } 100% { transform:translateY(-70px) scale(1.35); opacity:0; } }
+#room .rc-zz text { animation:rcZz 2.6s ease-in-out infinite; }
+#room .rc-zz text + text { animation-delay:1.3s; }
+@keyframes rcZz { 0% { transform:translate(0,4px); opacity:0; } 30% { opacity:1; } 100% { transform:translate(10px,-14px); opacity:0; } }
+#room .rc-phled { animation:rcLed 1.2s ease-in-out infinite; }
+@keyframes rcLed { 50% { opacity:.35; } }
+/* клубок */
+#room .rc-toy { position:absolute; left:0; top:0; width:32px; height:32px; transform-origin:0 0; cursor:pointer; z-index:5; }
+#room .rc-toy svg { display:block; overflow:visible; }
+/* выбор окраса в панели «Стиль» */
+.rc-pick { display:grid; grid-template-columns:repeat(auto-fill, minmax(76px, 1fr)); gap:6px; margin:4px 0 8px; }
+.rc-pick button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px 5px; border-radius:10px; border:1px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.04); color:inherit; font:inherit; font-size:11px; line-height:1.15; cursor:pointer; text-align:center; }
+.rc-pick button:hover { background:rgba(255,255,255,.1); }
+.rc-pick button.on { border-color:var(--acc,#e94560); background:rgba(var(--acc-rgb,233,69,96),.16); box-shadow:0 0 0 1px var(--acc,#e94560) inset; }
+.rc-pick .rc-mini { display:block; width:44px; height:44px; }
+.rc-pick .rc-mini .rc-ph { display:none; }
+.rc-pick .rc-no { display:flex; align-items:center; justify-content:center; width:44px; height:44px; font-size:20px; opacity:.6; }
+.rc-pick .rc-cust { position:relative; display:block; width:44px; height:44px; cursor:pointer; }
+.rc-pick .rc-cust input { position:absolute; right:-4px; bottom:-2px; width:20px; height:20px; padding:0; border:2px solid #fff; border-radius:50%; overflow:hidden; cursor:pointer; background:none; }
+.rc-pick .rc-cust input::-webkit-color-swatch-wrapper { padding:0; }
+.rc-pick .rc-cust input::-webkit-color-swatch { border:none; border-radius:50%; }
+html.lowfx #room .rc-zz text, html.lowfx #room .rc-phled, html.lowfx #room .rc-fx i { animation:none; }
+html.lowfx #room .rc-toy svg { filter:none; }
+/* цвет наушников */
+.rc-phs { display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 8px; }
+.rc-phs button, .rc-phs .rc-phc { position:relative; width:28px; height:28px; padding:0; border-radius:50%; border:2px solid rgba(255,255,255,.18); background:var(--c); cursor:pointer; color:#fff; font-size:12px; }
+.rc-phs button i { font-style:normal; }
+.rc-phs button.on, .rc-phs .rc-phc.on { border-color:#fff; box-shadow:0 0 0 2px var(--acc,#e94560); }
+.rc-phs .rc-phc { background:conic-gradient(#f44,#fd3,#4e8,#3bf,#a7f,#f4a,#f44); overflow:hidden; }
+.rc-phs .rc-phc input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+/* объёмные наушники CD-плеера */
+.rc-hp { position:relative; transform-style:preserve-3d; }
+.rc-hp .rc-hpl { position:absolute; left:0; top:0; overflow:visible; }
+/* клубок: обычный / обложка / своё фото */
+.rc-toys { display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 8px; }
+.rc-toys button { display:flex; align-items:center; gap:5px; padding:6px 10px; border-radius:9px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.04); color:inherit; font:inherit; font-size:12px; cursor:pointer; }
+.rc-toys button:hover { background:rgba(255,255,255,.1); }
+.rc-toys button.on { border-color:var(--acc,#e94560); background:rgba(var(--acc-rgb,233,69,96),.16); }

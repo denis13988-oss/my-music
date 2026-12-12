@@ -1,0 +1,32 @@
+# Build output
+/MyMusicServer*.exe
+*.exe
+*.apk
+android/build/
+android/assets/
+pc/musicserver
+pc/*.syso
+
+# Signing keys: never commit
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+
+# Local data, backups, scratch
+_backup/
+_сборка/
+stats-*.json
+*.tgz
+*.tar.gz
+*.zip
+.env
+.env.*
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

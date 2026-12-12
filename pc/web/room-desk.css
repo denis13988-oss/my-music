@@ -1,0 +1,104 @@
+/* ===== «Комната» → стол (room-desk.js). Всё в пространстве имён .dk-* ===== */
+.dk-root, .dk-root .g3, .dk-tank, .dk-mon, .dk-kb, .dk-mouse, .dk-sub, .dk-ped, .dk-top, .dk-board, .dk-cards, .dk-rules { transform-style:preserve-3d; }
+.dk-root { position:absolute; left:0; top:0; transform-origin:0 0; }
+.dk-root .g3 { position:absolute; left:0; top:0; transform-origin:0 0; }
+.dk-bb { pointer-events:auto; cursor:pointer; }
+.dk-bb canvas { display:block; }
+
+/* тени */
+.dk-flshadow { width:540px; height:300px; background:radial-gradient(ellipse 50% 48% at 50% 50%, rgba(0,0,0,.42), transparent 72%); pointer-events:none; }
+.dk-edge { position:absolute; left:0; right:0; top:0; height:3px; opacity:.6; }
+.dk-mat { width:206px; height:66px; border-radius:6px; background:#1d1f27; box-shadow:inset 0 0 0 2px #2a2d38; }
+
+/* ящики */
+.dk-drw { position:absolute; left:8px; right:8px; height:100px; border-radius:3px; box-shadow:inset 0 0 0 2px rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.1); }
+.dk-drw i { position:absolute; left:50%; top:14px; width:46px; height:7px; margin-left:-23px; border-radius:4px; background:linear-gradient(#d6d9de, #8d929a); box-shadow:0 2px 2px rgba(0,0,0,.35); }
+.dk-note { position:absolute; right:12px; bottom:10px; width:26px; height:26px; background:#ffe36e; color:#6a4b00; font:700 16px/26px system-ui, sans-serif; text-align:center; text-decoration:none; transform:rotate(-8deg); box-shadow:1px 2px 2px rgba(0,0,0,.25); }
+
+/* клавиатура */
+.dk-keys { position:absolute; left:0; top:0; width:100%; height:100%; display:block; }
+.dk-keys.lap { left:6px; top:4px; width:calc(100% - 12px); height:50%; }
+.dk-pad { position:absolute; left:50%; top:62%; width:64px; height:30px; margin-left:-32px; border-radius:4px; background:#b4bac2; box-shadow:inset 0 0 0 1px rgba(0,0,0,.18); }
+.dk-scr.lap { left:8px; right:8px; top:9px; bottom:9px; border-radius:2px; }
+.dk-mled { position:absolute; left:8px; top:-1px; width:4px; height:2px; background:#5cf; box-shadow:0 0 4px #5cf; transform:translateZ(26px); }
+
+/* монитор */
+.dk-mon { cursor:pointer; }
+.dk-scr { position:absolute; overflow:hidden; background:#000; }
+.dk-scr canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.dk-scr.lcd { left:7px; right:7px; top:7px; bottom:13px; border-radius:2px; }
+.dk-scr.crt { left:20px; right:20px; top:16px; bottom:30px; border-radius:16px / 12px; box-shadow:inset 0 0 16px 4px rgba(0,0,0,.85), 0 0 0 5px #a59d88, 0 0 0 7px #8e866f; }
+.dk-scan { position:absolute; inset:0; background:repeating-linear-gradient(rgba(0,0,0,.22) 0 1px, transparent 1px 3px); pointer-events:none; }
+.dk-glare { position:absolute; inset:0; background:linear-gradient(125deg, rgba(255,255,255,.13), transparent 32%, transparent 70%, rgba(255,255,255,.05)); pointer-events:none; }
+.dk-scr.crt .dk-glare { background:radial-gradient(ellipse 120% 90% at 30% 20%, rgba(255,255,255,.16), transparent 45%), radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0,0,0,.5)); }
+.dk-pled { position:absolute; right:12px; bottom:4px; width:4px; height:4px; border-radius:50%; background:#3cf; box-shadow:0 0 5px #3cf; }
+.dk-cam { position:absolute; left:50%; top:2px; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:#222; box-shadow:inset 0 0 0 1px #444; }
+.dk-crtbar { position:absolute; left:20px; right:20px; bottom:7px; height:16px; display:flex; align-items:center; gap:5px; }
+.dk-crtbar .pw { width:14px; height:10px; border-radius:2px; background:#b6ad95; box-shadow:inset 0 -2px 0 rgba(0,0,0,.2); }
+.dk-crtbar .led { width:5px; height:5px; border-radius:50%; background:#5f5; box-shadow:0 0 5px #5f5; }
+.dk-crtbar s { margin-left:auto; width:8px; height:8px; border-radius:50%; background:#a59d88; box-shadow:inset 0 1px 1px rgba(0,0,0,.3); }
+.dk-crtbar s + s { margin-left:0; }
+.dk-sticky { position:absolute; left:0; top:0; width:22px; height:22px; background:#ff9ec7; color:#7a1946; font:700 13px/22px system-ui, sans-serif; text-align:center; box-shadow:1px 2px 2px rgba(0,0,0,.3); cursor:pointer; transform-origin:0 0; }
+
+/* аквариум */
+.dk-tank { cursor:pointer; }
+.dk-water, .dk-water2 { pointer-events:none; }
+.dk-water canvas, .dk-water2 canvas { display:block; }
+.dk-tglassbox .f { pointer-events:none; }
+.dk-tglass { position:absolute; inset:0; background:linear-gradient(115deg, rgba(255,255,255,.16), transparent 28%, transparent 62%, rgba(255,255,255,.08) 70%, transparent 76%), rgba(70,160,210,.07); }
+.dk-tframe { position:absolute; inset:0; box-shadow:inset 0 0 0 2px rgba(20,24,30,.85), inset 0 0 0 3px rgba(200,240,255,.25); }
+.dk-tlight { position:absolute; left:4px; right:4px; bottom:0; height:2px; background:hsl(var(--th,196) 100% 72%); }
+.dk-tled { position:absolute; right:8px; top:4px; width:4px; height:4px; border-radius:50%; background:#5f8; box-shadow:0 0 4px #5f8; }
+.dk-thit { position:absolute; left:0; top:0; transform-origin:0 0; }
+.dk-tfloor { background:linear-gradient(#a88d5a, #d9c08a); box-shadow:inset 0 0 12px rgba(0,0,0,.35); }
+.dk-tside { background:linear-gradient(hsl(var(--th,196) 62% 40%), hsl(calc(var(--th,196) + 20) 58% 22%) 80%, #b89c66 86%, #a88d5a); opacity:.95; }
+
+/* сабвуфер */
+.dk-sub-f { position:absolute; inset:0; }
+.dk-cone { position:absolute; left:50%; top:46%; width:78px; height:78px; margin:-39px 0 0 -39px; border-radius:50%;
+  background:radial-gradient(circle, #3a3a42 0 16%, #111 17% 22%, #26262c 23% 62%, #0c0c0f 63% 70%, #2b2b32 71% 100%); box-shadow:0 0 0 3px #333, 0 2px 6px rgba(0,0,0,.6) inset; will-change:transform; }
+.dk-cone i { position:absolute; inset:28%; border-radius:50%; background:radial-gradient(circle at 40% 35%, #55555f, #1b1b20 70%); }
+.dk-cone b { position:absolute; inset:-6px; border-radius:50%; box-shadow:0 0 0 2px rgba(255,255,255,.05); }
+.dk-port { position:absolute; left:50%; bottom:8px; width:30px; height:8px; margin-left:-15px; border-radius:5px; background:#050506; box-shadow:inset 0 1px 2px rgba(255,255,255,.08); }
+
+/* неоновая вывеска */
+.dk-neon { width:270px; height:110px; cursor:pointer; opacity:var(--np,.85); will-change:opacity; }
+.dk-neon svg { position:absolute; left:0; top:0; overflow:visible; }
+.dk-nboard { position:absolute; inset:6px; border-radius:12px; background:rgba(255,255,255,.04); box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12), 0 6px 12px rgba(0,0,0,.25); }
+.dk-ncable { position:absolute; right:18px; top:calc(100% - 8px); width:2px; height:640px; background:#16141a; box-shadow:1px 0 0 rgba(255,255,255,.06); }
+.dk-neon.dk-on { animation:dkNeonOn .7s steps(1) 1; }
+@keyframes dkNeonOn { 0% { opacity:.1; } 15% { opacity:.9; } 25% { opacity:.15; } 40% { opacity:1; } 55% { opacity:.3; } 70% { opacity:1; } }
+
+/* свечение (слой .rm-fx) */
+.dk-glow { position:absolute; pointer-events:none; contain:strict; }
+.dk-glow i { position:absolute; display:block; opacity:0; will-change:opacity; }
+html.lowfx .dk-glow { display:none; }
+
+/* панель */
+.rm-bar .dk-barbtn.on { background:var(--acc,#e94560); color:var(--on-acc,#fff); }
+.dk-lcols { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.dk-lcols button[data-lava] { width:30px; height:30px; padding:0; border-radius:50%; background:radial-gradient(circle at 50% 35%, var(--c) 0 40%, var(--c2) 42%); }
+.dk-lcols .dk-lon { padding:7px 10px; }
+
+/* визуализация на весь экран */
+.dk-full { position:fixed; inset:0; z-index:9999; background:#000; cursor:pointer; }
+.dk-full canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.dk-fbar { position:absolute; left:50%; bottom:24px; transform:translateX(-50%); display:flex; gap:8px; align-items:center; padding:6px; border-radius:14px; background:rgba(14,12,20,.6); opacity:.15; transition:opacity .3s; color:#eee; font:600 13px system-ui, sans-serif; }
+.dk-full:hover .dk-fbar { opacity:1; }
+.dk-fbar button { border:0; border-radius:10px; width:36px; height:32px; background:rgba(255,255,255,.1); color:#eee; cursor:pointer; font-size:14px; }
+.dk-fbar span { min-width:110px; text-align:center; }
+
+/* слабый компьютер */
+html.lowfx #room .dk-neon.dk-on { animation:none; }
+
+/* настольная игра с миниатюрами */
+.dk-btex { position:absolute; left:0; top:0; width:100%; height:100%; display:block; }
+.dk-mini { position:relative; cursor:pointer; will-change:transform; transition:transform .12s ease-out; }
+.dk-mini canvas { position:absolute; left:0; top:0; display:block; pointer-events:none; }
+.dk-mini.jump { animation:dkjump .45s ease-out; }
+@keyframes dkjump { 0%,100% { transform:none } 35% { transform:translateY(-9px) } 60% { transform:translateY(0) } 75% { transform:translateY(-3px) } }
+.dk-bust { cursor:default; }
+.dk-die { cursor:pointer; position:absolute; width:9px; height:9px; transform-style:preserve-3d; transform-origin:4.5px 4.5px; }
+.dk-die.roll { animation:dkroll .55s ease-out; }
+@keyframes dkroll { 0% { transform:translateY(-14px) rotateY(-200deg) } 60% { transform:translateY(0) rotateY(-20deg) } 80% { transform:translateY(-3px) } 100% { transform:none } }
+html.lowfx .dk-mini { transition:none; }

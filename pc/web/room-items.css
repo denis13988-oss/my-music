@@ -1,0 +1,146 @@
+/* ===== «Комната»: предметы на полках (room-items.js). Пространство имён .ri-* ===== */
+.ri-layer { position:absolute; left:0; top:0; width:0; height:0; transform-style:preserve-3d; --nod:0; --sw:0; --lv:0; --b:0; --snap:0; }
+.ri-layer .ri-it, .ri-layer .ri-b, .ri-layer .ri-sw, .ri-layer .ri-up, .ri-layer .ri-x, .ri-layer .ri-base, .ri-layer .ri-dev, .ri-layer .ri-cube, .ri-layer .ri-stand,
+.ri-layer .bx, .ri-layer .f, .ri-layer .pk, .ri-layer .pk-top, .ri-layer .ri-tent, .ri-layer .tn-led { transform-style:preserve-3d; }
+.ri-it { position:absolute; left:0; top:0; transform-origin:0 0; cursor:grab; pointer-events:auto; will-change:transform; }
+.ri-b { position:absolute; left:0; top:0; transform-origin:0 0; }
+.ri-sw, .ri-up, .ri-x { position:absolute; left:0; top:0; width:100%; height:100%; transform-origin:50% 100%; }
+.ri-base, .ri-dev, .ri-stand, .ri-cube { position:absolute; left:0; top:0; transform-origin:0 0; }
+.ri-dev { transform-origin:50% 100%; }
+.ri-layer .bx { position:absolute; left:0; top:0; }
+.ri-layer .f { position:absolute; left:0; top:0; transform-origin:0 0; backface-visibility:hidden; overflow:hidden; }
+/* затенение граней — полупрозрачной подложкой, а не filter (фильтр на 3D-плоскости = отдельная растеризация) */
+.ri-layer .f-left::after, .ri-layer .f-right::after, .ri-layer .f-bottom::after, .ri-layer .f-back::after, .ri-layer .f-top::after { content:''; position:absolute; inset:0; pointer-events:none; }
+.ri-layer .f-top::after { background:rgba(255,255,255,.1); } .ri-layer .f-left::after, .ri-layer .f-right::after { background:rgba(0,0,0,.28); } .ri-layer .f-bottom::after { background:rgba(0,0,0,.45); } .ri-layer .f-back::after { background:rgba(0,0,0,.4); }
+.ri-layer .tn-lb .f-bottom::after { display:none; }
+.ri-layer .pk { position:absolute; left:0; top:0; }
+.ri-layer .pk > i { position:absolute; display:block; transform-origin:50% 0; backface-visibility:hidden; }
+.ri-layer .pk-top { position:absolute; left:0; top:0; width:100%; height:100%; border-radius:50%; box-shadow:inset 0 0 0 3px rgba(0,0,0,.18); }
+.ri-soil { position:absolute; inset:5px; border-radius:50%; background:radial-gradient(circle at 40% 40%, #5a3c26, #2e1f14 70%); box-shadow:inset 0 2px 6px rgba(0,0,0,.6); }
+.ri-fr, .ri-ly { position:absolute; left:0; top:0; display:block; overflow:visible; pointer-events:none; }
+.ri-ly { }
+.ri-bk { opacity:.9; }
+.ri-mir { transform:scaleX(-1); }
+.ri-dbx .f-front { overflow:visible; }
+.ri-dbx .f-front .ri-fr { position:absolute; left:0; top:0; }
+.ri-shd { position:absolute; height:34px; transform:translateY(-17px) rotateX(90deg); background:radial-gradient(ellipse at center, rgba(0,0,0,.5), rgba(0,0,0,.18) 45%, transparent 70%); pointer-events:none; }
+.ri-it.held .ri-shd { opacity:.5; }
+.ri-it.held .ri-fr { opacity:.92; }
+.ri-it.to-box .ri-sw, .ri-it.to-box .ri-base { opacity:.35; }
+.ri-it:hover .ri-fr { opacity:.94; }
+body.ri-dragging, body.ri-dragging * { cursor:grabbing !important; }
+.ri-layer .ri-cube .cb-g { position:absolute; inset:3px; display:grid; grid-template-columns:repeat(3,1fr); gap:3px; }
+.ri-layer .ri-cube .cb-g i { border-radius:4px; box-shadow:inset 0 -3px 0 rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.35); }
+.ri-cube { transition:transform .35s cubic-bezier(.4,1.6,.5,1); }
+.ri-layer .ri-cube .bx { transform-origin:50% 50%; }
+
+/* гроубокс */
+.ri-tent, .tn-led { position:absolute; left:0; top:0; transform-origin:0 0; pointer-events:none; }
+.ri-tent .tn { position:absolute; left:0; top:0; display:block; transform-origin:0 0; backface-visibility:hidden; }
+.tn-in { background:linear-gradient(100deg,#8e959e,#e9edf2 22%,#aeb5be 40%,#f4f7fa 58%,#9aa1aa 80%,#d8dde3); }
+.tn-back { background:radial-gradient(ellipse 70% 45% at 50% 4%, rgba(220,120,255,.55), transparent 70%), linear-gradient(100deg,#8e959e,#e9edf2 22%,#aeb5be 40%,#f4f7fa 58%,#9aa1aa 80%,#d8dde3); box-shadow:inset 0 0 0 1px rgba(0,0,0,.3); }
+.tn-side { background:radial-gradient(ellipse 80% 40% at 50% 0, rgba(210,110,255,.4), transparent 70%), linear-gradient(180deg,#d6dbe1,#8e959e); }
+.tn-top { background:linear-gradient(#c7ccd3,#8e959e); }
+.tn-out { background:linear-gradient(180deg,#2a2a30,#141418); box-shadow:inset 0 0 0 2px #0c0c0f; }
+.tn-vent { background:radial-gradient(circle at 50% 22%, #0c0c0f 0 13px, #3a3a42 14px 17px, transparent 18px), linear-gradient(180deg,#2a2a30,#141418); }
+.tn-frame { border:3px solid #141418; border-bottom-width:5px; border-radius:2px; box-sizing:border-box; }
+.tn-roll { border-radius:8px; background:linear-gradient(180deg,#3a3a42,#141418 60%,#2a2a30); box-shadow:0 2px 0 rgba(0,0,0,.4); }
+.tn-glow { border-radius:40%; background:radial-gradient(ellipse at 50% 10%, rgba(220,130,255,.28), transparent 65%); }
+.ri-bag .pk > i { border-top:3px solid #111; }
+
+/* осколки */
+.ri-sh { position:absolute; left:0; top:0; display:block; transform-origin:50% 100%; pointer-events:auto; cursor:pointer; backface-visibility:visible; }
+.ri-sh.gl { box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.9), inset 0 0 8px rgba(255,255,255,.6); }
+.ri-sh.soil { border-radius:40%; }
+.ri-flash { position:absolute; left:0; top:0; width:120px; height:120px; border-radius:50%; pointer-events:none; background:radial-gradient(circle, rgba(255,240,220,.85), transparent 60%); animation:riFlash .5s ease-out forwards; }
+.ri-flash.gl { background:radial-gradient(circle, rgba(220,245,255,.95), rgba(160,220,255,.3) 35%, transparent 62%); }
+@keyframes riFlash { from { opacity:1; transform-origin:center; } to { opacity:0; } }
+
+/* ===== движение под музыку: --nod (удар доли), --sw (качание −1…1), --lv (громкость), --b (бас), --snap (каждая 4-я доля) ===== */
+/* fill-box только у анимируемых частей: на остальных он ломает transform="rotate(a x y)" из рисунка */
+.ri-layer :is(.ri-head, .ri-paw, .ri-cape, .ri-arm, .ri-meter, .ri-eye, .ri-jaw, .ri-fall, .ri-jl, .ri-jr, .ri-trap, .ri-dew, .ri-bloom, .ri-flake, .ri-sandt, .ri-sandb, .ri-bub, .ri-blade, .eqb) { transform-box:fill-box; }
+.a-bobble .ri-head { transform-origin:50% 96%; transform:rotate(calc(var(--nod) * -9deg + var(--sw) * 4deg)) translateY(calc(var(--nod) * 2.5px)); }
+.a-beckon .ri-paw { transform-origin:25% 95%; transform:rotate(calc(var(--sw) * -24deg)); }
+.a-cape .ri-cape { transform-origin:50% 0; transform:skewX(calc(var(--sw) * 5deg)) scaleX(calc(1 + var(--b) * .07)); }
+.a-wave .ri-arm { transform-origin:10% 8%; transform:rotate(calc(var(--nod) * -38deg)); }
+.a-saber .ri-blade { opacity:calc(.72 + var(--b) * .28); animation:riHum 1.6s ease-in-out infinite; }
+@keyframes riHum { 50% { opacity:.86; } }
+.a-robot .ri-led { opacity:calc(.35 + var(--nod) * .65); }
+.a-robot .ri-meter { transform-origin:50% 100%; transform:scaleY(calc(.15 + var(--lv) * 1.3)); }
+.ri-eye { animation:riBlink 4.2s infinite; transform-origin:50% 50%; }
+@keyframes riBlink { 0%, 94%, 100% { transform:scaleY(1); } 97% { transform:scaleY(.1); } }
+.a-roar .ri-jaw { transform-origin:0 0; transform:rotate(calc(var(--nod) * 16deg)); }
+.a-roar .ri-head { transform-origin:10% 90%; transform:rotate(calc(var(--nod) * -6deg)); }
+.ri-star { animation:riTw 2.2s ease-in-out infinite; } .ri-star + .ri-star { animation-delay:-1.1s; }
+@keyframes riTw { 50% { opacity:.2; } }
+.a-float .ri-sw { transform:translateY(calc(var(--sw) * -3px)); }
+.a-sway .ri-sw { transform:rotate(calc(var(--sw) * 2.6deg)); }
+.a-glow .ri-glow { opacity:calc(.82 + var(--b) * .18); }
+.a-bob .ri-sw { transform:translateY(calc(var(--nod) * -3px)) rotate(calc(var(--sw) * 4deg)); }
+.a-screen .eqb, .ri-layer .eqb { transform-origin:50% 100%; transform:scaleY(.12); }
+.ri-layer.play .a-screen .eqb { animation:riEq .52s ease-in-out infinite alternate; animation-delay:calc(var(--i) * -.13s); }
+@keyframes riEq { 0% { transform:scaleY(.18); } 40% { transform:scaleY(.85); } 100% { transform:scaleY(.4); } }
+.a-blocks .ri-fall { animation:riTet 3.2s steps(6, end) infinite; }
+@keyframes riTet { from { transform:translateY(0); } to { transform:translateY(22px); } }
+.a-snap .ri-jl { transform-origin:100% 100%; transform:rotate(calc(var(--snap) * 40deg)); }
+.a-snap .ri-jr { transform-origin:0 100%; transform:rotate(calc(var(--snap) * -40deg)); }
+.ri-trap { animation:riBreath 5s ease-in-out infinite; animation-delay:var(--d); transform-origin:50% 100%; }
+@keyframes riBreath { 50% { transform:scale(1.03); } }
+.ri-dew { animation:riDew 2.6s ease-in-out infinite; animation-delay:var(--d); transform-origin:50% 50%; }
+@keyframes riDew { 0%, 100% { opacity:.55; transform:scale(.85); } 50% { opacity:1; transform:scale(1.15); } }
+.a-bloom .ri-bloom { transform-origin:50% 50%; transform:scale(calc(1 + var(--nod) * .2)) rotate(calc(var(--sw) * 10deg)); }
+.a-cradle .ri-cl { transform-box:view-box; transform:rotate(calc(max(0, var(--sw)) * 30deg)); }
+.a-cradle .ri-cr { transform-box:view-box; transform:rotate(calc(min(0, var(--sw)) * 30deg)); }
+.a-metro .ri-pend { transform-box:view-box; transform:rotate(calc(var(--sw) * 24deg)); }
+.a-dance .ri-dance, .a-dance .ri-leafl, .a-dance .ri-leafr, .a-dance .ri-fhead { transform-box:view-box; }
+.a-dance .ri-dance { transform:rotate(calc(var(--sw) * 12deg)); }
+.a-dance .ri-fhead { transform:rotate(calc(var(--sw) * -16deg)); }
+.a-dance .ri-leafl { transform:rotate(calc(var(--nod) * -28deg)); }
+.a-dance .ri-leafr { transform:rotate(calc(var(--nod) * 28deg)); }
+.ri-flake { animation:riSnow var(--t) linear infinite; animation-delay:calc(var(--d) * -1); }
+@keyframes riSnow { 0% { transform:translate(0, -6px); opacity:0; } 15% { opacity:1; } 100% { transform:translate(var(--x), 30px); opacity:.2; } }
+.pk-sh .ri-flake { animation-duration:.9s; }
+.pk-sh .ri-sw { animation:riShake .5s ease-in-out 3; transform-origin:50% 100%; }
+@keyframes riShake { 25% { transform:rotate(-7deg); } 75% { transform:rotate(7deg); } }
+.ri-stream { stroke-dasharray:3 3; animation:riStream .4s linear infinite; }
+@keyframes riStream { to { stroke-dashoffset:-6; } }
+.ri-sandt { transform-origin:50% 100%; animation:riSandT 40s linear infinite; }
+.ri-sandb { transform-origin:50% 100%; animation:riSandB 40s linear infinite; }
+@keyframes riSandT { from { transform:scaleY(1); } to { transform:scaleY(.1); } }
+@keyframes riSandB { from { transform:scaleY(.25); } to { transform:scaleY(1.15); } }
+.t-hourglass .ri-sw { transform-origin:50% 50%; transition:transform .8s cubic-bezier(.5,-.3,.4,1.3); }
+.t-hourglass.pk-fl .ri-sw { transform:rotate(180deg); }
+.a-chatter .ri-jaw { transform:translateY(calc(var(--nod) * 5px)); }
+.a-chatter .ri-eyeglow { opacity:calc(.15 + var(--b) * 1.1); }
+.ri-shine { animation:riShine 3.4s ease-in-out infinite; }
+@keyframes riShine { 0%, 70%, 100% { opacity:.15; } 80% { opacity:.95; } }
+.a-rocket .ri-flame { transform-box:view-box; transform:scaleY(calc(.45 + var(--b) * 1.2)); }
+.a-rocket .ri-led, .t-pad .ri-led { animation:riLed 2s ease-in-out infinite; }
+@keyframes riLed { 50% { opacity:.4; } }
+.pk-sq .ri-sw { animation:riSquish .35s ease-out; }
+@keyframes riSquish { 30% { transform:scale(1.12, .82); } 65% { transform:scale(.94, 1.06); } }
+.ri-layer.low *, html.lowfx .ri-layer * { animation:none !important; transition:none !important; }
+/* экономия кадра: фоновые циклы (моргание, роса, пузырьки, лампочки…) идут только пока играет музыка,
+   в копиях листьев (ri-bk) не идут вовсе — иначе каждый такой SVG перерисовывается 60 раз в секунду */
+.ri-layer:not(.play) :is(.ri-blade, .ri-eye, .ri-star, .ri-fall, .ri-trap, .ri-dew, .ri-flake, .ri-stream, .ri-sandt, .ri-sandb, .ri-shine, .ri-led, .ri-bub) { animation-play-state:paused; }
+.ri-layer:not(.play) .pk-sh .ri-flake { animation-play-state:running; }
+.ri-layer .ri-bk * { animation:none !important; }
+
+.ri-bub { animation:riBub 2.2s ease-in infinite; animation-delay:var(--d); transform-origin:50% 50%; opacity:0; }
+.ri-layer.play .ri-bub { animation-duration:1.1s; }
+@keyframes riBub { 0% { transform:translateY(0); opacity:0; } 15% { opacity:.9; } 100% { transform:translateY(-26px); opacity:0; } }
+/* ===== панель ===== */
+.ri-pan .ri-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
+.ri-pan .ri-tabs button { padding:7px 10px; }
+.ri-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+.ri-tile { position:relative; border-radius:12px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08); padding:6px 4px 7px; cursor:grab; text-align:center; touch-action:none; min-width:0; }
+.ri-tile:hover { background:rgba(255,255,255,.1); transform:translateY(-2px); transition:transform .12s; }
+.ri-pv { height:78px; display:flex; align-items:flex-end; justify-content:center; pointer-events:none; }
+.ri-pv svg { height:78px; width:100%; overflow:visible; filter:drop-shadow(0 4px 4px rgba(0,0,0,.4)); }
+.ri-tile b { display:block; font-size:11px; font-weight:600; line-height:1.2; margin-top:5px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+.ri-frag { position:absolute; right:4px; top:3px; font-style:normal; font-size:11px; opacity:.85; }
+.ri-stat { margin:12px 0 0; font-size:12px; opacity:.75; }
+html.lowfx .ri-pv svg { filter:none; }
+.rm-shelf.ri-has .sh-empty { display:none; }
+/* растение на тумбе теперь объёмное (монстера из каталога), старое плоское прячем */
+#room .rm-world > .g3.pot, #room .rm-world > .rm-onc.leaves, #room .win-plant { display:none; }
