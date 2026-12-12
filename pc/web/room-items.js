@@ -1506,7 +1506,7 @@ function blocks(s, z, dp) {
     if (p) { if (!hz || (hz[1] > p.z - 4 && hz[0] < p.z + (p.d || 0) + 4)) out.push([p.x - 4, p.x + p.w + 4]); }
     else out.push([C.CAB.x + 128, C.CAB.x + 732]); // винил шириной 600 по центру x 800
   }
-  for (const o of (window.RoomObstacles || [])) if (o && o.surf === s.id && isFinite(o.x0) && isFinite(o.x1)) out.push([o.x0, o.x1]);
+  for (const o of (window.RoomObstacles || [])) if (o && o.surf === s.id && isFinite(o.x0) && isFinite(o.x1)) { if (hz && isFinite(o.z0) && isFinite(o.z1) && (hz[1] <= o.z0 || hz[0] >= o.z1)) continue; out.push([o.x0, o.x1]); } // QA: по глубине
   return out;
 }
 const cw = b => b.def.cw || b.def.w * (b.def.kind === 'pot' ? .7 : .84);
@@ -1672,8 +1672,9 @@ function stepFall(b, dt) {
   if (b.vy > 200 || Math.abs(b.vx) > 300) for (const o of B) {
     if (o === b || o.st !== 'rest' || !zHit(o, b)) continue;
     if (Math.abs(o.x - b.x) < (cw(o) + cw(b)) / 2 && Math.abs(o.y - b.y) < (o.def.h + b.def.h) / 2 - 4) {
+      const nowK = performance.now(); if (o.kBy === b && nowK - o.kAt < 350) continue; o.kBy = b; o.kAt = nowK; // QA: один толчок за касание
       const dir = Math.sign(o.x - b.x) || 1, f = clamp(Math.hypot(b.vx, b.vy) * .45 * (b.def.mass || 1) / (o.def.mass || 1) * (b.offTop ? .25 : 1), 0, 700);
-      o.vx += dir * f; o.thrown = true; b.vx = -dir * Math.abs(b.vx) * .3 - dir * 60; b.w *= -.6;
+      o.vx = clamp(o.vx + dir * f, -700, 700); o.thrown = true; b.vx = -dir * Math.abs(b.vx) * .3 - dir * 60; b.w *= -.6;
       snd('knock', o.def, Math.min(1, f / 600));
     }
   }
@@ -1692,7 +1693,7 @@ function impact(b, s) {
     b.y = s.y - halfH(b) - 1; b.vy = -Math.max(90, Math.abs(v) * .3); b.w = -b.w * .5 + rnd(-1.5, 1.5);
     const mid = s.x + s.w / 2; b.vx = (b.x >= mid ? 1 : -1) * 300; b.offTop = true; // соскакивает к ближнему краю, без разгона
     if (v > 260) snd(v > 500 ? 'thud' : 'tap', b.def, Math.min(1, v / 1100));
-    if (++b.bounces > 18) { if (!placeAny(b)) { b.st = 'floor'; hide(b); } persist(); }
+    if (++b.bounces > 5) { b.hs = 'cab'; b.hx = b.x; if (!placeAny(b)) { b.st = 'floor'; hide(b); } persist(); }
     return;
   }
   if (b.offTop) { b.offTop = false; b.vx *= .12; } // соскочил с проигрывателя — рядом и остаётся
@@ -1700,15 +1701,16 @@ function impact(b, s) {
   let free = !blocks(s, zl, dp).some(([a, c]) => b.x > a && b.x < c);
   if (!free) { // упал на занятое место: пробуем встать перед ним или за ним (перед проигрывателем на тумбе, перед альбомами на полке)
     const [za, zc] = zRange(s), p = s.id === 'cab' ? playerBox() : null;
-    const cand = p ? [p.z + p.d + dp / 2 + 6, p.z - dp / 2 - 6] : [zc, za];
+    const cand = p ? [p.z + p.d + dp / 2 + 6, p.z - dp / 2 - 6] : [];
+    { const sc = []; for (let z = za; z <= zc; z += 6) sc.push(z); sc.sort((u, v) => Math.abs(u - zl) - Math.abs(v - zl)); cand.push(...sc, zc); } // QA: ближайшая свободная глубина
     for (const z of cand) if (z >= za && z <= zc && !blocks(s, z, dp).some(([a, c]) => b.x > a && b.x < c)) { b.z = z; free = true; break; }
   } else b.z = zl;
   if (br && br !== 'screen' && v > BREAK_V[br] * (s.id === 'cab' ? .8 : 1)) { shatter(b, s); return; }
   if (br === 'screen' && v > BREAK_V.screen && !b.crack) { b.crack = true; snd('crack', b.def, 1); setCrack(b); }
   if (!free) { // ударился о занятое место (альбомы, тумба с проигрывателем): отскок и дальше вниз
     b.y = s.y - halfH(b) - 1; b.vy = -Math.abs(v) * .3; b.w = -b.w * .6 + rnd(-2, 2);
-    { const bl = blocks(s, zl, dp).find(([a, c]) => b.x > a && b.x < c); if (bl) b.vx = (b.x - (bl[0] + bl[1]) / 2 > 0 ? 1 : -1) * Math.max(160, Math.abs(b.vx)); }
-    if (++b.bounces > 6) { if (!placeAny(b)) { b.st = 'floor'; hide(b); } persist(); }
+    { const bl = blocks(s, zl, dp).find(([a, c]) => b.x > a && b.x < c); if (bl) { let dir = b.x - (bl[0] + bl[1]) / 2 > 0 ? 1 : -1, bd = 1e9; for (const [l, r] of freeSpans(s, b, zl)) { if (r - l < cw(b) + 4) continue; const d = b.x < l ? l - b.x : b.x > r ? b.x - r : 0; if (d < bd) { bd = d; dir = (l + r) / 2 > b.x ? 1 : -1; } } b.vx = dir * Math.max(160, Math.abs(b.vx)); } } // QA: к свободному месту
+    if (++b.bounces > 3) { b.hs = s.id; b.hx = b.x; if (!placeAny(b)) { b.st = 'floor'; hide(b); } persist(); }
     snd('thud', b.def, Math.min(1, v / 1200));
     return;
   }
@@ -2321,16 +2323,18 @@ function onMove(e) {
   drag.vx = drag.vx * .6 + ((px - drag.lx) / dt) * .4; drag.vy = drag.vy * .6 + ((py - drag.ly) / dt) * .4;
   drag.lx = px; drag.ly = py; drag.lt = now;
   let tx = px - drag.ox, ty = py - drag.oy;
-  // ищем поверхность под низом предмета
-  const bottom = ty + b.def.h / 2;
-  let S = null, best = 1e9;
+  // ищем поверхность под низом предмета — каждую на её глубине (QA: иначе предмет с передней части тумбы «проваливался» сквозь полки)
+  let S = null, best = 1e9, below = null, bb = 1e9;
   for (const s of surfList()) {
-    if (tx < s.x - 6 || tx > s.x + s.w + 6) continue;
-    const d = bottom - s.y;
-    if (d < -34 || d > 46) continue;
+    const zs = b.s === s.id ? b.z : clampZ(s, b.zs != null && b.hs === s.id ? b.zs : zOf(s)), [qx, qy] = ptr(e, zs);
+    const sx = qx - drag.ox, sy = qy - drag.oy;
+    if (sx < s.x - 6 || sx > s.x + s.w + 6) continue;
+    const d = sy + b.def.h / 2 - s.y;
     if (b.def.h > clearance(s) + 6) continue;
-    if (Math.abs(d) < best) { best = Math.abs(d); S = s; }
+    if (d >= -34 && d <= 46) { if (Math.abs(d) < best) { best = Math.abs(d); S = s; tx = sx; } }
+    else if (d < -34 && -d < bb) { bb = -d; below = { zs, sx, sy }; }
   }
+  if (!S && below) { b.z = below.zs; tx = below.sx; ty = below.sy; }
   if (S) {
     if (b.s !== S.id || !drag.snapped) snd('tap', b.def, .25);
     const was = b.s;
