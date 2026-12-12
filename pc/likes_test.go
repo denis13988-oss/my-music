@@ -1,0 +1,236 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Библиотека: 3 исполнителя по 2 альбома по 4 трека в /m/<Исп>/<Альбом>/NN.mp3
+func lkSetup(t *testing.T) {
+	t.Helper()
+	dataDir = t.TempDir()
+	mu.Lock()
+	defer mu.Unlock()
+	tracks = map[string]*Track{}
+	favs = map[string]int64{}
+	stats = map[string]*Stat{}
+	favDirs = nil
+	history = nil
+	feats = map[string]*Feat{}
+	for _, a := range []string{"Alpha", "Beta", "Gamma"} {
+		for _, al := range []string{"One", "Two"} {
+			for i := 1; i <= 4; i++ {
+				id := fmt.Sprintf("%s-%s-%d", a, al, i)
+				tracks[id] = &Track{ID: id, Artist: a, Album: al, Title: id, path: filepath.Join(string(filepath.Separator)+"m", a, al, fmt.Sprintf("%02d.mp3", i))}
+			}
+		}
+	}
+}
+
+func lkPost(t *testing.T, path, body string) (int, map[string]any) {
+	t.Helper()
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+	r.RemoteAddr = "127.0.0.1:5000"
+	r.Host = "localhost:8090"
+	if !likesHandler(w, r) {
+		t.Fatalf("handler не взял %s", path)
+	}
+	var m map[string]any
+	_ = json.Unmarshal(w.Body.Bytes(), &m)
+	return w.Code, m
+}
+
+func favCount() int {
+	mu.RLock()
+	defer mu.RUnlock()
+	return len(favs)
+}
+
+func TestFavsBulk(t *testing.T) {
+	lkSetup(t)
+	code, m := lkPost(t, "/api/favs/bulk", `{"ids":["Alpha-One-1","Alpha-One-2","nope"],"on":true}`)
+	if code != 200 || m["n"].(float64) != 2 || favCount() != 2 {
+		t.Fatalf("bulk on: %d %v favs=%d", code, m, favCount())
+	}
+	// повторно — не дублирует
+	_, m = lkPost(t, "/api/favs/bulk", `{"ids":["Alpha-One-1"],"on":true}`)
+	if m["n"].(float64) != 0 {
+		t.Fatalf("повтор: %v", m)
+	}
+	// порядок: первый трек альбома новее (выше в списке)
+	if favs["Alpha-One-1"] <= favs["Alpha-One-2"] {
+		t.Fatalf("порядок: %v", favs)
+	}
+	_, m = lkPost(t, "/api/favs/bulk", `{"ids":["Alpha-One-1","Alpha-One-2"],"on":false}`)
+	if m["n"].(float64) != 2 || favCount() != 0 {
+		t.Fatalf("bulk off: %v", m)
+	}
+	if code, _ := lkPost(t, "/api/favs/bulk", `nope`); code != 400 {
+		t.Fatalf("плохой запрос: %d", code)
+	}
+}
+
+func TestFavDirLinked(t *testing.T) {
+	lkSetup(t)
+	dir := filepath.Join(string(filepath.Separator)+"m", "Beta")
+	code, m := lkPost(t, "/api/favdirs", fmt.Sprintf(`{"op":"add","dir":%q,"link":true}`, dir))
+	if code != 200 || m["n"].(float64) != 8 || favCount() != 8 {
+		t.Fatalf("add dir: %d %v", code, m)
+	}
+	// новый трек в папке после обхода — сам в любимых
+	mu.Lock()
+	tracks["Beta-Three-1"] = &Track{ID: "Beta-Three-1", Artist: "Beta", Album: "Three", path: filepath.Join(dir, "Three", "01.mp3")}
+	tracks["Betamax-1"] = &Track{ID: "Betamax-1", Artist: "Betamax", path: filepath.Join(string(filepath.Separator)+"m", "Betamax", "01.mp3")}
+	n := applyFavDirsLocked()
+	mu.Unlock()
+	if n != 1 || favs["Beta-Three-1"] == 0 || favs["Betamax-1"] != 0 {
+		t.Fatalf("автодобавление: n=%d favs=%v", n, favs)
+	}
+	// сняли ♥ вручную — после обхода не возвращается
+	mu.Lock()
+	delete(favs, "Beta-One-1")
+	favDirMarkLocked("Beta-One-1", false)
+	applyFavDirsLocked()
+	mu.Unlock()
+	if favs["Beta-One-1"] != 0 {
+		t.Fatal("снятый вручную трек вернулся")
+	}
+	// список папок
+	l := favDirList()
+	if len(l) != 1 || l[0].N != 9 || l[0].Fav != 8 || !l[0].Link || l[0].Name != "Beta" {
+		t.Fatalf("список: %+v", l)
+	}
+	// отвязать и снять ♥
+	_, m = lkPost(t, "/api/favdirs", fmt.Sprintf(`{"op":"remove","dir":%q,"unfav":true}`, dir))
+	if m["n"].(float64) != 8 || len(m["ids"].([]any)) != 8 || favCount() != 0 || len(favDirList()) != 0 {
+		t.Fatalf("remove: %v favs=%d", m, favCount())
+	}
+}
+
+func TestFavDirByTrackAndRemote(t *testing.T) {
+	lkSetup(t)
+	code, m := lkPost(t, "/api/favdirs", `{"op":"add","track":"Gamma-Two-3"}`)
+	if code != 200 || m["n"].(float64) != 4 || m["name"] != "Two" {
+		t.Fatalf("папка трека: %d %v", code, m)
+	}
+	mu.RLock()
+	link := favDirs[0].Link
+	mu.RUnlock()
+	if link {
+		t.Fatal("без link папка не должна привязываться")
+	}
+	// папка без треков из библиотеки не добавляется (диск не читаем)
+	if code, _ := lkPost(t, "/api/favdirs", `{"op":"add","dir":"/нет/такой"}`); code != 404 {
+		t.Fatalf("пустая папка: %d", code)
+	}
+	if code, _ := lkPost(t, "/api/favdirs", `{"op":"zzz","dir":"/m"}`); code != 400 {
+		t.Fatalf("неизвестный режим: %d", code)
+	}
+}
+
+func TestInDir(t *testing.T) {
+	sep := string(filepath.Separator)
+	p := filepath.Join(sep+"m", "Beta", "One", "01.mp3")
+	if !inDir(p, filepath.Join(sep+"m", "Beta")) || inDir(p, filepath.Join(sep+"m", "Bet")) || inDir(p, "") {
+		t.Fatal("inDir")
+	}
+}
+
+func TestSmartShuffle(t *testing.T) {
+	lkSetup(t)
+	var ids []string
+	mu.RLock()
+	for id := range tracks {
+		if !strings.HasPrefix(id, "Gamma") {
+			ids = append(ids, id)
+		}
+	}
+	mu.RUnlock()
+	for run := 0; run < 30; run++ {
+		out, added := smartShuffle(SmartReq{IDs: ids, First: "Alpha-One-3"})
+		if len(out) != len(ids) || len(added) != 0 {
+			t.Fatalf("длина %d/%d added=%v", len(out), len(ids), added)
+		}
+		if out[0] != "Alpha-One-3" {
+			t.Fatalf("первый: %s", out[0])
+		}
+		seen := map[string]bool{}
+		for i, id := range out {
+			if seen[id] {
+				t.Fatalf("повтор %s", id)
+			}
+			seen[id] = true
+			// 2 исполнителя по 8 треков: подряд один исполнитель быть не должен
+			if i > 0 && strings.Split(id, "-")[0] == strings.Split(out[i-1], "-")[0] {
+				t.Fatalf("подряд один исполнитель: %v", out)
+			}
+		}
+	}
+}
+
+// Один исполнитель — половина списка: всё равно не подряд
+func TestSmartShuffleBalanced(t *testing.T) {
+	lkSetup(t)
+	ids := []string{}
+	mu.Lock()
+	for i := 0; i < 10; i++ {
+		id := fmt.Sprintf("Big-%d", i)
+		tracks[id] = &Track{ID: id, Artist: "Big", Album: "B", path: "/m/Big/" + id}
+		ids = append(ids, id)
+	}
+	mu.Unlock()
+	ids = append(ids, "Alpha-One-1", "Alpha-One-2", "Beta-One-1", "Beta-Two-1", "Gamma-One-1", "Gamma-Two-2", "Alpha-Two-3", "Beta-One-4", "Gamma-One-3")
+	for run := 0; run < 50; run++ {
+		out, _ := smartShuffle(SmartReq{IDs: ids})
+		for i := 1; i < len(out); i++ {
+			if strings.HasPrefix(out[i], "Big") && strings.HasPrefix(out[i-1], "Big") {
+				t.Fatalf("Big подряд: %v", out)
+			}
+		}
+	}
+}
+
+func TestSmartShuffleAdds(t *testing.T) {
+	lkSetup(t)
+	// Gamma похож на Alpha (связанные исполнители) — его и должно подмешать
+	mu.Lock()
+	artInfo = map[string]*ArtInfo{"alpha": {Related: []string{"Gamma"}}, "beta": {Related: []string{"Gamma"}}}
+	mu.Unlock()
+	defer func() { mu.Lock(); artInfo = map[string]*ArtInfo{}; mu.Unlock() }()
+	var ids []string
+	mu.RLock()
+	for id := range tracks {
+		if !strings.HasPrefix(id, "Gamma") {
+			ids = append(ids, id)
+		}
+	}
+	mu.RUnlock()
+	out, added := smartShuffle(SmartReq{IDs: ids, Add: true})
+	if len(added) == 0 || len(out) != len(ids)+len(added) {
+		t.Fatalf("подмешано %d, всего %d", len(added), len(out))
+	}
+	seen := map[string]bool{}
+	for _, id := range out {
+		if seen[id] {
+			t.Fatalf("повтор %s", id)
+		}
+		seen[id] = true
+	}
+	for _, id := range added {
+		if !strings.HasPrefix(id, "Gamma") {
+			t.Fatalf("подмешан не тот: %s", id)
+		}
+	}
+	// через HTTP
+	b, _ := json.Marshal(SmartReq{IDs: ids, Add: true})
+	code, m := lkPost(t, "/api/smartshuffle", string(b))
+	if code != 200 || len(m["ids"].([]any)) < len(ids) {
+		t.Fatalf("http: %d %v", code, m)
+	}
+}

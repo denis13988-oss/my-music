@@ -245,6 +245,8 @@ func scan() int {
 			applyMergesLocked() // объединённые и скрытые исполнители и альбомы (merge.go)
 			scanning = false
 			enrichLocked() // жанры для радио
+			// новые треки привязанных папок — в любимые (likes.go)
+			applyFavDirsLocked()
 			mu.Unlock()
 			wakeCovers()
 			return len(found)
@@ -510,6 +512,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		coversHandler(w, r)
 	case p == "/api/albumcover":
 		albumCoverHandler(w, r)
+	case likesHandler(w, r): // любимые треки: пачкой, папки, умный рандом (likes.go)
 	case recsHandler(w, r): // избранное, радио, жанры (recs.go)
 	case statsHandler(w, r): // статистика и награды треков (stats.go)
 	case langHandler(w, r): // язык значка в трее (lang.go)
@@ -518,6 +521,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	case soundHandler(w, r): // громкость треков для выравнивания (sound.go)
 	case mergeHandler(w, r): // объединение исполнителей (merge.go)
 	case playlistsHandler(w, r): // плейлисты (playlists.go)
+	case bandcampHandler(w, r): // Bandcamp: поиск и бесплатные загрузки (bandcamp.go)
 	case strings.HasPrefix(p, "/api/fs/"):
 		fsHandler(w, r)
 	case strings.HasPrefix(p, "/api/slsk/"):
@@ -781,6 +785,7 @@ func main() {
 	loadJSON("stats.json", &stats)
 	loadJSON("phrases.json", &phrases)
 	loadRecs()
+	loadFavDirs()
 	loadMerges() // объединения и скрытое (merge.go)
 	loadPlaylists() // плейлисты (playlists.go)
 	loadRemote()

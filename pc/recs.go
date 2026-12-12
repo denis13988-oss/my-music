@@ -959,6 +959,7 @@ func recsHandler(w http.ResponseWriter, r *http.Request) bool {
 		} else {
 			delete(favs, id)
 		}
+		favDirMarkLocked(id, b.On) // likes.go: снятое ♥ в привязанной папке не вернётся
 		saveJSON("favs.json", favs)
 		mu.Unlock()
 		writeJSON(w, 200, map[string]bool{"ok": true})

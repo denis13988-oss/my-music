@@ -253,4 +253,13 @@ public class Bridge {
     public void haptic() {
         try { MainActivity a = MainActivity.inst; if (a != null) a.haptic(); } catch (Throwable ignored) { }
     }
+
+    // Bandcamp: «Открыть» — страница в браузере телефона (только https)
+    @JavascriptInterface
+    public void openUrl(String url) { try {
+        if (url == null || !url.startsWith("https://")) return;
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url));
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        ctx.startActivity(i);
+    } catch (Throwable t) { Crash.note(t); } }
 }

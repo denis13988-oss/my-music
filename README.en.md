@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/version-1.6.2-ff7a1a?style=for-the-badge" alt="Version 1.6.2"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/version-1.6.3-ff7a1a?style=for-the-badge" alt="Version 1.6.3"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 8+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge" alt="GPL-3.0"></a>
@@ -49,7 +49,8 @@ No subscriptions, no ads, no cloud: your music and your data stay with you.
 
 ## ✨ Features
 
-- 🎵 **A streaming‑style library.** Albums, artists, search, your own playlists (synced with the phone). Covers come from tags, the album folder or online (MusicBrainz / Cover Art Archive), or set your own.
+- 🎵 **A streaming‑style library.** Albums, artists, search, your own playlists (synced with the phone), «Favourite tracks» with smart shuffle. Covers come from tags, the album folder or online (MusicBrainz / Cover Art Archive), or set your own.
+- 🛒 **Bandcamp.** Search albums next to Soulseek and download free releases through Bandcamp's official free download (PC and phone). Paid releases open on the site.
 - 🔎 **Soulseek built in.** Search and download through the Soulseek network with your own account; downloads show up in the library right away.
 - 📻 **Radio and recommendations.** "My wave" learns from likes and skips. Mixes by genre and artist, plus new tracks from the internet with 30‑second previews (Deezer).
 - 💿 **Full‑screen now playing.** A 3D vinyl sleeve or cassette you can spin with the mouse, and an always‑on‑top mini player.

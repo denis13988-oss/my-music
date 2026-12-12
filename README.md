@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F-1.6.2-ff7a1a?style=for-the-badge" alt="Версия 1.6.2"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F-1.6.3-ff7a1a?style=for-the-badge" alt="Версия 1.6.3"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 8+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-GPL--3.0-blue?style=for-the-badge" alt="GPL-3.0"></a>
@@ -49,7 +49,8 @@
 
 ## ✨ Возможности
 
-- 🎵 **Библиотека как в стриминге.** Альбомы, исполнители, поиск, свои плейлисты (синхронизируются с телефоном). Обложки берутся из тегов, из папки альбома или из интернета (MusicBrainz / Cover Art Archive), свою можно вставить вручную.
+- 🎵 **Библиотека как в стриминге.** Альбомы, исполнители, поиск, свои плейлисты (синхронизируются с телефоном), «Любимые треки» с умным рандомом. Обложки берутся из тегов, из папки альбома или из интернета (MusicBrainz / Cover Art Archive), свою можно вставить вручную.
+- 🛒 **Bandcamp.** Поиск альбомов рядом с Soulseek и скачивание бесплатных релизов через официальную загрузку Bandcamp (на ПК и телефоне). Платное открывается на сайте.
 - 🔎 **Soulseek внутри.** Ищите и качайте музыку через сеть Soulseek со своим аккаунтом, скачанное сразу появляется в библиотеке.
 - 📻 **Радио и рекомендации.** «Моя волна» учится на лайках и пропусках. Есть миксы по жанру и исполнителю и подборка новинок из интернета с 30‑секундными превью (Deezer).
 - 💿 **Сейчас играет во весь экран.** 3D‑пластинка или кассета, которую можно крутить мышью, и мини‑плеер поверх всех окон.
