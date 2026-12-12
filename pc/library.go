@@ -38,12 +38,15 @@ func libraryFolder() string {
 
 // Папки, из которых сейчас собирается библиотека. Вызывать без захваченного mu.
 func libraryDirs() []string {
+	var dirs []string
 	if libraryMode() == libFolder {
-		return []string{libraryFolder()}
+		dirs = []string{libraryFolder()}
+	} else {
+		mu.RLock()
+		dirs = append([]string(nil), cfg.MusicDirs...)
+		mu.RUnlock()
 	}
-	mu.RLock()
-	defer mu.RUnlock()
-	return append([]string(nil), cfg.MusicDirs...)
+	return withFavDirs(dirs) // + привязанные любимые папки вне библиотеки (likes.go)
 }
 
 // Источник сменился: текущий обход (если идёт) бросаем, библиотеку собираем заново.

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Библиотека: 3 исполнителя по 2 альбома по 4 трека в /m/<Исп>/<Альбом>/NN.mp3
@@ -125,7 +126,7 @@ func TestFavDirByTrackAndRemote(t *testing.T) {
 	if link {
 		t.Fatal("без link папка не должна привязываться")
 	}
-	// папка без треков из библиотеки не добавляется (диск не читаем)
+	// несуществующая папка не добавляется
 	if code, _ := lkPost(t, "/api/favdirs", `{"op":"add","dir":"/нет/такой"}`); code != 404 {
 		t.Fatalf("пустая папка: %d", code)
 	}
@@ -232,5 +233,46 @@ func TestSmartShuffleAdds(t *testing.T) {
 	code, m := lkPost(t, "/api/smartshuffle", string(b))
 	if code != 200 || len(m["ids"].([]any)) < len(ids) {
 		t.Fatalf("http: %d %v", code, m)
+	}
+}
+
+// Папка вне библиотеки: на ПК добавляется, входит в обход библиотеки, треки становятся любимыми.
+func TestFavDirOutsideLibrary(t *testing.T) {
+	lkSetup(t)
+	rescans := make(chan bool, 4)
+	favRescan = func() { rescans <- true }
+	ext := t.TempDir()
+	code, m := lkPost(t, "/api/favdirs", fmt.Sprintf(`{"op":"add","dir":%q}`, ext))
+	if code != 200 || m["pending"] != true {
+		t.Fatalf("внешняя папка: %d %v", code, m)
+	}
+	select {
+	case <-rescans:
+	case <-time.After(2 * time.Second):
+		t.Fatal("обход не запущен")
+	}
+	dirs := withFavDirs([]string{"/m"})
+	if len(dirs) != 2 || dirs[1] != ext {
+		t.Fatalf("папка не попала в обход: %v", dirs)
+	}
+	// уже внутри библиотеки — не дублируем
+	if d := withFavDirs([]string{filepath.Dir(ext)}); len(d) != 1 {
+		t.Fatalf("дубль: %v", d)
+	}
+	// после обхода треки из неё — любимые
+	mu.Lock()
+	tracks["ext-1"] = &Track{ID: "ext-1", Artist: "X", path: filepath.Join(ext, "a.mp3")}
+	n := applyFavDirsLocked()
+	mu.Unlock()
+	if n != 1 || favs["ext-1"] == 0 {
+		t.Fatalf("после обхода: n=%d", n)
+	}
+	// с телефона чужой путь не принимаем
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodPost, "/api/favdirs", strings.NewReader(fmt.Sprintf(`{"op":"add","dir":%q}`, t.TempDir())))
+	r.RemoteAddr = "192.168.1.50:4000"
+	likesHandler(w, r)
+	if w.Code != 404 {
+		t.Fatalf("удалённый путь: %d", w.Code)
 	}
 }

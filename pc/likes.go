@@ -17,6 +17,7 @@ import (
 	"math"
 	"math/rand"
 	"net/http"
+	"os"
 	"path/filepath"
 	"runtime"
 	"sort"
@@ -32,6 +33,9 @@ type FavDir struct {
 }
 
 var favDirs []*FavDir // под mu
+
+// Обход библиотеки после добавления папки (в тестах подменяется).
+var favRescan = func() { scan(); publish("library") }
 
 func loadFavDirs() {
 	mu.Lock()
@@ -53,6 +57,30 @@ func dirKey(d string) string {
 		d = strings.ToLower(d)
 	}
 	return strings.TrimSuffix(d, "/")
+}
+
+// Папки библиотеки + привязанные любимые папки, которых в ней нет: любимая папка
+// сама попадает в библиотеку и поиск (в режиме «моя папка» тоже). mu не захвачен.
+func withFavDirs(dirs []string) []string {
+	mu.RLock()
+	defer mu.RUnlock()
+	out := append([]string(nil), dirs...)
+	for _, f := range favDirs {
+		if !f.Link {
+			continue
+		}
+		covered := false
+		for _, d := range out {
+			if dirKey(d) == dirKey(f.Dir) || inDir(f.Dir, d) {
+				covered = true
+				break
+			}
+		}
+		if !covered {
+			out = append(out, f.Dir)
+		}
+	}
+	return out
 }
 
 // Трек лежит в папке d (или глубже).
@@ -434,9 +462,26 @@ func likesHandler(w http.ResponseWriter, r *http.Request) bool {
 				}
 				return ids[i] < ids[j]
 			})
-			if len(ids) == 0 { // только папки с треками из библиотеки: диск отсюда не читаем
+			if len(ids) == 0 {
+				// папки нет в библиотеке: на самом ПК добавляем её (она станет частью
+				// библиотеки), а треки отметятся после обхода. С телефона — только папки
+				// с треками из библиотеки: диск по чужому пути не читаем.
+				st, err := os.Stat(dir)
+				if !isLocal(r) || err != nil || !st.IsDir() {
+					mu.Unlock()
+					writeJSON(w, 404, map[string]string{"error": "в этой папке нет треков из библиотеки"})
+					return true
+				}
+				f := findFavDirLocked(dir)
+				if f == nil {
+					f = &FavDir{Dir: dir}
+					favDirs = append(favDirs, f)
+				}
+				f.T, f.Link, f.Ex = time.Now().Unix(), true, nil
+				saveJSON("favdirs.json", favDirs)
 				mu.Unlock()
-				writeJSON(w, 404, map[string]string{"error": "в этой папке нет треков из библиотеки"})
+				go favRescan()
+				writeJSON(w, 200, map[string]any{"ok": true, "n": 0, "total": 0, "pending": true, "dir": dir, "name": filepath.Base(dir)})
 				return true
 			}
 			f := findFavDirLocked(dir)
