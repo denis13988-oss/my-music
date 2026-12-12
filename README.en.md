@@ -49,11 +49,11 @@ No subscriptions, no ads, no cloud: your music and your data stay with you.
 
 ## ✨ Features
 
-- 🎵 **A streaming‑style library.** Albums, artists, search. Covers come from tags, the album folder or online (MusicBrainz / Cover Art Archive), or set your own.
+- 🎵 **A streaming‑style library.** Albums, artists, search, your own playlists (synced with the phone). Covers come from tags, the album folder or online (MusicBrainz / Cover Art Archive), or set your own.
 - 🔎 **Soulseek built in.** Search and download through the Soulseek network with your own account; downloads show up in the library right away.
 - 📻 **Radio and recommendations.** "My wave" learns from likes and skips. Mixes by genre and artist, plus new tracks from the internet with 30‑second previews (Deezer).
 - 💿 **Full‑screen now playing.** A 3D vinyl sleeve or cassette you can spin with the mouse, and an always‑on‑top mini player.
-- 🛋️ **Music corner.** A turntable, shelves for favourite albums (vinyl, cassette or CD), a desk, stickers, items, a cat and a living street outside the window. It all reacts to the music, and every bit of art is drawn in code ([docs/ROOM-ASSETS.txt](docs/ROOM-ASSETS.txt)).
+- 🛋️ **Music corner.** A turntable, shelves for favourite albums (vinyl, cassette or CD), a desk with mini‑games, wall painting, fairy lights, «Beach» and «Forest» walks, stickers, items, a cat and a living street outside the window. It all reacts to the music, and every bit of art is drawn in code ([docs/ROOM-ASSETS.txt](docs/ROOM-ASSETS.txt)).
 - 🏆 **Stats and awards.** Plays per week, month, year and all time, top tracks. Each album earns an award by its most‑played track: 🥇 gold (5), platinum (15), multi‑platinum (25), 💎 diamond (40), 🌈 rainbow (55) and ✨ Supernova (75 plays).
 - 🎚️ **Sound.** Crossfade, gapless playback, loudness normalization (ReplayGain / R128 or its own measurement), Juicy Audio equalizer with a per‑genre auto preset.
 - 📱 **Phone and sync.** The Android app finds the PC on your home network by itself, plays in the background, syncs music both ways and can download your whole library to the phone. You can search Soulseek right from the phone: the PC does the searching and downloading.
