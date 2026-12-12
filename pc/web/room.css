@@ -612,3 +612,12 @@ html.lowfx .pl-mq.run > b { animation:none; padding-left:0; }
 #room.r3d .rm-shelf > .bx > .f::before, #room.r3d .rm-shelf > .bx > .f::after, #room.r3d .rm-cab > .bx > .f::before, #room.r3d .rm-cab > .bx > .f::after { display:none; }
 /* индикатор бумбокса считает JS по спектру (vuStep) */
 .bb-vu i, .rm-pl.on .bb-vu i { height:100%; animation:none !important; transform-origin:50% 100%; transform:scaleY(.12); transition:none; }
+/* награда растёт на глазах: старый вид уходит шторкой, по границе бежит блик */
+.on-pl > .tu-old { position:absolute !important; left:0 !important; top:0 !important; right:auto !important; bottom:auto !important; width:100% !important; height:100% !important; margin:0 !important; transform:none !important; pointer-events:none; animation:tuWipe 2.6s cubic-bezier(.5,0,.4,1) forwards; }
+@keyframes tuWipe { from { clip-path:inset(0 0 0 0); } to { clip-path:inset(0 0 0 100%); } }
+.on-pl > .tu-shine { position:absolute; inset:0; pointer-events:none; border-radius:inherit; z-index:3;
+  background:linear-gradient(100deg, transparent 42%, rgba(255,255,255,.0) 45%, rgba(255,255,255,.9) 50%, rgba(255,236,170,.0) 55%, transparent 58%); background-size:300% 100%;
+  animation:tuShine 1.3s cubic-bezier(.5,0,.4,1) 2 forwards; }
+@keyframes tuShine { from { background-position:100% 0; } to { background-position:0 0; } }
+html.lowfx .on-pl > .tu-shine { animation-iteration-count:1; }
+.rm-fx > .gx-c { visibility:hidden; }

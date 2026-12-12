@@ -78,6 +78,7 @@ html.lowfx .dk-glow { display:none; }
 .rm-bar .dk-barbtn.on { background:var(--acc,#e94560); color:var(--on-acc,#fff); }
 .dk-lcols { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
 .dk-lcols button[data-lava] { width:30px; height:30px; padding:0; border-radius:50%; background:radial-gradient(circle at 50% 35%, var(--c) 0 40%, var(--c2) 42%); }
+.dk-lcols button[data-plc] { width:30px; height:30px; padding:0; border-radius:50%; background:radial-gradient(circle at 50% 50%, #fff 0 10%, var(--c) 22%, var(--c2) 70%); }
 .dk-lcols .dk-lon { padding:7px 10px; }
 
 /* визуализация на весь экран */

@@ -1600,7 +1600,7 @@ function place(b) {
   const wob = b.wob > 0 && !lowfx() ? Math.sin(b.wob * 22) * b.wob * .09 * Math.sign(b.settleA || 1) : 0;
   let lift = b.st === 'drag' ? -4 : 0;
   if (b.drop > 0) { b.drop = Math.max(0, b.drop - .045); lift -= 70 * b.drop * b.drop; }
-  const fo = b.fo || 0, fr = b.fr || 0;
+  const fo = (b.fo || 0) + (b.sx || 0), fr = b.fr || 0; lift += b.sy || 0;
   b.rY = b.y + lift; b.rA = b.a + wob + fr; b.rX = b.x + fo; // для WebGL-слоя
   if (G3) { b.trs = ''; return; }
   const tr = `translate3d(${(b.x + fo).toFixed(1)}px,${(b.y + lift).toFixed(1)}px,${b.z.toFixed(1)}px) rotateZ(${(b.a + wob + fr).toFixed(3)}rad)`;
@@ -2111,6 +2111,33 @@ function fightStep(dt) {
   place(a); place(b);
   if (t >= g.end) fightStop();
 }
+
+/* ---------- полки трясутся под металл (room.js шлёт 'room-shake' {i, dx, dy, rot, kick, w}) ----------
+   Предметы на полке едут вместе с ней (наклон вокруг левого верхнего угла), на сильной доле подпрыгивают,
+   при очень сильной тряске изредка съезжают вбок (могут и упасть). */
+const SHK = [{ dx: 0, dy: 0, rot: 0, t: 0 }, { dx: 0, dy: 0, rot: 0, t: 0 }];
+window.addEventListener('room-shake', e => {
+  const d = e.detail || {}, k = SHK[d.i]; if (!k) return;
+  k.dx = +d.dx || 0; k.dy = +d.dy || 0; k.rot = +d.rot || 0; k.t = performance.now();
+  if (d.kick && !lowfx()) for (const b of B) if (b.st === 'rest' && b.s === 'shelf' + d.i) {
+    b.hopV = Math.max(b.hopV || 0, (2 + Math.random() * 5) * (.4 + (+d.w || 0)));
+    if ((+d.w || 0) > .85 && Math.random() < .02 && b !== (FG && FG.a) && b !== (FG && FG.b)) push(b, Math.random() < .5 ? -1 : 1, 120 + Math.random() * 120);
+  }
+});
+function shakeStep(dt) {
+  const now = performance.now(), sx0 = {};
+  if (now - SHK[0].t > 600 && now - SHK[1].t > 600 && !B.some(b => b.hop || b.hopV || b.hopH || b.sx || b.sy)) return;
+  for (const b of B) {
+    if (b.st !== 'rest' || !b.s || b.s.slice(0, 5) !== 'shelf') { if (b.sx || b.sy) { b.sx = b.sy = 0; b.hop = b.hopV = b.hopH = 0; } continue; }
+    const k = SHK[+b.s.slice(5)] || SHK[0], live = now - k.t < 250, sh = b.s in sx0 ? sx0[b.s] : (sx0[b.s] = surf(b.s));
+    let sx = 0, sy = 0;
+    if (live) { const r = k.rot * Math.PI / 180; sx = k.dx; sy = k.dy + (b.x - (sh ? sh.x : b.x)) * Math.sin(r); }
+    if (b.hopV) { if (!b.hop) { b.hopH = Math.min(4, b.hopV); b.hopT = 0; } b.hopV = 0; } // прыжок-дуга ~0.2 с, во время прыжка новый не копим
+    if (b.hopH) { b.hopT += dt; const q = b.hopT / .2; b.hop = q < 1 ? b.hopH * Math.sin(Math.PI * q) : 0; if (q >= 1) b.hopH = 0; }
+    sy -= b.hop || 0;
+    if (Math.abs(sx - (b.sx || 0)) > .05 || Math.abs(sy - (b.sy || 0)) > .05) { b.sx = sx; b.sy = sy; if (b.el) place(b); }
+  }
+}
 /* ---------- муха для мухоловки: раз в несколько минут или по клику ----------
    Прилетает по спирали, садится в главную ловушку, та захлопывается и «жуёт», через 7–10 с раскрывается.
    Во время музыки без звука. В кадре — одна точка (CSS: один элемент; WebGL: два квада). */
@@ -2283,6 +2310,7 @@ window.addEventListener('room-frame', e => {
   sanity(dt);
   flyStep(dt);
   fightStep(dt);
+  shakeStep(dt);
   reap();
   music(dt);
 });

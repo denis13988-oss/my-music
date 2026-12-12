@@ -305,9 +305,12 @@
   function albumsSync(force) {
     if (!force && ++ALB.tick % 12) return;
     const sig = albumsSig(); if (!force && sig === ALB.sig) return; ALB.sig = sig;
-    for (const o of ALB.list) scene.remove(o);
+    for (const o of ALB.list) if (o.parent) o.parent.remove(o);
     ALB.list = [];
     const S = C.consts;
+    // альбомы каждой полки в своей группе: полка трясётся (металл) вместе с ними
+    if (!ALB.shG) ALB.shG = [];
+    S.SHELVES.forEach((sh, i) => { if (!ALB.shG[i]) { ALB.shG[i] = new T.Group(); scene.add(ALB.shG[i]); } });
     C.elShelves().forEach((el, si) => {
       const sh = S.SHELVES[si];
       for (const it of el.querySelectorAll('.rm-it')) {
@@ -325,7 +328,7 @@
           const top = -H * (.12 + (j - .45) * .3); d.position.set(W * .06 + rr, -(top + rr), 3);
           grp.add(d);
         }
-        scene.add(grp); ALB.list.push(grp);
+        ALB.shG[si].add(grp); ALB.list.push(grp);
       }
     });
     // супер-альбом: золотая рамка + паспарту + обложка
@@ -359,6 +362,18 @@
     }
     drawClock();
     albumsSync(false);
+    // тряска полок (металл): та же поправка, что у CSS-полки, вращение вокруг её левого края
+    if (C.shakeOf) for (let i = 0; i < G.shelves.length; i++) {
+      const o = C.shakeOf(i), sh = C.consts.SHELVES[i]; if (!sh) continue;
+      const dx = o ? o.dx : 0, dy = o ? o.dy : 0, rz = o ? -o.rot * Math.PI / 180 : 0;
+      for (const g of [G.shelves[i], ALB.shG && ALB.shG[i]]) {
+        if (!g) continue;
+        if (!rz) { g.position.set(dx, -dy, 0); g.rotation.z = 0; continue; }
+        // поворот вокруг (sh.x, -sh.y): p' = R(p - c) + c + d
+        const c = Math.cos(rz), s = Math.sin(rz), cx = sh.x, cy = -sh.y;
+        g.rotation.z = rz; g.position.set(cx - (c * cx - s * cy) + dx, cy - (s * cx + c * cy) - dy, 0);
+      }
+    }
     // свет
     const L = C.light(), playing = fr.playing;
     G.lamp.intensity = L.lampOn ? (.4 + L.dark * 2.2) * 2.2e5 / 1e5 : 0;

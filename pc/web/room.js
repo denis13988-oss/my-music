@@ -1133,7 +1133,7 @@ const LV = {}, FXE = {};
 function setVar(k, v) { if (LV[k] !== v) { LV[k] = v; root.style.setProperty(k, v); } }
 function lightStep(dt) {
   const fixed = { day: 0, evening: .38, night: .66 }[state.light];
-  const dark = fixed === undefined ? MO.dark : fixed;
+  const dark = Math.min(.92, (fixed === undefined ? MO.dark : fixed) + extraDark());
   const playing = isPlaying(), low = lowfx();
   if (beat) pulse = 1;
   pulse = Math.max(playing ? bass * .7 : 0, pulse - dt * 3.2);
@@ -1211,7 +1211,7 @@ function frame(now) {
   lightStep(dt);
   parallaxStep(dt);
   syncPlayerAnim(false);
-  playerStep(dt); scrFrame(dt); spkFrame(dt, now);
+  playerStep(dt); scrFrame(dt); spkFrame(dt, now); genreStep(dt, now);
   if (extCat()) { try { RoomCat.step(dt, now); } catch (e) {} } else catStep(dt, now);
   if (insOpen) insFrame(dt, now);
   clockStep(); fairyStep(now); fpsStep(now); mqStep(); vuStep();
@@ -2080,8 +2080,11 @@ function refreshPan() {
       ${extCat() && RoomCat.panel ? RoomCat.panel(state) : `<h4>${E('Кот')}</h4>${opt('cat', CATS)}`}
       <h4>${E('Лампа')}</h4><div class="pk-list"><button data-lamp="1" class="${state.lamp !== false ? 'on' : ''}">${E('💡 Лампа на тумбе')}</button><button data-lamp="0" class="${state.lamp === false ? 'on' : ''}">${E('Без лампы')}</button></div>
       <h4>${E('Окно')}</h4><div class="pk-list"><button data-win="1" class="${state.window ? 'on' : ''}">${E('🪟 Окно с улицей')}</button><button data-win="0" class="${state.window ? '' : 'on'}">${E('🖼 Постер вместо окна')}</button></div>
+      <h4>${E(trR('Ночной режим'))}</h4><div class="pk-list"><button data-night="1" class="${state.night ? 'on' : ''}">${E(trR('🌙 Включён'))}</button><button data-night="0" class="${state.night ? '' : 'on'}">${E(trR('Выключен'))}</button></div>
+      <p class="pan-tip">${E(trR('Ночью свет приглушён, реакции спокойнее, бас мягче.'))}</p>
       ${gfxPanel()}
       <p class="pan-tip">${E(trR('Погода за окном и подсветка меняются по жанру того, что играет: рок — гроза, электроника — неон, джаз — снег, поп — солнце.'))}</p>
+      <p class="pan-tip">${E(trR('Металл трясёт полки, джаз приглушает свет и пускает дымок, электроника зажигает неоновые лучи.'))}</p>
       <button class="pan-wide warn" data-clear="1">${E('Снять все альбомы с полок')}</button>`;
     if (extCat() && RoomCat.bindPanel) RoomCat.bindPanel(p, () => save());
     p.onclick = e => {
@@ -2094,6 +2097,7 @@ function refreshPan() {
       if (b.dataset.win) { state.window = b.dataset.win === '1'; save(); renderAll(); refreshPan(); return; }
       if (b.dataset.gfx) { r3dSet(b.dataset.gfx === '3d'); setTimeout(refreshPan, 600); return; }
       if (b.dataset.q) { localStorage.setItem('room3dQ', b.dataset.q); if (window.Room3D && Room3D.ready) Room3D.setQuality(b.dataset.q); refreshPan(); return; }
+      if (b.dataset.night) { state.night = b.dataset.night === '1'; save(); nightAudio(); refreshPan(); return; }
       if (b.dataset.lamp) { state.lamp = b.dataset.lamp === '1'; save(); renderAll(); refreshPan(); return; }
       if (!b.dataset.set) return;
       state[b.dataset.set] = b.dataset.v; sfx('click'); save();
@@ -2672,7 +2676,8 @@ function r3dCore() {
     state: () => state, visible: () => visible, lowfx,
     cam: () => ({ fitK, fitX, fitY, camX, par }),
     wallTex, woodTex: woodGrain, winCanvas: () => (state.window ? elWin : null), wxDrawn: () => WX.drawn,
-    light: () => { const fx = { day: 0, evening: .38, night: .66 }[state.light]; return { dark: fx === undefined ? MO.dark : fx, pulse: lowfx() ? (isPlaying() ? .4 : 0) : pulse, led: MO.led, lampOn: state.lamp !== false }; },
+    shakeOf, night: nightOn,
+    light: () => { const fx = { day: 0, evening: .38, night: .66 }[state.light]; return { dark: Math.min(.92, (fx === undefined ? MO.dark : fx) + extraDark()), pulse: lowfx() ? (isPlaying() ? .4 : 0) : pulse, led: MO.led, lampOn: state.lamp !== false }; },
     shelfDrop: i => !!(elShelves[i] && elShelves[i].classList.contains('drop')),
     shelfLayout, rec, covUrl, fmtOf, hueOf, keyHash, elShelves: () => elShelves, elHero: () => elHero,
     coverSrc: id => id ? base() + '/cover/' + encodeURIComponent(id) : '',
@@ -2717,6 +2722,193 @@ function fpsStep(now) {
   const e = root.querySelector('.gfx-fps'); if (e) e.textContent = trR('Кадров в секунду: {0}').replace('{0}', FPS.v) + (R3D.state === 'on' && window.Room3D ? ' · ' + ['низкое', 'среднее', 'высокое'].map(trR)[Room3D.level] : '');
 }
 
+/* ================= жанр в комнате, награда на глазах, фейерверки «Сверхновой», ночной режим ================= */
+// металл — полки трясутся в такт, джаз — свет приглушается и плывёт дымок, электроника — неоновые лучи.
+// Всё плавно входит и выходит (≈1,5 с), на «Слабом компьютере» слабее и реже.
+const GK = {
+  metal: /metal|grind|thrash|djent|deathcore|hardcore|grunge/,
+  jazz: /jazz|blues|swing|soul|bossa|bebop/,
+  electro: /electro|techno|trance|house|dnb|drum.?n.?bass|dubstep|synthwave|edm|dance|phonk|idm|breakbeat|garage|hardstyle/
+};
+const GW = { metal: 0, jazz: 0, electro: 0, force: '', gx: null, gxT: 0, gxOn: false, flash: 0 };
+function genreKind() {
+  if (GW.force) return GW.force;
+  const t = curTrack(); if (!t || !isPlaying()) return '';
+  for (const g of (t.genres || [])) { const s = String(g).toLowerCase(); for (const k in GK) if (GK[k].test(s)) return k; }
+  return '';
+}
+const nightOn = () => !!state.night;
+// добавка к темноте комнаты: джаз приглушает, ночной режим тоже
+function extraDark() { return GW.jazz * .3 + (nightOn() ? .22 : 0); }
+
+/* ---- полки трясутся (металл) ---- */
+const SHK = { s: [], on: false };
+function shakeStep(dt) {
+  if (!elShelves || !elShelves.length) return;
+  while (SHK.s.length < elShelves.length) SHK.s.push({ x: 0, v: 0, y: 0, vy: 0, a: '' });
+  const w = GW.metal * (nightOn() ? .45 : 1) * (lowfx() ? .5 : 1);
+  if (w < .02 && !SHK.on) return;
+  let any = false;
+  elShelves.forEach((el, i) => {
+    const s = SHK.s[i], sh = SHELVES[i]; if (!sh) return;
+    if (beat && w > .02) { s.v += (Math.random() < .5 ? -1 : 1) * (70 + bass * 140) * w; s.vy -= (90 + bass * 170) * w * (i ? .8 : 1); }
+    // пружина считается мелкими шагами: на медленном кадре (dt до 0,1 с) крупный шаг её раскачивал до бесконечности
+    const n = Math.ceil(dt / .008), h = dt / n;
+    for (let j = 0; j < n; j++) {
+      s.v += (-900 * s.x - 16 * s.v) * h; s.x += s.v * h;
+      s.vy += 1400 * h; s.y += s.vy * h; if (s.y > 0) { s.y = 0; s.vy = -s.vy * .25; if (Math.abs(s.vy) < 20) s.vy = 0; }
+    }
+    s.x = clamp(s.x, -9, 9); s.y = Math.max(-14, s.y);
+    const dx = Math.round(s.x * 10) / 10, dy = Math.round(s.y * 10) / 10, rot = Math.round(s.x * 12) / 100;
+    if (dx || dy) any = true;
+    const tr = dx || dy ? `translate3d(${(sh.x + dx).toFixed(1)}px,${(sh.y + dy).toFixed(1)}px,0) rotate(${rot}deg)` : `translate3d(${sh.x}px,${sh.y}px,0)`;
+    if (tr !== s.a) { s.a = tr; el.style.transform = tr; }
+    s.dx = dx; s.dy = dy; s.rot = rot;
+    // предметы и фигурки на полке (модуль предметов) подпрыгивают сами по этому событию
+    if (dx || dy || beat) emit('room-shake', { i, dx, dy, rot, kick: !!(beat && w > .02), w });
+  });
+  SHK.on = any || w >= .02;
+}
+const shakeOf = i => { const s = SHK.s[i]; return s ? { dx: s.dx || 0, dy: s.dy || 0, rot: s.rot || 0 } : null; };
+
+/* ---- дымок (джаз) и неоновые лучи (электроника): свой canvas 500×325 в слое света ---- */
+const SMOKE = [];
+function gxCanvas() {
+  if (GW.gx && GW.gx.isConnected) return GW.gx;
+  if (!fx) return null;
+  const c = document.createElement('canvas'); c.className = 'fx-c gx-c'; c.width = 500; c.height = 325; fx.appendChild(c);
+  return (GW.gx = c);
+}
+function gxDraw(dt, now) {
+  const jz = GW.jazz, el = GW.electro * (nightOn() ? .55 : 1);
+  const c = gxCanvas(); if (!c) return;
+  if (jz < .01 && el < .01) { if (GW.gxOn) { c.getContext('2d').clearRect(0, 0, 500, 325); c.style.visibility = 'hidden'; GW.gxOn = false; } return; }
+  if (beat) GW.flash = 1; GW.flash = Math.max(0, GW.flash - dt * 3.5);
+  if (now - GW.gxT < (lowfx() ? 66 : 33)) return; GW.gxT = now;
+  if (!GW.gxOn) { c.style.visibility = 'visible'; GW.gxOn = true; }
+  const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 500, 325);
+  g.setTransform(.25, 0, 0, .25, 50, 50);
+  const t = now / 1000;
+  if (jz > .01) {
+    const N = lowfx() ? 5 : 10;
+    while (SMOKE.length < N) SMOKE.push({ x: rnd(500, 1500), y: rnd(300, 900), r: rnd(160, 320), s: rnd(.6, 1.4), p: Math.random() * 6.28, life: Math.random() });
+    for (const m of SMOKE) {
+      m.life += .016 * m.s * .25; m.y -= 14 * m.s * .033; m.x += Math.sin(t * .3 + m.p) * .6;
+      if (m.life > 1) { m.x = rnd(450, 1500); m.y = rnd(650, 950); m.life = 0; m.r = rnd(160, 320); }
+      const a = Math.sin(m.life * Math.PI) * .3 * jz, r = m.r * (1 + m.life * .6);
+      const gr = g.createRadialGradient(m.x, m.y, 0, m.x, m.y, r);
+      gr.addColorStop(0, `rgba(215,205,190,${a})`); gr.addColorStop(.6, `rgba(190,182,170,${a * .45})`); gr.addColorStop(1, 'rgba(180,170,160,0)');
+      g.fillStyle = gr; g.fillRect(m.x - r, m.y - r, r * 2, r * 2);
+    }
+  }
+  if (el > .01) {
+    g.globalCompositeOperation = 'lighter';
+    const cols = ['255,40,200', '40,230,255', '140,255,90', '170,90,255'];
+    const B = [[260, -150, 0], [720, -170, 1.7], [1180, -170, 3.1], [1560, -150, 4.4]];
+    const hi = LMH.high || 0;
+    B.forEach(([x, y, ph], i) => {
+      const ang = Math.PI / 2 + Math.sin(t * (.55 + i * .13) + ph) * .75, len = 1500, wd = .09 + hi * .05;
+      const a = el * (.07 + GW.flash * (lowfx() ? .2 : .38)) * (i % 2 ? 1 : .85);
+      const x1 = x + Math.cos(ang - wd) * len, y1 = y + Math.sin(ang - wd) * len, x2 = x + Math.cos(ang + wd) * len, y2 = y + Math.sin(ang + wd) * len;
+      const gr = g.createLinearGradient(x, y, x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+      gr.addColorStop(0, `rgba(${cols[i]},${a})`); gr.addColorStop(1, `rgba(${cols[i]},0)`);
+      g.fillStyle = gr; g.beginPath(); g.moveTo(x, y); g.lineTo(x1, y1); g.lineTo(x2, y2); g.closePath(); g.fill();
+    });
+    g.globalCompositeOperation = 'source-over';
+  }
+}
+
+function genreStep(dt, now) {
+  const k = genreKind(), a = 1 - Math.exp(-dt * 1.6);
+  for (const g of ['metal', 'jazz', 'electro']) { GW[g] = lerp(GW[g], k === g ? 1 : 0, a); if (GW[g] < .005) GW[g] = 0; }
+  shakeStep(dt);
+  gxDraw(dt, now);
+  fwStep(dt, now);
+}
+
+/* ---- награда растёт прямо во время прослушивания: носитель переливается из старого уровня в новый ---- */
+const tierTitle = n => trR((window.TIER_TITLES || ['Золото', 'Платина', 'Мультиплатина', 'Алмаз', 'Радуга', 'Сверхновая'])[n - 1] || '');
+function spkBurst(n, cnt, tier) {
+  if (!SPK.c || !SPK.w) return;
+  const s = spkSrc(); if (!s) return;
+  const cols = SPK_COL[tier];
+  for (let i = 0; i < cnt; i++) {
+    const a = Math.random() * 6.283, sp = rnd(80, 260);
+    const col = cols ? cols[(Math.random() * cols.length) | 0] : `hsl(${(Math.random() * 360) | 0} 95% 65%)`;
+    SPK.p.push({ x: s.x, y: s.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, l: 0, L: rnd(.7, 1.5), col, sz: rnd(1.5, 3.4), k: i % 3 ? '' : 'star' });
+  }
+}
+function tierUp(d) {
+  if (!visible || !d || !elPlayer) return;
+  const t = curTrack(); if (!t || t.id !== d.id) return;
+  const to = Math.min(6, d.tier | 0); if (!to) return;
+  const med = elPlayer.querySelector('.on-pl'); if (!med) return;
+  const m = /\bt(\d)\b/.exec(med.className), from = m ? +m[1] : 0;
+  if (to <= from) return;
+  if (!lowfx()) {
+    const ghost = med.cloneNode(true); ghost.classList.add('tu-old'); ghost.classList.remove('on-pl'); med.appendChild(ghost);
+    setTimeout(() => ghost.remove(), 2800);
+  }
+  med.classList.remove('t1', 't2', 't3', 't4', 't5', 't6'); med.classList.add('tier', 't' + to);
+  const sh = document.createElement('i'); sh.className = 'tu-shine'; med.appendChild(sh); setTimeout(() => sh.remove(), 3000);
+  SPK.flash = 1;
+  setTimeout(() => spkBurst(0, lowfx() ? 24 : 90, to), lowfx() ? 0 : 1300);
+  let b = root.querySelector('.rm-trk'); if (!b) { b = document.createElement('div'); b.className = 'rm-trk'; root.appendChild(b); }
+  const r = elPlayer.getBoundingClientRect(), rr = root.getBoundingClientRect();
+  b.textContent = '✦ ' + tierTitle(to);
+  b.style.left = (r.left + r.width / 2 - rr.left) + 'px'; b.style.top = Math.max(60, r.top - rr.top - 10) + 'px';
+  b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+}
+window.addEventListener('mymusic-tier', e => { try { tierUp(e.detail); } catch (er) {} });
+
+/* ---- «Сверхновая»: каждое 10-е прослушивание после 75 (85, 95, 100, 105…) — искры во все стороны и тихий салют ---- */
+const FW = { id: null, on: false, r: [], next: 0, ring: 0 };
+const fwPlay = n => n > 75 && ((n - 75) % 10 === 0 || n % 100 === 0);
+function fwStep(dt, now) {
+  const t = curTrack(), id = t && isPlaying() ? t.id : null;
+  if (id !== FW.id) { FW.id = id; FW.on = !!(t && id && (fwPlay((t.plays || 0) + 1) || FW.force)); FW.next = now + 1500; }
+  if (!FW.on && !FW.r.length) return;
+  if (!SPK.c || !SPK.w) return;
+  const low = lowfx(), W = SPK.w, H = SPK.h;
+  if (FW.on && id) {
+    if (now > FW.next && FW.r.length < (low ? 1 : 3)) {
+      FW.next = now + rnd(low ? 2500 : 900, low ? 4000 : 2200);
+      FW.r.push({ x: rnd(W * .1, W * .9), y: H + 10, vy: -rnd(H * .75, H * 1.05), vx: rnd(-30, 30), hue: (Math.random() * 360) | 0 });
+    }
+    // искры с носителя во все стороны на сильную долю
+    if (beat && now - FW.ring > 450) { FW.ring = now; spkBurst(0, low ? 10 : 34, 0); }
+  }
+  for (let i = FW.r.length; i--;) {
+    const r = FW.r[i]; r.x += r.vx * dt; r.y += r.vy * dt; r.vy += H * .55 * dt;
+    SPK.p.push({ x: r.x, y: r.y, vx: rnd(-10, 10), vy: rnd(10, 40), l: 0, L: .35, col: `hsl(${r.hue} 90% 75%)`, sz: 1.4 });
+    if (r.vy > -40) {
+      FW.r.splice(i, 1);
+      const n = low ? 30 : 80, h2 = (r.hue + 40) % 360;
+      for (let j = 0; j < n; j++) {
+        const a = j / n * 6.283 + Math.random() * .1, sp = rnd(70, 190);
+        SPK.p.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, l: 0, L: rnd(1, 1.8), col: `hsl(${j % 2 ? r.hue : h2} 95% 66%)`, sz: rnd(1.4, 2.6), k: j % 5 ? '' : 'star' });
+      }
+    }
+  }
+}
+
+/* ---- ночной режим: свет приглушён, всё тише, бас мягче (полка басов −6 дБ на выходе, пока открыт уголок) ---- */
+const NIGHT = { f: null, src: null };
+function nightAudio() {
+  const out = window.mmOut; if (!out || !out.context) return;
+  const want = visible && nightOn() ? -6 : 0;
+  if (!NIGHT.f && !want) return;
+  try {
+    if (!NIGHT.f || NIGHT.src !== out) {
+      const ctx = out.context, f = ctx.createBiquadFilter(); f.type = 'lowshelf'; f.frequency.value = 140; f.gain.value = 0;
+      out.disconnect(ctx.destination); out.connect(f); f.connect(ctx.destination);
+      NIGHT.f = f; NIGHT.src = out;
+    }
+    NIGHT.f.gain.setTargetAtTime(want, NIGHT.f.context.currentTime, .4);
+  } catch (e) {}
+}
+window.addEventListener('room-hide', () => setTimeout(nightAudio, 0));
+
 /* ================= показ и связь с основным интерфейсом ================= */
 async function show(on) {
   if (on === visible) return;
@@ -2743,7 +2935,7 @@ async function show(on) {
   }
   renderAll(); renderBar();
   if (pan) refreshPan();
-  hookAudio(); conHook();
+  hookAudio(); conHook(); nightAudio();
   lastT = 0;
   if (!raf) raf = requestAnimationFrame(frame);
 }
@@ -2771,6 +2963,9 @@ window.Room = {
   get visible() { return visible; },
   spin: () => ({ ang: SPIN.a * Math.PI / 180, v: SPIN.v, scratching: SCR.on }),
   _scr: SCR, r3d: () => R3D.state,
+  _genre: k => { GW.force = k || ''; return { metal: GW.metal, jazz: GW.jazz, electro: GW.electro, shake: SHK.s.map(s => s.a) }; },
+  _fw: on => { FW.force = !!on; FW.id = -1; return { on: FW.on, r: FW.r.length, p: SPK.p.length }; },
+  _tierUp: (id, tier) => tierUp({ id, tier }),
   _ev: (k, big) => { if (k) { EV.scene = k; EV.big = !!big; EV.list = []; CON.ev = k === 'concert'; spawnEv(k); } return { scene: EV.scene, big: EV.big, n: EV.list.length }; }
 };
 window.addEventListener('beforeunload', () => { if (dirty) { try { navigator.sendBeacon && navigator.sendBeacon(base() + '/api/room', new Blob([JSON.stringify(state)], { type: 'application/json' })); } catch (e) {} } });
