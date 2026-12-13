@@ -145,6 +145,8 @@ type tagEntry struct {
 	no                   int
 	genre                string // для жанров и радио
 	year                 int
+	yt                   bool   // скачан с YouTube (artistfix.go)
+	ytAuto               string // исполнитель из автоописания YouTube Music
 }
 
 var (
@@ -163,13 +165,22 @@ func readTags(path string) (artist, album, title string, cover bool, no int) {
 	if ok && c.mod == st.ModTime().UnixNano() && c.size == st.Size() {
 		return c.artist, c.album, c.title, c.cover, c.no
 	}
-	var genre string
+	var genre, ytAuto string
 	var year int
-	artist, album, title, cover, no, genre, year = readTagsFile(path)
+	var yt bool
+	artist, album, title, cover, no, genre, year, yt, ytAuto = readTagsFile(path)
 	tagMu.Lock()
-	tagCache[path] = tagEntry{st.ModTime().UnixNano(), st.Size(), artist, album, title, cover, no, genre, year}
+	tagCache[path] = tagEntry{st.ModTime().UnixNano(), st.Size(), artist, album, title, cover, no, genre, year, yt, ytAuto}
 	tagMu.Unlock()
 	return
+}
+
+// Скачан ли с YouTube и исполнитель из автоописания (кэш readTags).
+func tagYT(path string) (bool, string) {
+	tagMu.Lock()
+	defer tagMu.Unlock()
+	c := tagCache[path]
+	return c.yt, c.ytAuto
 }
 
 // Жанр и год из кэша тегов (заполняется в readTags).
@@ -209,7 +220,7 @@ func watch() {
 	}
 }
 
-func readTagsFile(path string) (artist, album, title string, cover bool, no int, genre string, year int) {
+func readTagsFile(path string) (artist, album, title string, cover bool, no int, genre string, year int, yt bool, ytAuto string) {
 	f, err := os.Open(path)
 	if err != nil {
 		return
@@ -222,8 +233,9 @@ func readTagsFile(path string) (artist, album, title string, cover bool, no int,
 	}
 	disc, _ := m.Disc()
 	track, _ := m.Track()
+	yt, ytAuto = ytMeta(m)
 	return strings.TrimSpace(m.Artist()), strings.TrimSpace(m.Album()), strings.TrimSpace(m.Title()), m.Picture() != nil, disc*1000 + track,
-		strings.TrimSpace(m.Genre()), m.Year()
+		strings.TrimSpace(m.Genre()), m.Year(), yt, ytAuto
 }
 
 func scan() int {
@@ -277,12 +289,10 @@ func scanDirs(dirs []string) map[string]*Track {
 			name := filepath.Base(path)
 			stem := strings.TrimSuffix(name, filepath.Ext(name))
 			parts := strings.Split(rel, "/")
-			artist, album, title := "", "", stem
-			if i := strings.Index(stem, " - "); i > 0 { // "Исполнитель - Название"
-				artist, title = strings.TrimSpace(stem[:i]), strings.TrimSpace(stem[i+3:])
-			}
+			album := ""
+			artist, title := fileArtistTitle(stem) // "0055 - Исполнитель - Название" (artistfix.go)
 			if len(parts) >= 3 { // Исполнитель/Альбом/трек
-				if artist == "" {
+				if artist == "" && !junkArtist(parts[len(parts)-3]) {
 					artist = parts[len(parts)-3]
 				}
 				album = parts[len(parts)-2]
@@ -301,6 +311,13 @@ func scanDirs(dirs []string) map[string]*Track {
 			}
 			if tt != "" {
 				title = tt
+			}
+			yt, ytAuto := tagYT(path)
+			artist, title = fixArtistTitle(artist, title, yt, ytAuto) // каналы YouTube, номера вместо имени
+			id0 := hex.EncodeToString(sum[:])[:12]
+			applyTrackFix(id0, &artist, &album, &title) // ручная правка пользователя важнее всего
+			if title == "" {
+				title = stem
 			}
 			if artist == "" {
 				artist = "Неизвестный исполнитель"
@@ -519,6 +536,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	case miniHandler(w, r): // мини-плеер поверх окон (mini.go)
 	case roomHandler(w, r): // «Комната» (room.go)
 	case soundHandler(w, r): // громкость треков для выравнивания (sound.go)
+	case trackFixHandler(w, r): // ручная правка исполнителя и названия (artistfix.go)
 	case mergeHandler(w, r): // объединение исполнителей (merge.go)
 	case playlistsHandler(w, r): // плейлисты (playlists.go)
 	case bandcampHandler(w, r): // Bandcamp: поиск и бесплатные загрузки (bandcamp.go)
@@ -786,6 +804,7 @@ func main() {
 	loadJSON("phrases.json", &phrases)
 	loadRecs()
 	loadFavDirs()
+	loadTrackFixes() // ручные правки исполнителей и названий (artistfix.go)
 	loadMerges() // объединения и скрытое (merge.go)
 	loadPlaylists() // плейлисты (playlists.go)
 	loadRemote()
