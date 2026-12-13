@@ -2998,7 +2998,7 @@ const R3D = { state: 'off', tried: false };
 // WebGL по умолчанию (Денис, 12.12): обычная графика — только если выбрана в «Стиль» → «Графика» или WebGL недоступен.
 // Новый ключ room3dMode: старый room3d='0' остался у тех, кто сравнивал режимы, и не должен держать их на CSS.
 function r3dWanted() { return localStorage.getItem('room3dMode') !== 'css'; }
-function r3dGLok() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
+function r3dGLok() { try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return false; try { const l = g.getExtension('WEBGL_lose_context'); l && l.loseContext(); } catch (e) {} return true; } catch (e) { return false; } } // проверка не держит контекст
 function r3dCore() {
   return {
     root, view, consts: { SHELVES, SHELF_D, CAB, WIN, HERO, MAT, MEDIA_SIZE },

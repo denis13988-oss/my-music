@@ -113,6 +113,8 @@ var (
 	frameMain  bool        // это главное окно (не мини-плеер)
 	frameKeep  atomic.Bool // страница просит не закрывать окно: играет музыка или открыт мини-плеер
 	frameOnHid func()      // сообщает странице, что окно спрятано
+	frameOnMin func(bool)  // окно свернули / развернули: страница рисует анимации реже (bg-js)
+	frameMinim bool
 )
 
 // windowMode запускает окно, если exe вызван с ключом --window. Возвращает true, если это был процесс окна.
@@ -166,6 +168,15 @@ func frameProc(h, msg, wp, lp uintptr) uintptr {
 			frameOnHid()
 		}
 		return 0
+	}
+	if msg == 0x0005 && frameMain && frameOnMin != nil { // WM_SIZE: 1 = свёрнуто, 0/2 = обычное/развёрнуто
+		if wp == 1 && !frameMinim {
+			frameMinim = true
+			frameOnMin(true)
+		} else if (wp == 0 || wp == 2) && frameMinim {
+			frameMinim = false
+			frameOnMin(false)
+		}
 	}
 	if msg == wmNcCalcSize && wp != 0 {
 		if frameFull {
@@ -286,7 +297,14 @@ func runWindow(mini bool) {
 	h := uintptr(w.Window())
 	frameHwnd = h
 	frameMain = !mini
-	frameOnHid = func() { w.Dispatch(func() { w.Eval("window.mmOnHide&&window.mmOnHide()") }) }
+	frameOnHid = func() { w.Dispatch(func() { w.Eval("window.mmBgSet&&window.mmBgSet('hide',true);window.mmOnHide&&window.mmOnHide()") }) }
+	frameOnMin = func(on bool) {
+		js := "window.mmBgSet&&window.mmBgSet('min',false)"
+		if on {
+			js = "window.mmBgSet&&window.mmBgSet('min',true)"
+		}
+		w.Dispatch(func() { w.Eval(js) })
+	}
 	setWindowIcon(h)
 	frameOld, _, _ = pSetWindowLongPtr.Call(h, gwlpWndProc, syscall.NewCallback(frameProc))
 
