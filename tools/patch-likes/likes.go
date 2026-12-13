@@ -78,6 +78,15 @@ func ensureMainFavDirLocked() {
 	_ = os.MkdirAll(m.Dir, 0o755)
 }
 
+// Системное окно выбора папки (Проводник). В тестах подменяется.
+// MYMUSIC_FAVPICK_TEST — путь, который «выбирается» без окна (проверка интерфейса на Linux).
+var favPick = func() string {
+	if d := os.Getenv("MYMUSIC_FAVPICK_TEST"); d != "" {
+		return d
+	}
+	return pickFolder()
+}
+
 // Открывает папку в Проводнике.
 var openDir = func(d string) error {
 	if runtime.GOOS == "windows" {
@@ -534,10 +543,26 @@ func likesHandler(w http.ResponseWriter, r *http.Request) bool {
 			Track string `json:"track"`
 			Link  bool   `json:"link"`
 			Unfav bool   `json:"unfav"`
+			As    string `json:"as"` // для op "pick": "add" или "main"
 		}
 		if json.NewDecoder(r.Body).Decode(&b) != nil {
 			writeJSON(w, 400, map[string]string{"error": "неверный запрос"})
 			return true
+		}
+		if b.Op == "pick" { // системное окно выбора папки на ПК, потом как add/main
+			if !isLocal(r) || (!canPickFolder && os.Getenv("MYMUSIC_FAVPICK_TEST") == "") {
+				writeJSON(w, 403, map[string]string{"error": "выбрать папку можно только в программе на ПК"})
+				return true
+			}
+			d := favPick()
+			if d == "" {
+				writeJSON(w, 200, map[string]any{"ok": true, "cancel": true})
+				return true
+			}
+			b.Dir, b.Op, b.Link = d, "add", true
+			if b.As == "main" {
+				b.Op = "main"
+			}
 		}
 		if b.Op == "main" || b.Op == "open" {
 			if !isLocal(r) {

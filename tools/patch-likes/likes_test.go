@@ -356,3 +356,24 @@ func TestFavMainDir(t *testing.T) {
 		t.Fatalf("с телефона: %d", w.Code)
 	}
 }
+
+func TestFavPick(t *testing.T) {
+	lkSetup(t)
+	favRescan = func() {}
+	if !canPickFolder {
+		code, _ := lkPost(t, "/api/favdirs", `{"op":"pick"}`)
+		if code != 403 {
+			t.Fatalf("без окна выбора: %d", code)
+		}
+		return
+	}
+	favPick = func() string { return "" }
+	if _, m := lkPost(t, "/api/favdirs", `{"op":"pick"}`); m["cancel"] != true {
+		t.Fatalf("отмена: %v", m)
+	}
+	d := filepath.Join(string(filepath.Separator)+"m", "Beta")
+	favPick = func() string { return d }
+	if _, m := lkPost(t, "/api/favdirs", `{"op":"pick","as":"add"}`); m["n"].(float64) != 8 {
+		t.Fatalf("выбор: %v", m)
+	}
+}

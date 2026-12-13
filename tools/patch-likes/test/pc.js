@@ -142,6 +142,20 @@ for i in range(1,4):
   ok(zn === 3, 'файлы из папки любимой музыки в любимых: ' + zn);
   await p.click('nav [data-v="home"]'); await p.waitForTimeout(300); await p.click('nav [data-v="favs"]'); await p.waitForTimeout(800);
   await shot('9-main');
+  // системное окно выбора папки (на Linux подменено MYMUSIC_FAVPICK_TEST)
+  await p.route('**/api/info', async r => { const res = await r.fetch(); const j = await res.json(); j.can_pick = true; j.local = true; await r.fulfill({ json: j }); });
+  await p.waitForTimeout(3000);
+  await p.evaluate(async () => { info = await api('/api/info'); setView('favs'); render(); });
+  await p.waitForTimeout(600);
+  ok(await p.locator('#app [data-lklib]').count() === 1, 'кнопка «Из библиотеки…» рядом');
+  const fb = await favN();
+  await p.click('#app [data-lkadddir]'); await p.waitForTimeout(400);
+  ok(await p.locator('#lkdlg').count() === 0, '«Добавить папку…» сразу открывает окно Windows, без списка');
+  await p.waitForTimeout(5000);
+  ok(await favN() === fb + 5, 'папка из окна Windows в любимых: ' + fb + '→' + await favN());
+  await p.click('#app [data-lklib]'); await p.waitForTimeout(500);
+  ok(await p.locator('#lkdlg .lk-chr').count() >= 5, '«Из библиотеки…» открывает список');
+  await p.keyboard.press('Escape');
   // раскладка без связи с ПК: тоже без одного исполнителя подряд
   const loc = await p.evaluate(() => { let bad = 0; for (let k = 0; k < 30; k++) { const ids = LK.local(allTracks.filter(t => t.fav).map(t => t.id)); for (let i = 1; i < ids.length; i++) if (mainArt(byId[ids[i]].artist) === mainArt(byId[ids[i - 1]].artist)) bad++; } return bad; });
   ok(loc === 0, 'локальная раскладка без повторов исполнителя: ' + loc);

@@ -174,6 +174,14 @@
     catch (e) { return toast('Сервер не отвечает.'); }
     if (!r || r.error) return toast(r && r.error === 'в этой папке нет треков из библиотеки'
       ? T('В этой папке нет треков из библиотеки.') : T('Не получилось: {0}', (r && r.error) || '?'));
+    return afterAdd(r);
+  }
+  async function afterAdd(r, main) {
+    if (main) {
+      toast(T('Папка любимой музыки: {0}. Ищу в ней музыку…', r.name));
+      for (let k = 0; k < 6; k++) { await new Promise(res => setTimeout(res, 1500)); try { await load(); } catch (e) {} }
+      return reloadFavs();
+    }
     const undo = async () => { await api('/api/favdirs', { method: 'POST', body: JSON.stringify({ op: 'remove', dir: r.dir, unfav: true }) }).catch(() => {}); await reloadFavs(); };
     if (r.pending) {
       // папки не было в библиотеке: ПК добавил её и ищет в ней музыку — ждём обход
@@ -241,6 +249,21 @@
     const i = d.querySelector('.lk-chq'); if (i) i.focus();
   }
   LK.chooser = chooser;
+  // Системное окно выбора папки Windows (Проводник). as: 'add' — папку в любимые, 'main' — сменить папку любимой музыки.
+  const sysPick = () => !NATIVE && !offline && !!(typeof info === 'object' && info && info.local && info.can_pick);
+  async function pickSys(as) {
+    toast(T('Открылось окно выбора папки. Если его не видно, посмотри на панели задач.'));
+    let r;
+    try {
+      const c = new AbortController();
+      r = await fetch(BASE + '/api/favdirs', { method: 'POST', body: JSON.stringify({ op: 'pick', as }), signal: c.signal }).then(x => x.json());
+    } catch (e) { return toast('Сервер не отвечает.'); }
+    const t = document.getElementById('toast'); if (t) t.style.display = 'none';
+    if (!r || r.cancel) return;
+    if (r.error) return toast(T('Не получилось: {0}', r.error));
+    return afterAdd(r, as === 'main');
+  }
+  LK.pickSys = pickSys;
   document.addEventListener('input', e => {
     if (!e.target.classList || !e.target.classList.contains('lk-chq')) return;
     candQ = e.target.value; const l = e.target.parentNode.querySelector('.lk-chl'); if (l) l.innerHTML = candRows();
@@ -280,6 +303,7 @@
     h += `<div class="bar acts">${all.length ? `<button class="bigplay" data-all="all" aria-label="Слушать">▶</button><button class="sw" id="shuffle">Перемешать</button>` : ''}
       ${all.length ? `<button class="sw" data-mix="favs">◉ ${T('Радио по любимым')}</button>` : ''}
       ${!offline ? `<button class="sw" data-lkadddir="1" title="${esc(T('Все треки папки станут любимыми, новые из неё тоже'))}">＋ ${T('Добавить папку…')}</button>` : ''}
+      ${!offline && sysPick() ? `<button class="sw" data-lklib="1">${T('Из библиотеки…')}</button>` : ''}
       ${all.length > 8 ? `<input class="lk-find" type="search" placeholder="${esc(T('Найти в любимых'))}" value="${esc(find)}">` : ''}</div>`;
     h += dirsHtml();
     if (!all.length) h += `<div class="empty">${T('Пока пусто.')}<br>${T('Нажимай ♡ у треков, в меню ⋯ у альбома и исполнителя или добавь целую папку.')}</div>`;
@@ -432,10 +456,12 @@
     if ((b = c('[data-lkgrp]'))) { stop(); const g = groupIds(); return g && toggleGroup(g.ids, g.name); }
     if ((b = c('[data-lkmm]'))) { stop(); const m = document.getElementById('mrgmenu'), g = m && m._lkg; if (typeof mrgMenuClose === 'function') mrgMenuClose(); return g && toggleGroup(g.items.map(t => t.id), g.name); }
     if ((b = c('[data-lksmart]'))) { stop(); return LK.play((lists.all || []).slice()); }
-    if ((b = c('[data-lkadddir]'))) { stop(); return chooser(); }
+    if ((b = c('[data-lkadddir]'))) { stop(); return sysPick() ? pickSys('add') : chooser(); }
+    if ((b = c('[data-lklib]'))) { stop(); return chooser(); }
     if ((b = c('[data-lkcand]'))) { stop(); const x = cands[+b.dataset.lkcand]; closeChooser(); return x && addDir({ dir: x.dir }); }
     if ((b = c('[data-lkpick]'))) {
       stop(); closeChooser();
+      if (sysPick()) return pickSys('add');
       return pickDir(T('Папка в любимые'), '').then(d => { if (d) addDir({ dir: d }); });
     }
     if ((b = c('[data-lkdir]'))) {
@@ -450,7 +476,8 @@
         .then(r => { if (r && r.error) toast(T('Не получилось: {0}', r.error)); }).catch(() => toast('Сервер не отвечает.'));
     }
     if ((b = c('[data-lkmainset]'))) {
-      stop(); const m = (dirs || []).find(d => d.main);
+      stop(); if (sysPick()) return pickSys('main');
+      const m = (dirs || []).find(d => d.main);
       return pickDir(T('Папка любимой музыки'), m ? m.dir : '').then(async d => {
         if (!d) return;
         let r; try { r = await api('/api/favdirs', { method: 'POST', body: JSON.stringify({ op: 'main', dir: d }) }); } catch (e) { return toast('Сервер не отвечает.'); }

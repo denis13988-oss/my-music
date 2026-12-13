@@ -47,6 +47,7 @@ S = [
  ('Открыть папку', 'Відкрити папку', 'Open folder', 'Ordner öffnen', 'Abrir carpeta', 'Ouvrir le dossier', 'Apri cartella', 'Abrir pasta', 'Otwórz folder', 'Klasörü aç', '打开文件夹', 'フォルダーを開く'),
  ('Сменить…', 'Змінити…', 'Change…', 'Ändern…', 'Cambiar…', 'Changer…', 'Cambia…', 'Alterar…', 'Zmień…', 'Değiştir…', '更改…', '変更…'),
  ('Папка любимой музыки: {0}. Ищу в ней музыку…', 'Папка улюбленої музики: {0}. Шукаю в ній музику…', 'Favorite music folder: {0}. Looking for music in it…', 'Ordner für Lieblingsmusik: {0}. Suche darin nach Musik…', 'Carpeta de música favorita: {0}. Buscando música…', 'Dossier de musique favorite : {0}. Recherche de musique…', 'Cartella della musica preferita: {0}. Cerco la musica…', 'Pasta de músicas favoritas: {0}. Procurando músicas…', 'Folder ulubionej muzyki: {0}. Szukam w nim muzyki…', 'Favori müzik klasörü: {0}. İçinde müzik aranıyor…', '收藏音乐文件夹：{0}。正在查找音乐…', 'お気に入り音楽フォルダー：{0}。音楽を探しています…'),
+ ('Из библиотеки…', 'З бібліотеки…', 'From library…', 'Aus der Mediathek…', 'De la biblioteca…', 'Depuis la bibliothèque…', 'Dalla libreria…', 'Da biblioteca…', 'Z biblioteki…', 'Kitaplıktan…', '从资料库…', 'ライブラリから…'),
 ]
 
 def patch(path):
