@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 	"unsafe"
@@ -62,6 +63,9 @@ const (
 	wmNcLButtonDn = 0x00A1
 	wmClose       = 0x0010
 	wmSetIcon     = 0x0080
+	swHide        = 0
+	swShow        = 5
+	closeForce    = 0x4D4D // wParam у WM_CLOSE: закрыть по-настоящему (выход из программы)
 	htCaption     = 2
 	swMinimize    = 6
 	swMaximize    = 3
@@ -103,6 +107,9 @@ var (
 	frameFull  bool
 	frameStyle uintptr
 	framePlace wPlacement
+	frameMain  bool        // это главное окно (не мини-плеер)
+	frameKeep  atomic.Bool // страница просит не закрывать окно: играет музыка или открыт мини-плеер
+	frameOnHid func()      // сообщает странице, что окно спрятано
 )
 
 // windowMode запускает окно, если exe вызван с ключом --window. Возвращает true, если это был процесс окна.
@@ -145,6 +152,18 @@ func zoomed(h uintptr) bool { r, _, _ := pIsZoomed.Call(h); return r != 0 }
 // Убирает системный заголовок: клиентская область начинается с самого верха окна,
 // а невидимые рамки слева, справа и снизу остаются для изменения размера.
 func frameProc(h, msg, wp, lp uintptr) uintptr {
+	// Крестик / Alt+F4 у главного окна, пока играет музыка или открыт мини-плеер: окно только прячется
+	// (и пропадает с панели задач), а страница со звуком живёт дальше. Вернуть — ярлык, трей или мини-плеер.
+	if msg == wmClose && frameMain && wp != closeForce && frameKeep.Load() {
+		if frameFull {
+			setFull(false)
+		}
+		pShowWindow.Call(h, swHide)
+		if frameOnHid != nil {
+			frameOnHid()
+		}
+		return 0
+	}
 	if msg == wmNcCalcSize && wp != 0 {
 		if frameFull {
 			return 0
@@ -263,6 +282,8 @@ func runWindow(mini bool) {
 	}
 	h := uintptr(w.Window())
 	frameHwnd = h
+	frameMain = !mini
+	frameOnHid = func() { w.Dispatch(func() { w.Eval("window.mmOnHide&&window.mmOnHide()") }) }
 	setWindowIcon(h)
 	frameOld, _, _ = pSetWindowLongPtr.Call(h, gwlpWndProc, syscall.NewCallback(frameProc))
 
@@ -304,6 +325,11 @@ func runWindow(mini bool) {
 		return zoomed(h)
 	})
 	_ = w.Bind("mmWinClose", func() { pPostMessage.Call(h, wmClose, 0, 0) })
+	if !mini {
+		_ = w.Bind("mmWinKeep", func(on bool) { frameKeep.Store(on) })
+		_ = w.Bind("mmWinQuit", func() { pPostMessage.Call(h, wmClose, closeForce, 0) })
+		_ = w.Bind("mmWinVisible", func() bool { r, _, _ := pIsWindowVisible.Call(h); return r != 0 })
+	}
 	_ = w.Bind("mmWinState", func() map[string]bool { return map[string]bool{"max": zoomed(h), "full": frameFull} })
 	_ = w.Bind("mmWinFull", func(on bool) { setFull(on) })
 	_ = w.Bind("mmWinTitle", func(t string) {
@@ -362,6 +388,9 @@ func focusWindow(kind string) bool {
 	h := windowOfPID(p.Pid)
 	if h == 0 {
 		return false
+	}
+	if r, _, _ := pIsWindowVisible.Call(h); r == 0 { // спрятано крестиком, пока играла музыка
+		pShowWindow.Call(h, swShow)
 	}
 	if r, _, _ := pIsIconic.Call(h); r != 0 {
 		pShowWindow.Call(h, swRestore)
@@ -423,7 +452,7 @@ func closeWindows() {
 	defer winMu.Unlock()
 	for k, p := range winProcs {
 		if h := windowOfPID(p.Pid); h != 0 {
-			pPostMessage.Call(h, wmClose, 0, 0)
+			pPostMessage.Call(h, wmClose, closeForce, 0)
 		}
 		delete(winProcs, k)
 	}

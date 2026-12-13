@@ -64,7 +64,7 @@ const albumTier = ts => (typeof window.albumTier === 'function' ? +window.albumT
 const TIER_NAME = ['', 'Золото', 'Платина', 'Мультиплатина', 'Алмаз', 'Радуга', 'Сверхновая'];
 
 /* ================= музыка из библиотеки ================= */
-let albCache = null, albLen = -1;
+let albCache = null, albLen = -1, albAll = [];   /* sg: альбом = 3+ трека */
 function tracksAll() { try { return allTracks || []; } catch (e) { return []; } }
 function trackById(id) { try { return byId[id]; } catch (e) { return null; } }
 function albums() {
@@ -77,8 +77,9 @@ function albums() {
     if (!m.has(k)) m.set(k, { k, name: t.album, items: [] });
     m.get(k).items.push(t);
   }
-  albCache = [...m.values()];
-  for (const a of albCache) {
+  albAll = [...m.values()];
+  albCache = albAll.filter(a => a.items.length >= 3);   // 1–2 трека — не альбом, а отдельные треки
+  for (const a of albAll) {
     a.items.sort((x, y) => (x.no || 0) - (y.no || 0) || String(x.title).localeCompare(String(y.title)));
     a.artist = [...new Set(a.items.map(t => t.artist))].slice(0, 2).join(', ');
     a.cov = (a.items.find(t => t.cover) || {}).id || null;
@@ -94,11 +95,11 @@ function rec(k) {
     if (!t) return null;
     return { k, name: t.title, sub: t.artist, cov: t.cover ? t.id : null, ids: [t.id], plays: t.plays || 0, tier: trackTier(t), single: true };
   }
-  const a = albums().find(x => x.k === k);
+  albums(); const a = albAll.find(x => x.k === k);
   if (!a) return null;
   return { k, name: a.name, sub: a.artist, cov: a.cov, ids: a.items.map(t => t.id), plays: a.items.reduce((s, t) => s + (t.plays || 0), 0), tier: albumTier(a.items) };
 }
-const recOfTrack = t => t.album ? 'a:' + t.album : 't:' + t.id;
+const recOfTrack = t => t.album && albums().some(a => a.k === 'a:' + t.album) ? 'a:' + t.album : 't:' + t.id;
 function coverHtml(id, name, cls) {
   const h = typeof hue === 'function' ? hue(name || '?') : 210;
   const l = E(((name || '?')[0] || '?').toUpperCase());
@@ -2355,7 +2356,8 @@ function refreshPan() {
     const focus = keep && document.activeElement === keep;
     const q = libQ.trim().toLowerCase();
     let al = albums().map(a => rec(a.k)).filter(Boolean);
-    const singles = !al.length ? tracksAll().slice(0, 200).map(t => rec('t:' + t.id)).filter(Boolean) : [];
+    const realA = new Set(albums().map(a => a.name));
+    const singles = tracksAll().filter(t => !t.album || !realA.has(t.album)).slice(0, 400).map(t => rec('t:' + t.id)).filter(Boolean);
     al = al.concat(singles);
     if (q) al = al.filter(r => (r.name + ' ' + r.sub).toLowerCase().includes(q));
     al.sort((a, b) => b.plays - a.plays || String(a.name).localeCompare(String(b.name)));

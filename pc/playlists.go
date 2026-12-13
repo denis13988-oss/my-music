@@ -226,6 +226,11 @@ func plTrackSet() map[string]bool {
 }
 
 func playlistsHandler(w http.ResponseWriter, r *http.Request) bool {
+	if r.URL.Path == "/api/playlists/folders" { // папки для окна «Добавить треки» (pl_folders.go)
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		plFoldersHandler(w, r)
+		return true
+	}
 	if r.URL.Path != "/api/playlists" {
 		return false
 	}

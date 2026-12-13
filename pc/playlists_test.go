@@ -136,3 +136,40 @@ func TestPlaylistsSyncPlan(t *testing.T) {
 		t.Fatalf("plTrackSet: %v", m)
 	}
 }
+
+func TestPlaylistsFolders(t *testing.T) {
+	plSetup(t)
+	root := t.TempDir()
+	cfg.MusicDirs = []string{root}
+	cfg.Library = ""
+	mu.Lock()
+	old := tracks
+	tracks = map[string]*Track{
+		"a": {ID: "a", path: filepath.Join(root, "Rock", "Album1", "02.mp3")},
+		"b": {ID: "b", path: filepath.Join(root, "Rock", "Album1", "01.mp3")},
+		"c": {ID: "c", path: filepath.Join(root, "Rock", "Album2", "01.mp3")},
+		"d": {ID: "d", path: filepath.Join(root, "Pop", "x.mp3")},
+		"e": {ID: "e", path: "/elsewhere/y.mp3"},
+	}
+	mu.Unlock()
+	defer func() { mu.Lock(); tracks = old; mu.Unlock() }()
+	w := httptest.NewRecorder()
+	if !playlistsHandler(w, httptest.NewRequest(http.MethodGet, "/api/playlists/folders", nil)) {
+		t.Fatal("handler не взял /api/playlists/folders")
+	}
+	var l []struct {
+		Name string   `json:"name"`
+		Rel  string   `json:"rel"`
+		IDs  []string `json:"ids"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &l); err != nil {
+		t.Fatalf("не JSON: %s", w.Body.String())
+	}
+	got := map[string][]string{}
+	for _, f := range l {
+		got[f.Name] = f.IDs
+	}
+	if !reflect.DeepEqual(got["Album1"], []string{"b", "a"}) || len(got["Rock"]) != 3 || len(got["Pop"]) != 1 || len(got[filepath.Base(root)]) != 4 {
+		t.Fatalf("папки: %v", got)
+	}
+}
