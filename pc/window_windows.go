@@ -79,6 +79,9 @@ const (
 	wsCaption     = 0x00C00000
 	wsThickFrame  = 0x00040000
 	gwlStyle      = ^uintptr(15) // -16
+	gwlExStyle    = ^uintptr(19) // -20
+	wsExToolWin   = 0x00000080
+	wsExAppWin    = 0x00040000
 	gwlpWndProc   = ^uintptr(3)  // -4
 	hwndTopmost   = ^uintptr(0)  // -1
 	hwndTop       = 0
@@ -292,6 +295,11 @@ func runWindow(mini bool) {
 	if mini {
 		ww, hh := scale(400), scale(112)
 		w.SetSize(scale(260), scale(80), webview2.HintMin)
+		// Виджет без кнопки на панели задач (и в Alt+Tab): играет музыка — внизу пусто.
+		// Стиль меняем на спрятанном окне, иначе панель задач его не заметит.
+		pShowWindow.Call(h, swHide)
+		ex, _, _ := pGetWindowLongPtr.Call(h, gwlExStyle)
+		pSetWindowLongPtr.Call(h, gwlExStyle, (ex|wsExToolWin)&^wsExAppWin)
 		pSetWindowPos.Call(h, hwndTopmost, uintptr(int(wa.R)-ww-scale(16)), uintptr(int(wa.B)-hh-scale(16)), uintptr(ww), uintptr(hh), swpFrameChg|swpShow)
 	} else {
 		ww, hh := scale(1280), scale(820)

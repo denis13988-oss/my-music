@@ -1302,7 +1302,7 @@ function dlHtml(t) {
 }
 // Обложка или, если её нет, цветная заглушка с первой буквой. Битая картинка тоже заменяется заглушкой.
 function coverImg(cls, id, name) {
-  const h = hue(name), l = esc((name[0] || '?').toUpperCase());
+  const h = hue(name), l = name === NOALB ? '♪' : esc((name[0] || '?').toUpperCase());
   return id && !offline
     ? `<img class="${cls}" loading="lazy" alt="" src="${BASE}/cover/${id}${covBump ? '?v=' + covBump : ''}" style="background:hsl(${h} 50% 34%)" data-h="${h}" data-l="${l}" onerror="coverFail(this)">`
     : `<div class="${cls} nocov" style="--h:${h}">${l}</div>`;
@@ -7957,8 +7957,10 @@ html.lowfx .m-hcov::after, html.lowfx .m-hcov::before, html.lowfx .m-fcov::after
     const id = queue[qi];
     if (!audio || audio._id !== id) return;
     let q = queue, i = qi;
+    if (stubQ && queue === stubQ && earlyL) { q = earlyL.q; i = earlyL.qi; }   // пока библиотеки нет — не теряем всю очередь
     if (q.length > 3000) { const a = Math.max(0, qi - 1500); q = q.slice(a, a + 3000); i = qi - a; }
-    const d = { q, qi: i, id, pos: Math.floor(audio.currentTime || 0), dur: isFinite(audio.duration) ? Math.round(audio.duration) : 0, at: Date.now() };
+    const t = byId[id] || {};
+    const d = { q, qi: i, id, title: t.title || '', artist: t.artist || '', album: t.album || '', ext: t.ext || '', pos: Math.floor(audio.currentTime || 0), dur: isFinite(audio.duration) ? Math.round(audio.duration) : 0, at: Date.now() };
     const k = d.id + '|' + d.pos + '|' + d.qi + '|' + q.length;
     if (k === lastSave) return;
     lastSave = k;
@@ -7970,22 +7972,42 @@ html.lowfx .m-hcov::after, html.lowfx .m-hcov::before, html.lowfx .m-fcov::after
   window.addEventListener('beforeunload', save);
 
   /* ---------- восстановление ---------- */
-  function restore() {
+  // Сразу при запуске (библиотека ещё ищется): трек из сохранённого названия.
+  let stubQ = null, earlyL = null;   // очередь-заглушка из одного трека, пока нет библиотеки
+  function early() {
     const L = store.get(KEY, null);
-    if (!L || !L.id || !Array.isArray(L.q) || queue.length || !byId[L.id]) return;
+    if (!L || !L.id || !L.title || queue.length || pend) return;
+    pend = { id: L.id, pos: Math.max(0, L.pos || 0), dur: L.dur || 0, meta: { id: L.id, title: L.title, artist: L.artist, album: L.album, ext: L.ext } };
+    queue = [L.id]; qi = 0; stubQ = queue; earlyL = L;
+    document.title = L.title + ' · Моя музыка';
+    try { tick(); } catch (e) {}
+  }
+  function restore() {
+    const L = earlyL || store.get(KEY, null);
+    const stub = stubQ && queue === stubQ; stubQ = null;
+    if (stub && !pend) {   // успели нажать ▶ до загрузки библиотеки: возвращаем всю очередь вокруг играющего трека
+      const q = (L && Array.isArray(L.q) ? L.q : []).filter(id => byId[id]), i = q.indexOf(queue[0]);
+      if (i >= 0) { queue = q; qi = q[L.qi] === queue[0] ? L.qi : i; }
+      return;
+    }
+    if (stub) { queue = []; qi = -1; }
+    else if (pend) return;
+    if (!L || !L.id || !Array.isArray(L.q) || queue.length || !byId[L.id]) { pend = null; return; }
     const q = L.q.filter(id => byId[id]);
     let i = q.indexOf(L.id);
     if (i < 0) return;
     if (q[L.qi] === L.id) i = L.qi;  // один трек может стоять в очереди несколько раз
     queue = q; qi = i;
-    pend = { id: L.id, pos: Math.max(0, L.pos || 0), dur: L.dur || byId[L.id].dur || 0 };
+    pend = { id: L.id, pos: Math.max(0, L.pos || 0), dur: L.dur || 0 };
     const t = byId[L.id];
     document.title = (t.title || '') + ' · Моя музыка';
+    if (typeof lastId !== 'undefined') lastId = null;   // обложку перерисовать уже из библиотеки
     tick();
   }
   function resume(pos) {
     const p = pend; pend = null;
     if (!p) return;
+    if (p.meta && !byId[p.id]) byId[p.id] = p.meta;   // библиотека ещё грузится: играем по id
     startWeb();
     const a = audio, at = typeof pos === 'number' ? pos : p.pos;
     if (at > 1) {
@@ -8000,7 +8022,7 @@ html.lowfx .m-hcov::after, html.lowfx .m-hcov::before, html.lowfx .m-fcov::after
   window.pvSt = function () {
     const r = st0 ? st0.apply(this, arguments) : null;
     if (r) return r;
-    if (pend && queue[qi] === pend.id) return { id: pend.id, pos: pend.pos, dur: pend.dur, playing: false };
+    if (pend && queue[qi] === pend.id) return Object.assign({}, pend.meta || {}, { id: pend.id, pos: pend.pos, dur: pend.dur, playing: false });
     return null;
   };
   window.pvCmd = function (c, f) {
@@ -8014,25 +8036,27 @@ html.lowfx .m-hcov::after, html.lowfx .m-hcov::before, html.lowfx .m-fcov::after
   // Включили другой трек — восстановленная позиция больше не нужна.
   const sw0 = startWeb;
   startWeb = function () { pend = null; return sw0.apply(this, arguments); };
+  early();
   let tries = 0;
   const wait = setInterval(() => {
     if (allTracks.length) { clearInterval(wait); restore(); }
-    else if (++tries > 120) clearInterval(wait);
+    else if (++tries > 600) clearInterval(wait);
   }, 250);
 
   /* ---------- окно спрятано, музыка играет ---------- */
   if (typeof window.mmWinKeep !== 'function') return;   // не в окне программы (браузер, Edge)
-  let keepWas = null, quitting = false;
+  let keepWas = null, quitting = false, grace = 2000;
+  try { new BroadcastChannel('mymusic-mini').addEventListener('message', e => { if (e.data && e.data.type === 'bye') { miniSeen = 0; if (keepWas && !playingNow()) { keepWas = false; try { window.mmWinKeep(false); } catch (err) {} } } }); } catch (e) {}
   window.mmOnHide = function () {
-    hidAt = Date.now();
+    hidAt = Date.now(); grace = 2000;
     save();
-    if (playingNow() && !miniAlive() && typeof miniOpen === 'function') miniOpen();   // чем-то же надо управлять
+    if (playingNow() && !miniAlive() && typeof miniOpen === 'function') { grace = 10000; miniOpen(); }   // чем-то же надо управлять
   };
   window.addEventListener('focus', () => { hidAt = 0; });
   setInterval(async () => {
     const keep = playingNow() || miniAlive();
     if (keep !== keepWas) { keepWas = keep; try { window.mmWinKeep(keep); } catch (e) {} }
-    if (!hidAt || Date.now() - hidAt < 10000) return;
+    if (!hidAt || Date.now() - hidAt < grace) return;
     let vis = true;
     try { vis = await window.mmWinVisible(); } catch (e) {}
     if (vis) { hidAt = 0; return; }

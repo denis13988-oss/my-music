@@ -319,6 +319,7 @@ function show(s) {
   ['prev', 'play', 'next'].forEach(id => $(id).disabled = false);
 }
 if (ch) ch.onmessage = e => { if (e.data && e.data.type === 'state') show(e.data); };
+window.addEventListener('pagehide', () => send({ type: 'bye' }));   // главное окно сразу знает, что виджета больше нет
 // Главное окно отвечает, только пока мини-плеер подаёт голос.
 send({ type: 'hello' });
 setInterval(() => {
@@ -341,7 +342,7 @@ if (typeof window.mmWinDrag === 'function') {
   document.body.classList.add('fl');
   $('wmain').textContent = '\uE8A7'; $('wclose').textContent = '\uE8BB';
   document.addEventListener('mousedown', e => { if (e.button === 0 && !e.target.closest('button, .p')) window.mmWinDrag(); });
-  $('wclose').onclick = () => window.mmWinClose();
+  $('wclose').onclick = () => { send({ type: 'bye' }); window.mmWinClose(); };
   $('wmain').onclick = () => fetch('/api/winshow', { method: 'POST' }).catch(() => {});
 }
 document.addEventListener('keydown', e => {
