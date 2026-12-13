@@ -18,6 +18,7 @@ import (
 	"math/rand"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"sort"
@@ -29,7 +30,8 @@ type FavDir struct {
 	Dir  string          `json:"dir"`
 	T    int64           `json:"t"`
 	Link bool            `json:"link"`
-	Ex   map[string]bool `json:"ex,omitempty"` // треки, с которых сняли ♥ вручную
+	Main bool            `json:"main,omitempty"` // «Папка любимой музыки» — настоящая папка на диске
+	Ex   map[string]bool `json:"ex,omitempty"`   // треки, с которых сняли ♥ вручную
 }
 
 var favDirs []*FavDir // под mu
@@ -40,7 +42,57 @@ var favRescan = func() { scan(); publish("library") }
 func loadFavDirs() {
 	mu.Lock()
 	loadJSON("favdirs.json", &favDirs)
+	ensureMainFavDirLocked()
 	mu.Unlock()
+}
+
+// Папка любимой музыки по умолчанию: Музыка\Любимая музыка.
+func defaultMainDir() string {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return ""
+	}
+	return filepath.Join(home, "Music", "Любимая музыка")
+}
+
+// Есть главная папка любимой музыки и она существует на диске. mu захвачен.
+func ensureMainFavDirLocked() {
+	var m *FavDir
+	for _, f := range favDirs {
+		if f.Main {
+			m = f
+		}
+	}
+	if m == nil {
+		d := defaultMainDir()
+		if d == "" {
+			return
+		}
+		if m = findFavDirLocked(d); m == nil {
+			m = &FavDir{Dir: d, T: time.Now().Unix()}
+			favDirs = append(favDirs, m)
+		}
+		m.Main, m.Link = true, true
+		saveJSON("favdirs.json", favDirs)
+	}
+	_ = os.MkdirAll(m.Dir, 0o755)
+}
+
+// Системное окно выбора папки (Проводник). В тестах подменяется.
+// MYMUSIC_FAVPICK_TEST — путь, который «выбирается» без окна (проверка интерфейса на Linux).
+var favPick = func() string {
+	if d := os.Getenv("MYMUSIC_FAVPICK_TEST"); d != "" {
+		return d
+	}
+	return pickFolder()
+}
+
+// Открывает папку в Проводнике.
+var openDir = func(d string) error {
+	if runtime.GOOS == "windows" {
+		return exec.Command("explorer", d).Start()
+	}
+	return exec.Command("xdg-open", d).Start()
 }
 
 func favCleanDir(d string) string {
@@ -180,6 +232,7 @@ type favDirOut struct {
 	Name string `json:"name"`
 	T    int64  `json:"t"`
 	Link bool   `json:"link"`
+	Main bool   `json:"main,omitempty"`
 	N    int    `json:"n"`   // треков папки в библиотеке
 	Fav  int    `json:"fav"` // из них в любимых
 }
@@ -189,7 +242,7 @@ func favDirList() []favDirOut {
 	defer mu.RUnlock()
 	out := []favDirOut{}
 	for _, f := range favDirs {
-		o := favDirOut{Dir: f.Dir, Name: filepath.Base(f.Dir), T: f.T, Link: f.Link}
+		o := favDirOut{Dir: f.Dir, Name: filepath.Base(f.Dir), T: f.T, Link: f.Link, Main: f.Main}
 		for id, t := range tracks {
 			if inDir(t.path, f.Dir) {
 				o.N++
@@ -200,7 +253,12 @@ func favDirList() []favDirOut {
 		}
 		out = append(out, o)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].T > out[j].T })
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Main != out[j].Main {
+			return out[i].Main
+		}
+		return out[i].T > out[j].T
+	})
 	return out
 }
 
@@ -485,9 +543,79 @@ func likesHandler(w http.ResponseWriter, r *http.Request) bool {
 			Track string `json:"track"`
 			Link  bool   `json:"link"`
 			Unfav bool   `json:"unfav"`
+			As    string `json:"as"` // для op "pick": "add" или "main"
 		}
 		if json.NewDecoder(r.Body).Decode(&b) != nil {
 			writeJSON(w, 400, map[string]string{"error": "неверный запрос"})
+			return true
+		}
+		if b.Op == "pick" { // системное окно выбора папки на ПК, потом как add/main
+			if !isLocal(r) || (!canPickFolder && os.Getenv("MYMUSIC_FAVPICK_TEST") == "") {
+				writeJSON(w, 403, map[string]string{"error": "выбрать папку можно только в программе на ПК"})
+				return true
+			}
+			d := favPick()
+			if d == "" {
+				writeJSON(w, 200, map[string]any{"ok": true, "cancel": true})
+				return true
+			}
+			b.Dir, b.Op, b.Link = d, "add", true
+			if b.As == "main" {
+				b.Op = "main"
+			}
+		}
+		if b.Op == "main" || b.Op == "open" {
+			if !isLocal(r) {
+				writeJSON(w, 403, map[string]string{"error": "менять можно только на самом ПК"})
+				return true
+			}
+			dir := favCleanDir(b.Dir)
+			if dir == "" || !filepath.IsAbs(dir) {
+				writeJSON(w, 400, map[string]string{"error": "папка не выбрана"})
+				return true
+			}
+			if b.Op == "open" {
+				mu.RLock()
+				known := findFavDirLocked(dir) != nil
+				mu.RUnlock()
+				if !known {
+					writeJSON(w, 404, map[string]string{"error": "папка не найдена"})
+					return true
+				}
+				_ = os.MkdirAll(dir, 0o755)
+				if err := openDir(dir); err != nil {
+					writeJSON(w, 500, map[string]string{"error": err.Error()})
+					return true
+				}
+				writeJSON(w, 200, map[string]any{"ok": true})
+				return true
+			}
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				writeJSON(w, 400, map[string]string{"error": "не удалось создать папку " + dir})
+				return true
+			}
+			mu.Lock()
+			for _, f := range favDirs {
+				f.Main = false
+			}
+			f := findFavDirLocked(dir)
+			if f == nil {
+				f = &FavDir{Dir: dir, T: time.Now().Unix()}
+				favDirs = append(favDirs, f)
+			}
+			f.Main, f.Link, f.Ex = true, true, nil
+			n := 0
+			var ids []string
+			for id, t := range tracks {
+				if inDir(t.path, dir) {
+					ids = append(ids, id)
+				}
+			}
+			n = setFavsLocked(ids, true)
+			saveJSON("favdirs.json", favDirs)
+			mu.Unlock()
+			go favRescan()
+			writeJSON(w, 200, map[string]any{"ok": true, "n": n, "dir": dir, "name": filepath.Base(dir), "pending": true})
 			return true
 		}
 		mu.Lock()
@@ -556,6 +684,11 @@ func likesHandler(w http.ResponseWriter, r *http.Request) bool {
 			mu.Unlock()
 			writeJSON(w, 200, map[string]any{"ok": true, "n": n, "total": len(ids), "dir": dir, "name": filepath.Base(dir)})
 		case "remove":
+			if f := findFavDirLocked(dir); f != nil && f.Main {
+				mu.Unlock()
+				writeJSON(w, 400, map[string]string{"error": "это папка любимой музыки, её можно только сменить"})
+				return true
+			}
 			k := dirKey(dir)
 			kept := favDirs[:0]
 			for _, f := range favDirs {

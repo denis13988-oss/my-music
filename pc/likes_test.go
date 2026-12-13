@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -282,7 +284,7 @@ func TestFavCands(t *testing.T) {
 	old := cfg
 	defer func() { cfg = old }()
 	cfg.Library = ""
-	cfg.MusicDirs = []string{filepath.Join(string(filepath.Separator)+"m")}
+	cfg.MusicDirs = []string{filepath.Join(string(filepath.Separator) + "m")}
 	l := favCands()
 	// корень m, 3 исполнителя, 6 альбомов
 	if len(l) != 10 {
@@ -295,5 +297,83 @@ func TestFavCands(t *testing.T) {
 	likesHandler(w, httptest.NewRequest(http.MethodGet, "/api/favdirs/cands", nil))
 	if w.Code != 200 || !strings.Contains(w.Body.String(), `"rel":"m/Alpha/One"`) {
 		t.Fatalf("http: %d %s", w.Code, w.Body.String()[:200])
+	}
+}
+
+func TestFavMainDir(t *testing.T) {
+	lkSetup(t)
+	favRescan = func() {}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	mu.Lock()
+	ensureMainFavDirLocked()
+	mu.Unlock()
+	want := filepath.Join(home, "Music", "Любимая музыка")
+	if st, err := os.Stat(want); err != nil || !st.IsDir() {
+		t.Fatalf("папка не создана: %v", err)
+	}
+	l := favDirList()
+	if len(l) != 1 || !l[0].Main || !l[0].Link || l[0].Dir != want {
+		t.Fatalf("главная папка: %+v", l)
+	}
+	// в обход библиотеки входит даже в режиме одной папки
+	if d := withFavDirs([]string{"/m"}); len(d) != 2 || d[1] != want {
+		t.Fatalf("обход: %v", d)
+	}
+	// удалить нельзя
+	if code, _ := lkPost(t, "/api/favdirs", fmt.Sprintf(`{"op":"remove","dir":%q}`, want)); code != 400 {
+		t.Fatalf("удаление главной: %d", code)
+	}
+	// сменить на папку исполнителя Alpha: её треки сразу любимые, старая перестаёт быть главной
+	other := filepath.Join(string(filepath.Separator)+"m", "Alpha")
+	if runtime.GOOS != "windows" {
+		other = filepath.Join(t.TempDir(), "fav")
+	}
+	code, m := lkPost(t, "/api/favdirs", fmt.Sprintf(`{"op":"main","dir":%q}`, other))
+	if code != 200 || m["ok"] != true {
+		t.Fatalf("смена: %d %v", code, m)
+	}
+	l = favDirList()
+	if !l[0].Main || l[0].Dir != other {
+		t.Fatalf("после смены: %+v", l)
+	}
+	// открыть: только известные папки
+	opened := ""
+	openDir = func(d string) error { opened = d; return nil }
+	if code, _ := lkPost(t, "/api/favdirs", fmt.Sprintf(`{"op":"open","dir":%q}`, other)); code != 200 || opened != other {
+		t.Fatalf("открыть: %d %q", code, opened)
+	}
+	if code, _ := lkPost(t, "/api/favdirs", `{"op":"open","dir":"/etc"}`); code != 404 {
+		t.Fatalf("чужая папка: %d", code)
+	}
+	// с телефона нельзя
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodPost, "/api/favdirs", strings.NewReader(fmt.Sprintf(`{"op":"main","dir":%q}`, other)))
+	r.RemoteAddr = "192.168.1.50:4000"
+	likesHandler(w, r)
+	if w.Code != 403 {
+		t.Fatalf("с телефона: %d", w.Code)
+	}
+}
+
+func TestFavPick(t *testing.T) {
+	lkSetup(t)
+	favRescan = func() {}
+	if !canPickFolder {
+		code, _ := lkPost(t, "/api/favdirs", `{"op":"pick"}`)
+		if code != 403 {
+			t.Fatalf("без окна выбора: %d", code)
+		}
+		return
+	}
+	favPick = func() string { return "" }
+	if _, m := lkPost(t, "/api/favdirs", `{"op":"pick"}`); m["cancel"] != true {
+		t.Fatalf("отмена: %v", m)
+	}
+	d := filepath.Join(string(filepath.Separator)+"m", "Beta")
+	favPick = func() string { return d }
+	if _, m := lkPost(t, "/api/favdirs", `{"op":"pick","as":"add"}`); m["n"].(float64) != 8 {
+		t.Fatalf("выбор: %v", m)
 	}
 }
