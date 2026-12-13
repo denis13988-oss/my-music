@@ -48,6 +48,9 @@ func roomHandler(w http.ResponseWriter, r *http.Request) bool {
 		if strings.HasSuffix(p, ".css") {
 			ct = "text/css; charset=utf-8"
 		}
+		if t := roomModType(p); t != "" { // картинки модулей (скриншоты магазина игр)
+			ct = t
+		}
 		w.Header().Set("Content-Type", ct)
 		w.Header().Set("Cache-Control", "no-cache")
 		_, _ = w.Write(roomModules[p])

@@ -78,11 +78,19 @@ const VIS_KEYS = Object.keys(VIS);
 const GAMES = { fps: 'Шутер', plat: 'Платформер', mmo: 'MMO-сценка', fight: 'Файтинг', slash: 'Слэшер', tds: 'Слэшер сверху', quest: 'Постап-RPG', beach: 'Пляж', forest: 'Лес', nest: 'Уголок в уголке', station: 'Станция', sea: 'Лачуга у моря' };
 // прогулочные игры — отдельный модуль /room-walk.js (window.RoomWalk[mode] = { draw, play, setPlay })
 const WALKS = ['beach', 'forest', 'station'], walkX = m => window.RoomWalk && window.RoomWalk[m];
-if (!window.RoomWalk && !document.querySelector('script[data-room-walk]')) { const sc = document.createElement('script'); sc.src = '/room-walk.js'; sc.dataset.roomWalk = '1'; sc.onerror = () => sc.remove(); document.head.appendChild(sc); }
+/*store-lazy*/ // магазин игр (room-store.js) грузит модули игр сам и только когда игра нужна; без магазина — сразу, как раньше
+const DK_LAZY = [], dkLater = f => DK_LAZY.push(f), dkEager = () => DK_LAZY.splice(0).forEach(f => { try { f(); } catch (e) {} });
+if (!window.RoomStore && !document.querySelector('script[data-room-store]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/room-store.css'; l.dataset.roomStore = '1'; l.onerror = () => l.remove(); document.head.appendChild(l); const sc = document.createElement('script'); sc.src = '/room-store.js'; sc.dataset.roomStore = '1'; sc.onerror = () => { sc.remove(); dkEager(); }; document.head.appendChild(sc); }
+setTimeout(() => { if (!window.RoomStore) dkEager(); }, 5000);
+dkLater(() => { if (!window.RoomWalk && !document.querySelector('script[data-room-walk]')) { const sc = document.createElement('script'); sc.src = '/room-walk.js'; sc.dataset.roomWalk = '1'; sc.onerror = () => sc.remove(); document.head.appendChild(sc); } });
 // «Лачуга у моря» — 3D-модуль /room-sea.js (three.js); пока не загрузился, работает старая плоская версия
-if (!window.RoomSea && !document.querySelector('script[data-room-sea]')) { const sc = document.createElement('script'); sc.src = '/room-sea.js'; sc.dataset.roomSea = '1'; sc.onerror = () => sc.remove(); document.head.appendChild(sc); }
+dkLater(() => { if (!window.RoomSea && !document.querySelector('script[data-room-sea]')) { const sc = document.createElement('script'); sc.src = '/room-sea.js'; sc.dataset.roomSea = '1'; sc.onerror = () => sc.remove(); document.head.appendChild(sc); } });
 // внешние игры монитора — отдельные модули других тредов. Одна строка на игру:
 //   key: { src: '/room-x.js', glob: 'RoomX', name: 'Название', icon: '🎮', help: 'Управление' }
+//   Карточка в магазине «Игротека» (room-store.js) — поле store в той же строке: /*store-doc*/
+//     store: { genre: 'Жанр', desc: 'Абзац 1\n\nАбзац 2', tags: ['Экшен', '3D'], shots: ['/room-x-1.jpg', …], size: 0.4 /* МБ */, color: '#ff7a2f', dev: 'Кто сделал' }
+//     Скрины 16:9 (960×540) регистрировать в своём .go как roomModules["/room-x-1.jpg"]. Игру грузит магазин только при запуске/демо и выгружает после:
+//     по желанию дай window[glob].dispose() — остановить циклы, renderer.dispose() + forceContextLoss(), снять слушатели.
 // Модуль отдаёт window[glob] = { draw(ctx2d, W, H, dt, big, env) → true/false, play, setPlay(on), ready }.
 // Если игра «умерла» (window[glob + 'Dead'] или событие 'room-game-dead' {k}), она пропадает из меню до перезапуска.
 const EXTG = {
@@ -91,7 +99,7 @@ const EXTG = {
   cube: { src: '/room-cube.js', glob: 'RoomCube', name: 'Кубоостров', icon: '🧱', help: 'WASD — ходить, мышь — смотреть, ЛКМ — копать, ПКМ — ставить, E — крафт' },
 };
 const extX = m => EXTG[m] && window[EXTG[m].glob];
-for (const k in EXTG) { const g = EXTG[k]; if (window[g.glob + 'Dead']) continue; GAMES[k] = g.name; if (!window[g.glob] && !document.querySelector(`script[data-room-ext="${k}"]`)) { const sc = document.createElement('script'); sc.src = g.src; sc.dataset.roomExt = k; sc.onerror = () => sc.remove(); document.head.appendChild(sc); } }
+for (const k in EXTG) { const g = EXTG[k]; if (window[g.glob + 'Dead']) continue; GAMES[k] = g.name; dkLater(() => { if (!window[g.glob] && !document.querySelector(`script[data-room-ext="${k}"]`)) { const sc = document.createElement('script'); sc.src = g.src; sc.dataset.roomExt = k; sc.onerror = () => sc.remove(); document.head.appendChild(sc); } }); }
 if (window.RoomSeaDead) delete GAMES.sea;
 const BOARDS = { grim: 'Гримдарк-фантастика', metro: 'Метро после конца света', lich: 'Ледяной король-лич', fun: 'Просто прикольные фигурки' };
 const TOPS = { pc: 'Компьютер', console: 'Игровая консоль', board: 'Настольная игра' };
@@ -1210,7 +1218,7 @@ function openFull() {
   snd('hum');
 }
 document.addEventListener('fullscreenchange', () => { if (full) (document.fullscreenElement || document.body).appendChild(full); });
-function closeFull() { if (!full) return; full.classList.remove('menu'); gameStopAll(); window.removeEventListener('resize', full._fit); full.remove(); full = null; }
+function closeFull() { if (!full) return; full.classList.remove('menu'); gameStopAll(); window.removeEventListener('resize', full._fit); full.remove(); full = null; try { if (window.RoomStore && RoomStore.onClose) RoomStore.onClose(); } catch (e) {} /*store-close*/ }
 window.addEventListener('keydown', e => { if (full && e.key === 'Escape' && !playOn()) { e.preventDefault(); e.stopImmediatePropagation(); closeFull(); } }, true);
 // шутер: Esc при захвате мыши браузер забирает себе (снимает захват) — тоже считаем выходом из игры
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && full && FP.play && visMode() === 'fps' && performance.now() - (full._lockT || 0) > 300) closeFull(); });
@@ -1961,7 +1969,7 @@ window.addEventListener('keydown', e => {
   if (playOn()) { konI = e.code === KONAMI[konI] ? konI + 1 : e.code === KONAMI[0] ? 1 : 0; if (konI === KONAMI.length) { konI = 0; gameCheat(); } }
   if (playOn() && bongOn() && GSWAP[e.code]) { e.preventDefault(); e.stopPropagation(); const c = GSWAP[e.code]; if (!GK.has(c)) GKP.add(c); GK.add(c); return; }
   if (!playOn()) { if (e.key === 'Enter' || GAMEKEYS.has(e.code)) { e.preventDefault(); e.stopPropagation(); gamePlay(true); } return; }
-  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeFull(); return; } // Esc — выйти из игры совсем, назад в уголок
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); try { if (window.RoomStore && RoomStore.back && RoomStore.back()) return; } catch (er) {} /*store-back*/ closeFull(); return; } // Esc — выйти из игры совсем, назад в уголок
   if (GAMEKEYS.has(e.code)) { e.preventDefault(); e.stopPropagation(); if (!GK.has(e.code)) GKP.add(e.code); GK.add(e.code); }
 }, true);
 document.addEventListener('keyup', e => { if (!playOn()) return; if (GAMEKEYS.has(e.code)) { e.preventDefault(); e.stopPropagation(); GK.delete(e.code); if (GSWAP[e.code]) GK.delete(GSWAP[e.code]); } }, true);
@@ -4385,7 +4393,7 @@ function step(now) {
     for (const [, k] of due.slice(0, 2)) { const j = JOBS[k], a = performance.now(); j.run(Math.min(.25, (now - (j.last || now - 16)) / 1000)); j.last = now; j.n = (j.n || 0) + 1; j.ms = (j.ms || 0) * .8 + (performance.now() - a) * .2; }
     if (C.cone) { const v = A.playing ? Math.round(A.bass * 14) : 0; if (v !== C.coneV) { C.coneV = v; C.cone.style.transform = `scale(${(1 + v / 100).toFixed(2)})`; } }
   }
-  if (full) { const c = full.querySelector('canvas'); drawVis(c, c.getContext('2d'), c.width, c.height, dt, true); const sp = full.querySelector('.dk-fbar span'); if (sp) { const t = trR(VIS[visMode()] || GAMES[visMode()] || ''); if (sp.textContent !== t) sp.textContent = t; } if (!GAMES[visMode()] && playOn()) gameStopAll(); }
+  if (full && !full.classList.contains('st-idle')) { /*store-idle*/ const c = full.querySelector('canvas'); drawVis(c, c.getContext('2d'), c.width, c.height, dt, true); const sp = full.querySelector('.dk-fbar span'); if (sp) { const t = trR(VIS[visMode()] || GAMES[visMode()] || ''); if (sp.textContent !== t) sp.textContent = t; } if (!GAMES[visMode()] && playOn()) gameStopAll(); }
   if (!low) glowStep();
   neonStep();
   // средняя цена кадра стола: дороже 6 мс — рисуем реже, дешевле 3 мс — возвращаем частоту
@@ -4479,6 +4487,7 @@ function bindEl() {
 function kbPlay() {
   snd('click');
   if (!hasScr()) return;
+  try { if (window.RoomStore && RoomStore.kb && RoomStore.kb()) return; } catch (e) {} /*store-kb*/
   hintDone(); if (full) { const g = full.querySelector('.dk-gm'); if (g) g.remove(); full.classList.remove('menu'); }
   if (!GAMES[visMode()]) { cfg.vis = cfg.top === 'console' ? 'fight' : cfg.mon === 'crt' ? 'mmo' : 'fps'; saveCfg(); refreshPan(); }
   openFull(); gamePlay(true);
@@ -4511,6 +4520,7 @@ window.addEventListener('room-game-dead', e => gameGone(e.detail && e.detail.k))
 const gmOpen = () => !!(full && full.querySelector('.dk-gm'));
 function gameMenu() {
   if (!hasScr()) return;
+  if (window.RoomStore && RoomStore.open) { try { if (RoomStore.open()) return; } catch (e) { console.error('room-store', e); } } /*store-menu*/
   snd('click'); hintDone();
   if (!full) openFull();
   gameStopAll();
@@ -4917,6 +4927,7 @@ buildGlow();
 if (window.Room.visible) { loadCfgFromState(); setVisible(true); }
 
 window.RoomDesk = {
+  _sx: () => ({ GAMES, GICON, GHELP, EXTG, WALKS, cfg: () => cfg, saveCfg, full: () => full, openFull, closeFull, gamePlay, gameStopAll, visMode, playOn, snd, hasScr, hintDone, refreshPan, flash: () => { VZ.flash = 1; } }), /*store-sx*/
   surfaces: deskSurfaces, obstacles: deskObstacles, fishSpot, scare,
   feed: () => feed(rnd(20, TW - 20)),
   audio: () => ({ bass: A.bass, level: A.level, beat: A.beat, playing: A.playing, hue: A.hue, kick: A.kick, hat: A.hat, beatEnv: A.beatEnv, treb: A.treb }),
