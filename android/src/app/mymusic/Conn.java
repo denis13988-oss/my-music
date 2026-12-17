@@ -367,7 +367,7 @@ final class Conn {
     static String pairLink(Context c, String link) {
         try {
             URI u = new URI(link);
-            if (!"mymusic".equals(u.getScheme())) return "Это не QR от My Music.";
+            if (!"mymusic".equals(u.getScheme())) return "Это не QR от Сверхновой.";
             String code = "", pin = "";
             List<String> lan = new ArrayList<>(), rem = new ArrayList<>();
             for (String kv : u.getRawQuery().split("&")) {

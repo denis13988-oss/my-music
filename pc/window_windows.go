@@ -263,7 +263,7 @@ func runWindow(mini bool) {
 		base = "."
 	}
 	_ = os.Setenv("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "FF101014") // без белой вспышки при запуске
-	title, url := "Моя музыка", localURL()+"/"
+	title, url := "Сверхновая", localURL()+"/"
 	if mini {
 		title, url = miniTitle, localURL()+"/mini"
 	}

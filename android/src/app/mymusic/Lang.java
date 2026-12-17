@@ -8,20 +8,20 @@ import java.util.Locale;
 final class Lang {
     private Lang() { }
 
-    // Моя музыка, Плеер (канал уведомлений), Назад, Пауза, Играть, Вперёд
+    // Название, Плеер (канал уведомлений), Назад, Пауза, Играть, Вперёд
     private static final String[][] S = {
-        {"ru", "Моя музыка", "Плеер", "Назад", "Пауза", "Играть", "Вперёд"},
-        {"uk", "Моя музика", "Плеєр", "Назад", "Пауза", "Грати", "Вперед"},
-        {"en", "My Music", "Player", "Previous", "Pause", "Play", "Next"},
-        {"de", "Meine Musik", "Player", "Zurück", "Pause", "Abspielen", "Weiter"},
-        {"es", "Mi música", "Reproductor", "Anterior", "Pausa", "Reproducir", "Siguiente"},
-        {"fr", "Ma musique", "Lecteur", "Précédent", "Pause", "Lire", "Suivant"},
-        {"it", "La mia musica", "Player", "Precedente", "Pausa", "Riproduci", "Successivo"},
-        {"pt", "Minha música", "Player", "Anterior", "Pausar", "Tocar", "Próxima"},
-        {"pl", "Moja muzyka", "Odtwarzacz", "Poprzedni", "Pauza", "Odtwórz", "Następny"},
-        {"tr", "Müziğim", "Oynatıcı", "Önceki", "Duraklat", "Çal", "Sonraki"},
-        {"zh", "我的音乐", "播放器", "上一首", "暂停", "播放", "下一首"},
-        {"ja", "マイミュージック", "プレーヤー", "前へ", "一時停止", "再生", "次へ"},
+        {"ru", "Сверхновая", "Плеер", "Назад", "Пауза", "Играть", "Вперёд"},
+        {"uk", "Наднова", "Плеєр", "Назад", "Пауза", "Грати", "Вперед"},
+        {"en", "Supernova", "Player", "Previous", "Pause", "Play", "Next"},
+        {"de", "Supernova", "Player", "Zurück", "Pause", "Abspielen", "Weiter"},
+        {"es", "Supernova", "Reproductor", "Anterior", "Pausa", "Reproducir", "Siguiente"},
+        {"fr", "Supernova", "Lecteur", "Précédent", "Pause", "Lire", "Suivant"},
+        {"it", "Supernova", "Player", "Precedente", "Pausa", "Riproduci", "Successivo"},
+        {"pt", "Supernova", "Player", "Anterior", "Pausar", "Tocar", "Próxima"},
+        {"pl", "Supernowa", "Odtwarzacz", "Poprzedni", "Pauza", "Odtwórz", "Następny"},
+        {"tr", "Süpernova", "Oynatıcı", "Önceki", "Duraklat", "Çal", "Sonraki"},
+        {"zh", "超新星", "播放器", "上一首", "暂停", "播放", "下一首"},
+        {"ja", "スーパーノヴァ", "プレーヤー", "前へ", "一時停止", "再生", "次へ"},
     };
     static final int APP = 1, CHANNEL = 2, PREV = 3, PAUSE = 4, PLAY = 5, NEXT = 6;
 

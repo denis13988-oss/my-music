@@ -100,7 +100,7 @@ func loadCert() error {
 	serial, _ := rand.Int(rand.Reader, big.NewInt(1<<62))
 	tpl := &x509.Certificate{
 		SerialNumber: serial,
-		Subject:      pkix.Name{CommonName: "My Music"},
+		Subject:      pkix.Name{CommonName: "Supernova"},
 		NotBefore:    time.Now().Add(-24 * time.Hour),
 		NotAfter:     time.Now().AddDate(30, 0, 0),
 		KeyUsage:     x509.KeyUsageDigitalSignature,
@@ -337,9 +337,9 @@ func upnpMap() (routerIP string, port int, err error) {
 			continue
 		}
 		for try := 0; try < 3; try++ {
-			e := c.AddPortMappingCtx(ctx, "", uint16(port), "TCP", tlsPort, lip, true, "My Music", 3600)
+			e := c.AddPortMappingCtx(ctx, "", uint16(port), "TCP", tlsPort, lip, true, "Supernova", 3600)
 			if e != nil && strings.Contains(e.Error(), "725") { // роутер умеет только постоянные правила
-				e = c.AddPortMappingCtx(ctx, "", uint16(port), "TCP", tlsPort, lip, true, "My Music", 0)
+				e = c.AddPortMappingCtx(ctx, "", uint16(port), "TCP", tlsPort, lip, true, "Supernova", 0)
 			}
 			if e == nil {
 				ip, _ := c.GetExternalIPAddressCtx(ctx)

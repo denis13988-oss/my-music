@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101014">
-<title>Моя музыка</title>
+<title>Сверхновая</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' aria-hidden='true'><defs><radialGradient id='snlg' cx='50%' cy='45%' r='75%'><stop offset='0' stop-color='%235a24b8'/><stop offset='.55' stop-color='%2322105a'/><stop offset='1' stop-color='%230b0726'/></radialGradient><linearGradient id='snlr' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23ff4fd8'/><stop offset='1' stop-color='%233ee8ff'/></linearGradient></defs><rect width='512' height='512' rx='114' fill='url(%23snlg)'/><circle cx='256' cy='256' r='180' fill='none' stroke='url(%23snlr)' stroke-width='34'/><path d='M256 96C268 214 298 244 416 256C298 268 268 298 256 416C244 298 214 268 96 256C214 244 244 214 256 96Z' fill='%23fff'/></svg>">
 <script id="bg-js">
 /* Окно спрятано (музыка играет в фоне) или свёрнуто: анимации — уголок, игры на мониторе, винил — рисуются 2 кадра в секунду
    вместо 60, CSS-анимации на паузе. Звук и таймеры плеера не трогаем. Сигналы шлёт программа: mmBgSet('hide'|'min', on). */
@@ -628,6 +629,7 @@ document.addEventListener('change', e => {
   body.fl #wbar { position:fixed; left:0; right:0; top:0; height:32px; z-index:40; display:flex; align-items:center;
     background:#08080b; user-select:none; -webkit-user-select:none; }
   .wb-drag { flex:1; height:100%; display:flex; align-items:center; gap:9px; padding-left:12px; min-width:0; font-size:12px; color:var(--dim); cursor:default; }
+  .logo.sn { padding:0; background:none; display:inline-block; } .logo.sn svg { width:100%; height:100%; display:block; border-radius:inherit; } /* rebrand-sn */
   .wb-drag .logo { width:18px; height:18px; padding:4px; margin:0; border-radius:5px; gap:1px; flex:none; }
   #wbtitle { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .wb-btn { flex:none; width:46px; height:32px; display:grid; place-items:center; border-radius:0; color:var(--text);
@@ -1190,7 +1192,7 @@ document.addEventListener('change', e => {
 </div></div>
 
 <nav>
-  <div class="brand"><span class="logo"><i></i><i></i><i></i><i></i></span>Моя музыка</div>
+  <div class="brand"><span class="logo sn"><svg viewBox="0 0 512 512" aria-hidden="true"><defs><radialGradient id="snlg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#5a24b8"/><stop offset=".55" stop-color="#22105a"/><stop offset="1" stop-color="#0b0726"/></radialGradient><linearGradient id="snlr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset="1" stop-color="#3ee8ff"/></linearGradient></defs><rect width="512" height="512" rx="114" fill="url(#snlg)"/><circle cx="256" cy="256" r="180" fill="none" stroke="url(#snlr)" stroke-width="34"/><path d="M256 96C268 214 298 244 416 256C298 268 268 298 256 416C244 298 214 268 96 256C214 244 244 214 256 96Z" fill="#fff"/></svg></span>Сверхновая</div>
   <button data-v="home" class="on"><span class="ic">⌂</span>Главная</button>
   <button data-v="all"><span class="ic">♫</span>Музыка</button>
   <button data-v="favs"><span class="ic">♥</span>Любимые треки</button>
@@ -1360,7 +1362,7 @@ function render() {
   if (view === 'favs' && !offline) { if (!Object.keys(favTimes).length) loadFavTimes(); return renderFavs(); }
   const list = tracks();
   if (!list.length) {
-    app.innerHTML = '<h1>Моя музыка</h1>' + banner() + `<div class="empty">${
+    app.innerHTML = '<h1>Сверхновая</h1>' + banner() + `<div class="empty">${
       offline ? (NATIVE ? 'Скачанных треков пока нет.' : 'Сервер не отвечает.')
       : onlyDl ? 'Скачанных треков пока нет.'
       : 'В этой папке музыка не найдена.'}</div>` +
@@ -1689,7 +1691,7 @@ function startWeb(xf) {      // xf — плавный переход от про
     try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: t.album,
       artwork: t.cover && !offline ? [{ src: absUrl(BASE + '/cover/' + t.id) }] : [] }); } catch (e) {}
   }
-  document.title = (t.title || '') + ' · Моя музыка';
+  document.title = (t.title || '') + ' · Сверхновая';
   tick();
 }
 const next = () => { if (window.pvCmd && window.pvCmd('next')) return; if (NATIVE) return Android.next(); if (queue.length) { qi = (qi + 1) % queue.length; startWeb(); } };
@@ -2759,7 +2761,7 @@ function npSetTrack(t) {
   const list = albumTracks(t);
   npEl('npback').innerHTML = `<h3>${esc(t.album || t.title || '')}</h3><div class="np-ba">${esc(t.artist || '')}</div><ol>${
     list.slice(0, 24).map((x, i) => `<li class="${x.id === t.id ? 'on' : ''}"><span>${i + 1}</span><span>${esc(x.title)}</span></li>`).join('')}</ol>
-    <div class="np-mark"><span>${plural(list.length, 'трек', 'трека', 'треков')}</span><span>Моя музыка</span></div>`;
+    <div class="np-mark"><span>${plural(list.length, 'трек', 'трека', 'треков')}</span><span>Сверхновая</span></div>`;
   if (before !== null && before !== np.album && np.open) { np.target = np.ry + 360; npKick(); }  // новый альбом: один оборот
 }
 const clampRx = v => Math.max(-75, Math.min(75, v));
@@ -2910,7 +2912,7 @@ async function miniOpen() {
   document.body.classList.add('fl');
   const bar = document.createElement('div');
   bar.id = 'wbar';
-  bar.innerHTML = `<div class="wb-drag"><span class="logo"><i></i><i></i><i></i><i></i></span><span id="wbtitle">Моя музыка</span></div>
+  bar.innerHTML = `<div class="wb-drag"><span class="logo sn"><svg viewBox="0 0 512 512" aria-hidden="true"><defs><radialGradient id="snlg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#5a24b8"/><stop offset=".55" stop-color="#22105a"/><stop offset="1" stop-color="#0b0726"/></radialGradient><linearGradient id="snlr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset="1" stop-color="#3ee8ff"/></linearGradient></defs><rect width="512" height="512" rx="114" fill="url(#snlg)"/><circle cx="256" cy="256" r="180" fill="none" stroke="url(#snlr)" stroke-width="34"/><path d="M256 96C268 214 298 244 416 256C298 268 268 298 256 416C244 298 214 268 96 256C214 244 244 214 256 96Z" fill="#fff"/></svg></span><span id="wbtitle">Сверхновая</span></div>
     <button class="wb-btn" id="wbmin" title="Свернуть" aria-label="Свернуть"></button>
     <button class="wb-btn" id="wbmax" title="Развернуть" aria-label="Развернуть"></button>
     <button class="wb-btn x" id="wbclose" title="Закрыть" aria-label="Закрыть"></button>`;
@@ -6289,7 +6291,7 @@ html.lowfx .m-hcov::after, html.lowfx .m-hcov::before, html.lowfx .m-fcov::after
   function openDrawer() {
     const items = [['set', 'gear', 'Настройки'], syOnSafe() ? ['sync', 'sync', 'Синхронизация'] : null, ['eq', 'eq', 'Juicy Audio'],
       ['slsk', 'slsk', 'Soulseek'], offline ? null : ['stats', 'stats', 'Статистика']].filter(Boolean);
-    drawer.querySelector('.m-dpanel').innerHTML = `<div class="m-dhead"><div class="m-ava big">${I('user')}</div><div><b>Моя музыка</b>
+    drawer.querySelector('.m-dpanel').innerHTML = `<div class="m-dhead"><div class="m-ava big">${I('user')}</div><div><b>Сверхновая</b>
       <small class="${offline ? 'bad' : 'ok'}">${offline ? (BASE ? 'Нет связи с ПК' : 'ПК не подключён') : tl('Подключено к ПК · {0}', trk(allTracks.length))}</small></div></div>
       ${items.map(([v, ic, n]) => `<button class="m-dit" data-mgo="${v}">${I(ic)}<span>${n}</span></button>`).join('')}`;
     drawer.hidden = false; haptic();
@@ -6900,7 +6902,7 @@ html.lowfx .m-hcov::after, html.lowfx .m-hcov::before, html.lowfx .m-fcov::after
     if (!L || !L.id || !L.title || queue.length || pend) return;
     pend = { id: L.id, pos: Math.max(0, L.pos || 0), dur: L.dur || 0, meta: { id: L.id, title: L.title, artist: L.artist, album: L.album, ext: L.ext } };
     queue = [L.id]; qi = 0; stubQ = queue; earlyL = L;
-    document.title = L.title + ' · Моя музыка';
+    document.title = L.title + ' · Сверхновая';
     try { tick(); } catch (e) {}
   }
   function restore() {
@@ -6921,7 +6923,7 @@ html.lowfx .m-hcov::after, html.lowfx .m-hcov::before, html.lowfx .m-fcov::after
     queue = q; qi = i;
     pend = { id: L.id, pos: Math.max(0, L.pos || 0), dur: L.dur || 0 };
     const t = byId[L.id];
-    document.title = (t.title || '') + ' · Моя музыка';
+    document.title = (t.title || '') + ' · Сверхновая';
     if (typeof lastId !== 'undefined') lastId = null;   // обложку перерисовать уже из библиотеки
     tick();
   }

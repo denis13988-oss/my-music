@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-noi18n>Мини-плеер · Моя музыка</title>
+<title data-noi18n>Мини-плеер · Сверхновая</title>
 <script id="i18n">
 /* ---------- языки интерфейса ----------
    Исходный язык — русский: строки в коде остаются русскими, а здесь они переводятся
@@ -282,10 +282,10 @@ document.addEventListener('change', e => {
 </script>
 </head>
 <body>
-<div class="wb" id="wb"><span>Моя музыка</span><button id="wmain" title="Открыть большое окно" aria-label="Открыть большое окно"></button><button id="wclose" class="x" title="Закрыть мини-плеер" aria-label="Закрыть"></button></div>
+<div class="wb" id="wb"><span>Сверхновая</span><button id="wmain" title="Открыть большое окно" aria-label="Открыть большое окно"></button><button id="wclose" class="x" title="Закрыть мини-плеер" aria-label="Закрыть"></button></div>
 <div class="m">
   <div class="c" id="cov"></div>
-  <div class="t"><b id="title">Моя музыка</b><i id="artist">Подключаюсь к плееру…</i></div>
+  <div class="t"><b id="title">Сверхновая</b><i id="artist">Подключаюсь к плееру…</i></div>
   <div class="k">
     <button id="prev" title="Назад" aria-label="Назад">⏮</button>
     <button id="play" title="Играть или пауза (пробел)" aria-label="Играть">▶</button>
@@ -326,7 +326,7 @@ setInterval(() => {
   send({ type: 'hello' });
   if (Date.now() - last > 3500) {
     curId = undefined;
-    $('title').textContent = 'Моя музыка';
+    $('title').textContent = 'Сверхновая';
     $('artist').textContent = 'Главное окно плеера закрыто';
     $('cov').style.backgroundImage = ''; $('cov').textContent = '';
     $('fill').style.width = '0';

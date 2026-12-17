@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Моя музыка" width="100%">
+  <img src="docs/banner.svg" alt="Сверхновая" width="100%">
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F-1.6.11-ff7a1a?style=for-the-badge" alt="Версия 1.6.11"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F-1.6.11-8a3dff?style=for-the-badge" alt="Версия 1.6.11"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 8+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-GPL--3.0-blue?style=for-the-badge" alt="GPL-3.0"></a>
@@ -14,10 +14,10 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C%20%D0%B4%D0%BB%D1%8F%20Windows%20%D0%B8%20Android-ff7a1a?style=for-the-badge" alt="Скачать" height="44"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C%20%D0%B4%D0%BB%D1%8F%20Windows%20%D0%B8%20Android-8a3dff?style=for-the-badge" alt="Скачать" height="44"></a>
 </p>
 
-**Моя музыка** — домашний плеер, который превращает папку с MP3 и FLAC в красивый стриминговый сервис. Обложки, радио «Моя волна», статистика с наградами, 3D-пластинка во весь экран и свой музыкальный уголок. Телефон на Android играет ту же библиотеку по домашнему Wi‑Fi, а встроенный клиент Soulseek находит то, чего в ней пока нет.
+**Сверхновая** (Supernova, раньше «Моя музыка») — домашний плеер, который превращает папку с MP3 и FLAC в красивый стриминговый сервис. Обложки, радио «Моя волна», статистика с наградами, 3D-пластинка во весь экран и свой музыкальный уголок. Телефон на Android играет ту же библиотеку по домашнему Wi‑Fi, а встроенный клиент Soulseek находит то, чего в ней пока нет.
 
 Без подписок, без рекламы, без облака: вся музыка и все данные остаются у вас.
 
@@ -141,7 +141,7 @@ ANDROID_SDK=/путь/к/sdk ./android/build.sh
 
 ## ⚖️ Soulseek и авторские права
 
-«Моя музыка» содержит клиент пиринговой сети [Soulseek](https://www.slsknet.org/). Приложение само не хранит, не раздаёт и не предоставляет никакой музыки: файлы передаются напрямую между пользователями сети. **Вы сами отвечаете за то, что скачиваете и раздаёте, и за соблюдение авторских прав и законов своей страны.** Используйте свой аккаунт Soulseek и соблюдайте правила сервера.
+«Сверхновая» содержит клиент пиринговой сети [Soulseek](https://www.slsknet.org/). Приложение само не хранит, не раздаёт и не предоставляет никакой музыки: файлы передаются напрямую между пользователями сети. **Вы сами отвечаете за то, что скачиваете и раздаёте, и за соблюдение авторских прав и законов своей страны.** Используйте свой аккаунт Soulseek и соблюдайте правила сервера.
 
 Проект не связан с Soulseek, Deezer, MusicBrainz или Microsoft.
 

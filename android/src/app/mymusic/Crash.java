@@ -49,7 +49,7 @@ final class Crash {
     private static String header() {
         String v = "";
         try { v = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName; } catch (Throwable ignored) { }
-        return "My Music " + v + " · Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ") · "
+        return "Supernova " + v + " · Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ") · "
                 + Build.MANUFACTURER + " " + Build.MODEL + "\n";
     }
 
@@ -77,7 +77,7 @@ final class Crash {
                     .setPositiveButton("Скопировать", (d, w) -> {
                         try {
                             ClipboardManager cm = (ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
-                            cm.setPrimaryClip(ClipData.newPlainText("My Music", s));
+                            cm.setPrimaryClip(ClipData.newPlainText("Supernova", s));
                         } catch (Throwable ignored) { }
                     })
                     .setNegativeButton("Закрыть", null)

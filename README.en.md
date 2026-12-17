@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="My Music" width="100%">
+  <img src="docs/banner.svg" alt="Supernova" width="100%">
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/version-1.6.11-ff7a1a?style=for-the-badge" alt="Version 1.6.11"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/version-1.6.11-8a3dff?style=for-the-badge" alt="Version 1.6.11"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 8+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge" alt="GPL-3.0"></a>
@@ -14,10 +14,10 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows%20and%20Android-ff7a1a?style=for-the-badge" alt="Download" height="44"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows%20and%20Android-8a3dff?style=for-the-badge" alt="Download" height="44"></a>
 </p>
 
-**My Music** («Моя музыка») is a home music player that turns a folder of MP3s and FLACs into a beautiful streaming‑style service. Album art, a "My wave" radio, stats with awards, a full‑screen 3D vinyl and your own music corner. Your Android phone plays the same library over home Wi‑Fi, and a built‑in Soulseek client finds what your library is still missing.
+**Supernova** («Сверхновая», formerly My Music) is a home music player that turns a folder of MP3s and FLACs into a beautiful streaming‑style service. Album art, a "My wave" radio, stats with awards, a full‑screen 3D vinyl and your own music corner. Your Android phone plays the same library over home Wi‑Fi, and a built‑in Soulseek client finds what your library is still missing.
 
 No subscriptions, no ads, no cloud: your music and your data stay with you.
 
@@ -141,7 +141,7 @@ The app runs locally. It only goes online for features you use: Soulseek (your a
 
 ## ⚖️ Soulseek and copyright
 
-My Music includes a client for the [Soulseek](https://www.slsknet.org/) peer‑to‑peer network. The app does not host, provide or distribute any music itself: files are transferred directly between network users. **You are solely responsible for what you download and share, and for complying with copyright law and the laws of your country.** Use your own Soulseek account and follow the server rules.
+Supernova includes a client for the [Soulseek](https://www.slsknet.org/) peer‑to‑peer network. The app does not host, provide or distribute any music itself: files are transferred directly between network users. **You are solely responsible for what you download and share, and for complying with copyright law and the laws of your country.** Use your own Soulseek account and follow the server rules.
 
 This project is not affiliated with Soulseek, Deezer, MusicBrainz or Microsoft.
 

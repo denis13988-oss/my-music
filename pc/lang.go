@@ -14,20 +14,20 @@ import (
 
 var langNames = []string{"ru", "uk", "en", "de", "es", "fr", "it", "pt", "pl", "tr", "zh", "ja"}
 
-// Строки трея: Моя музыка, подсказка, Открыть плеер, Добавить папку, Обновить библиотеку, Выход.
+// Строки трея: название, подсказка, Открыть плеер, Добавить папку, Обновить библиотеку, Выход.
 var trayStrings = map[string][6]string{
-	"ru": {"Моя музыка", "Моя музыка: сервер работает", "Открыть плеер", "Добавить папку с музыкой…", "Обновить библиотеку", "Выход"},
-	"uk": {"Моя музика", "Моя музика: сервер працює", "Відкрити плеєр", "Додати папку з музикою…", "Оновити бібліотеку", "Вихід"},
-	"en": {"My Music", "My Music: server is running", "Open player", "Add music folder…", "Refresh library", "Exit"},
-	"de": {"Meine Musik", "Meine Musik: Server läuft", "Player öffnen", "Musikordner hinzufügen…", "Bibliothek aktualisieren", "Beenden"},
-	"es": {"Mi música", "Mi música: el servidor está funcionando", "Abrir reproductor", "Añadir carpeta de música…", "Actualizar biblioteca", "Salir"},
-	"fr": {"Ma musique", "Ma musique : le serveur fonctionne", "Ouvrir le lecteur", "Ajouter un dossier de musique…", "Actualiser la bibliothèque", "Quitter"},
-	"it": {"La mia musica", "La mia musica: il server è attivo", "Apri il player", "Aggiungi cartella musicale…", "Aggiorna libreria", "Esci"},
-	"pt": {"Minha música", "Minha música: servidor em execução", "Abrir player", "Adicionar pasta de música…", "Atualizar biblioteca", "Sair"},
-	"pl": {"Moja muzyka", "Moja muzyka: serwer działa", "Otwórz odtwarzacz", "Dodaj folder z muzyką…", "Odśwież bibliotekę", "Zakończ"},
-	"tr": {"Müziğim", "Müziğim: sunucu çalışıyor", "Oynatıcıyı aç", "Müzik klasörü ekle…", "Kitaplığı yenile", "Çıkış"},
-	"zh": {"我的音乐", "我的音乐：服务器正在运行", "打开播放器", "添加音乐文件夹…", "刷新曲库", "退出"},
-	"ja": {"マイミュージック", "マイミュージック：サーバー実行中", "プレーヤーを開く", "音楽フォルダーを追加…", "ライブラリを更新", "終了"},
+	"ru": {"Сверхновая", "Сверхновая: сервер работает", "Открыть плеер", "Добавить папку с музыкой…", "Обновить библиотеку", "Выход"},
+	"uk": {"Наднова", "Наднова: сервер працює", "Відкрити плеєр", "Додати папку з музикою…", "Оновити бібліотеку", "Вихід"},
+	"en": {"Supernova", "Supernova: server is running", "Open player", "Add music folder…", "Refresh library", "Exit"},
+	"de": {"Supernova", "Supernova: Server läuft", "Player öffnen", "Musikordner hinzufügen…", "Bibliothek aktualisieren", "Beenden"},
+	"es": {"Supernova", "Supernova: el servidor está funcionando", "Abrir reproductor", "Añadir carpeta de música…", "Actualizar biblioteca", "Salir"},
+	"fr": {"Supernova", "Supernova : le serveur fonctionne", "Ouvrir le lecteur", "Ajouter un dossier de musique…", "Actualiser la bibliothèque", "Quitter"},
+	"it": {"Supernova", "Supernova: il server è attivo", "Apri il player", "Aggiungi cartella musicale…", "Aggiorna libreria", "Esci"},
+	"pt": {"Supernova", "Supernova: servidor em execução", "Abrir player", "Adicionar pasta de música…", "Atualizar biblioteca", "Sair"},
+	"pl": {"Supernowa", "Supernowa: serwer działa", "Otwórz odtwarzacz", "Dodaj folder z muzyką…", "Odśwież bibliotekę", "Zakończ"},
+	"tr": {"Süpernova", "Süpernova: sunucu çalışıyor", "Oynatıcıyı aç", "Müzik klasörü ekle…", "Kitaplığı yenile", "Çıkış"},
+	"zh": {"超新星", "超新星：服务器正在运行", "打开播放器", "添加音乐文件夹…", "刷新曲库", "退出"},
+	"ja": {"スーパーノヴァ", "スーパーノヴァ：サーバー実行中", "プレーヤーを開く", "音楽フォルダーを追加…", "ライブラリを更新", "終了"},
 }
 
 var (

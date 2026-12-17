@@ -11,7 +11,7 @@ import (
 	"unsafe"
 )
 
-const miniTitle = "Мини-плеер · Моя музыка" // совпадает с <title> в web/mini.html
+const miniTitle = "Мини-плеер · Сверхновая" // совпадает с <title> в web/mini.html
 
 var (
 	miniUser32        = syscall.NewLazyDLL("user32.dll")
