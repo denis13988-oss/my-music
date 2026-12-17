@@ -6,6 +6,7 @@ android/build/
 android/assets/
 pc/musicserver
 pc/*.syso
+!pc/rsrc_windows_amd64.syso
 
 # Signing keys: never commit
 *.keystore
