@@ -33,6 +33,7 @@ func appDataDir() string {
 // Прежняя папка остаётся на месте. Если скопировать не удалось, продолжаем работать со старой.
 func migrateDataDir(old, dst string) string {
 	if _, err := os.Stat(dst); err == nil {
+		restoreMissing(old, dst)
 		return dst
 	}
 	if _, err := os.Stat(old); err != nil { // переносить нечего: первый запуск
@@ -87,4 +88,26 @@ func copyTree(src, dst string) error {
 		}
 		return out.Close()
 	})
+}
+
+// Файлы, без которых телефон «забывается» (привязка и сертификат HTTPS-порта). Если при
+// переезде их не оказалось в новой папке (например, прежний запуск писал их в личную копию
+// %APPDATA% другого приложения), а в прежней они есть — дотягиваем. Существующие не трогаем.
+var restoreFiles = []string{"remote.json"}
+
+func restoreMissing(old, dst string) {
+	if filepath.Clean(old) == filepath.Clean(dst) {
+		return
+	}
+	for _, name := range restoreFiles {
+		to := filepath.Join(dst, name)
+		if _, err := os.Stat(to); err == nil {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(old, name))
+		if err != nil || len(b) == 0 {
+			continue
+		}
+		_ = os.WriteFile(to, b, 0o600)
+	}
 }

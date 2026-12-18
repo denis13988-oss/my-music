@@ -367,7 +367,11 @@ func trackList() []Track {
 }
 
 func lanAddrs() []string {
-	var out []string
+	type addr struct {
+		url     string
+		virtual bool
+	}
+	var list []addr
 	ifaces, _ := net.Interfaces()
 	for _, ifc := range ifaces {
 		if ifc.Flags&net.FlagUp == 0 || ifc.Flags&net.FlagLoopback != 0 {
@@ -377,12 +381,30 @@ func lanAddrs() []string {
 		for _, a := range addrs {
 			if ipn, ok := a.(*net.IPNet); ok {
 				if ip := ipn.IP.To4(); ip != nil && ip.IsPrivate() {
-					out = append(out, fmt.Sprintf("http://%s:%d", ip, httpPort))
+					list = append(list, addr{fmt.Sprintf("http://%s:%d", ip, httpPort), virtualLAN(ifc.Name, ip)})
 				}
 			}
 		}
 	}
+	// Сначала настоящий Wi-Fi/Ethernet, адреса VirtualBox/WSL/Hyper-V — в конце:
+	// телефон до них всё равно не достучится, а пробует адреса по порядку.
+	sort.SliceStable(list, func(i, j int) bool { return !list[i].virtual && list[j].virtual })
+	out := make([]string, 0, len(list))
+	for _, a := range list {
+		out = append(out, a.url)
+	}
 	return out
+}
+
+// Виртуальный сетевой адаптер (VirtualBox, WSL, Hyper-V, VMware, Docker): с телефона недоступен.
+func virtualLAN(name string, ip net.IP) bool {
+	n := strings.ToLower(name)
+	for _, s := range []string{"virtualbox", "vbox", "vethernet", "wsl", "hyper-v", "vmware", "vmnet", "docker", "loopback", "npcap"} {
+		if strings.Contains(n, s) {
+			return true
+		}
+	}
+	return ip[0] == 192 && ip[1] == 168 && ip[2] == 56 // сеть VirtualBox Host-Only по умолчанию
 }
 
 // Запрос сделан на самом ПК (а не телефоном и не чужим сайтом в браузере), см. remote.go.
