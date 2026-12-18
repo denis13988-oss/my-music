@@ -265,6 +265,7 @@ func slskDefaultDir() string {
 
 func (s *Slsk) load() {
 	loadJSON("soulseek.json", &s.cfg)
+	acctFill(&s.cfg) // настройки потерялись — берём последний рабочий вход (soulseek_acct.go)
 	if s.cfg.Dir == "" {
 		s.cfg.Dir = slskDefaultDir()
 	}
@@ -366,7 +367,7 @@ func (s *Slsk) sendServer(code uint32, body []byte) error {
 }
 
 var loginReasons = map[string]string{
-	"INVALIDPASS":     "неверный пароль",
+	"INVALIDPASS":     "неверный пароль или это имя уже занято другим человеком",
 	"INVALIDUSERNAME": "такое имя пользователя недопустимо",
 	"EMPTYPASSWORD":   "пустой пароль",
 	"INVALIDVERSION":  "сервер не принял версию клиента",
@@ -427,6 +428,7 @@ func (s *Slsk) session(cfg SlskConfig, gen int) error {
 	}
 	s.server = c
 	s.state, s.errText = "online", ""
+	go acctRemember(cfg.Username, cfg.Password) // запомнить рабочий вход
 	port := s.cfg.Port
 	s.mu.Unlock()
 	defer func() {
@@ -1430,6 +1432,8 @@ func slskHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		writeJSON(w, 200, map[string]any{"dir": cleanDir(dir), "saved": user != ""})
+	case p == "account" || strings.HasPrefix(p, "account/"): // сохранённые аккаунты (soulseek_acct.go)
+		acctHandle(w, r, strings.TrimPrefix(p, "account"))
 	case post && p == "reconnect":
 		slsk.reconnect()
 		writeJSON(w, 200, map[string]bool{"ok": true})

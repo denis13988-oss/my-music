@@ -793,11 +793,7 @@ func main() {
 	if windowMode() { // процесс окна плеера (exe --window ...), см. window_windows.go
 		return
 	}
-	base, err := os.UserConfigDir()
-	if err != nil {
-		base = "."
-	}
-	dataDir = filepath.Join(base, "MusicServer")
+	dataDir = appDataDir() // datadir.go
 	_ = os.MkdirAll(dataDir, 0o755)
 	loadJSON("config.json", &cfg)
 	loadJSON("stats.json", &stats)

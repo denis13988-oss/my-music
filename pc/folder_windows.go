@@ -161,7 +161,7 @@ func pickOwner() (uintptr, fdRect) {
 	y := (mi.Work.T + mi.Work.B) / 2
 	const wsExTopmost, wsExToolWindow, wsPopup = 0x8, 0x80, 0x80000000
 	h, _, _ := fdCreateWindow.Call(wsExTopmost|wsExToolWindow, uintptr(unsafe.Pointer(utf16z("STATIC"))),
-		uintptr(unsafe.Pointer(utf16z("Моя музыка"))), wsPopup, uintptr(int(x)), uintptr(int(y)), 1, 1, 0, 0, 0, 0)
+		uintptr(unsafe.Pointer(utf16z("Пластинка"))), wsPopup, uintptr(int(x)), uintptr(int(y)), 1, 1, 0, 0, 0, 0)
 	if h == 0 {
 		return 0, mi.Work
 	}

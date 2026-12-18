@@ -68,6 +68,7 @@ public class PlayerService extends Service implements MediaPlayer.OnPreparedList
     private String retryId = "";
     private long retryAt = 0;
     private volatile boolean prepared, wantPlay, counted, resumeOnFocus;
+    private volatile int heardMs;   // сколько мс трека реально прозвучало (перемотка не в счёт)
     private volatile String curId = "", curTitle = "", curArtist = "", curAlbum = "";
 
     /* звук: плавный переход, без пауз, выравнивание громкости (настройки из Bridge.sndSet) */
@@ -95,9 +96,10 @@ public class PlayerService extends Service implements MediaPlayer.OnPreparedList
             try { if (prepared && mp.isPlaying()) lastPos = mp.getCurrentPosition(); } catch (Exception ignored) { }
             try {
                 if (prepared && mp.isPlaying() && !counted) {
-                    int pos = mp.getCurrentPosition(), dur = mp.getDuration();
-                    // прослушивание засчитывается после 30 секунд или половины трека
-                    if (pos > 30000 || (dur > 0 && pos > dur / 2)) {
+                    int dur = mp.getDuration();
+                    heardMs += 1000;
+                    // засчитывается после 30 секунд реального прослушивания (короткий трек — 90% длины)
+                    if (heardMs >= (dur > 0 ? Math.min(30000, dur * 9 / 10) : 30000)) {
                         counted = true;
                         report(curId);
                     }
@@ -106,6 +108,13 @@ public class PlayerService extends Service implements MediaPlayer.OnPreparedList
             h.postDelayed(this, 1000);
         }
     };
+
+    /** Трек доиграл: засчитываем, если его реально слушали (с запасом 2 с на редкий тик), а не перемотали в конец. */
+    private boolean heardEnough() {
+        int dur = 0;
+        try { dur = mp.getDuration(); } catch (Exception ignored) { }
+        return heardMs + 2000 >= (dur > 0 ? Math.min(30000, dur * 9 / 10) : 30000);
+    }
 
     void post(Runnable r) { h.post(r); }
 
@@ -208,7 +217,7 @@ public class PlayerService extends Service implements MediaPlayer.OnPreparedList
         curArtist = t.optString("artist");
         curAlbum = t.optString("album");
         prepared = false;
-        counted = false;
+        counted = false; heardMs = 0;
         wantPlay = true;
         dropNext();
         try {
@@ -261,7 +270,7 @@ public class PlayerService extends Service implements MediaPlayer.OnPreparedList
     public void onCompletion(MediaPlayer m) {
         if (m != mp) { if (fading) endFade(); return; }   // доиграл затихающий трек
         if (!prepared) return;
-        if (!counted) { counted = true; report(curId); }
+        if (!counted && heardEnough()) { counted = true; report(curId); }
         if (nxLinked && nxReady && nxIdx == (index + 1) % queue.length()) {
             // следующий уже заиграл сам, без паузы: просто меняем плееры местами
             MediaPlayer old = mp; mp = nx; nx = old;
@@ -329,13 +338,13 @@ public class PlayerService extends Service implements MediaPlayer.OnPreparedList
     private void prev() {
         errors = 0;
         try {
-            if (prepared && mp.getCurrentPosition() > 4000) { mp.seekTo(0); update(); return; }
+            if (prepared && mp.getCurrentPosition() > 4000) { mp.seekTo(0); counted = false; heardMs = 0; update(); return; }
         } catch (Exception ignored) { }
         playIndex(index - 1);
     }
 
     void seekTo(int ms) {
-        try { if (prepared) { mp.seekTo(ms); update(); } } catch (Exception ignored) { }
+        try { if (prepared) { if (ms < 1000) { counted = false; heardMs = 0; } mp.seekTo(ms); update(); } } catch (Exception ignored) { }
     }
 
     void applyEq() { Eq.apply(this, eq); }
@@ -429,7 +438,7 @@ public class PlayerService extends Service implements MediaPlayer.OnPreparedList
         curTitle = t.optString("title");
         curArtist = t.optString("artist");
         curAlbum = t.optString("album");
-        counted = false;
+        counted = false; heardMs = 0;
     }
 
     /** Гасит второй плеер: обрывает переход и забывает подготовленный следующий трек. */
@@ -500,7 +509,7 @@ public class PlayerService extends Service implements MediaPlayer.OnPreparedList
         if (rem < xf + 15000 && nxIdx != ni && !nxBad.equals(queue.optJSONObject(ni) == null ? "" : queue.optJSONObject(ni).optString("id"))) preloadNext(ni);
         if (realDur > 0 && xf >= 1000 && rem <= xf && nxReady && nxIdx == ni) {
             // плавный переход: старый трек уходит в nx и затихает, новый нарастает
-            if (!counted) { counted = true; report(curId); }
+            if (!counted && heardEnough()) { counted = true; report(curId); }
             outId = curId;
             MediaPlayer old = mp; mp = nx; nx = old;
             setCurrent(ni);
